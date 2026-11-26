@@ -14,48 +14,83 @@ const allProjects = (await getCollection('projects')).sort(
 )
 const featuredProjects = allProjects.slice(0, 4)
 const recentPosts = (await getAllPosts()).slice(0, 4)
+const headlineWords = siteConfig.headline.trim().split(/\s+/)
 ---
 
 <BaseLayout>
   <!-- Opening Typographic Hero -->
   <section class="mx-auto flex min-h-[calc(100dvh-5rem)] max-w-5xl flex-col justify-between px-6 pt-12 pb-12 sm:px-12 sm:pt-16 sm:pb-14">
-    <div data-reveal class="my-auto py-8 sm:py-12">
-      <p class="text-base font-semibold tracking-[-0.015em] text-ink-faint sm:text-lg">
-        {siteConfig.greeting}
+    <div class="my-auto py-8 sm:py-12">
+      <p class="overflow-hidden text-base font-semibold tracking-[-0.015em] text-ink-faint sm:text-lg">
+        <span
+          data-reveal="hero-line"
+          style="--reveal-delay: 100ms;"
+          class="inline-block"
+        >
+          {siteConfig.greeting}
+        </span>
       </p>
-      <p class="mt-2 text-2xl leading-[1.15] font-bold tracking-[-0.03em] text-ink-muted sm:text-4xl">
-        My name is {siteConfig.name}.
+      <p class="mt-2 overflow-hidden pb-1 text-2xl leading-[1.15] font-bold tracking-[-0.03em] text-ink-muted sm:text-4xl">
+        <span
+          data-reveal="hero-line"
+          style="--reveal-delay: 150ms;"
+          class="inline-block"
+        >
+          My name is {siteConfig.name}.
+        </span>
       </p>
-      <h1 class="mt-3 max-w-4xl text-4xl leading-[1.08] font-bold tracking-[-0.038em] text-ink sm:text-5xl md:text-[56px]">
-        {siteConfig.headline}
+      <h1 class="mt-3 max-w-4xl text-4xl leading-[1.12] font-bold tracking-[-0.038em] text-ink sm:text-5xl md:text-[56px]">
+        {headlineWords.map((word, index) => (
+          <>
+            <span class="inline-block overflow-hidden pb-[0.08em] align-bottom">
+              <span
+                data-reveal="hero-word"
+                style={`--reveal-delay: ${420 + index * 55}ms;`}
+                class="inline-block"
+              >
+                {word}
+              </span>
+            </span>
+            {index < headlineWords.length - 1 ? ' ' : ''}
+          </>
+        ))}
       </h1>
     </div>
 
-    <div
-      data-reveal
-      style="--reveal-delay: 110ms;"
-      class="flex flex-col gap-6 border-t border-hairline pt-7 sm:flex-row sm:items-center sm:justify-between"
-    >
-      <SocialLinks class="-ml-2" />
+    <div class="relative pt-7">
+      <div
+        aria-hidden="true"
+        data-reveal="hero-rule"
+        style="--reveal-delay: 920ms;"
+        class="pointer-events-none absolute inset-x-0 top-0 h-px origin-left bg-hairline"
+      ></div>
 
-      <a
-        href="#about-brief"
-        class="hidden items-center gap-2 font-mono text-xs text-ink-faint transition-colors duration-200 hover:text-ink sm:inline-flex"
-      >
-        <span>scroll</span>
-        <svg
-          class="h-3.5 w-3.5"
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.5"
-          stroke-linecap="square"
-          aria-hidden="true"
+      <div class="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+        <div data-reveal="hero" style="--reveal-delay: 1120ms;">
+          <SocialLinks class="-ml-2" />
+        </div>
+
+        <a
+          href="#about-brief"
+          data-reveal="hero"
+          style="--reveal-delay: 1280ms;"
+          class="hidden items-center gap-2 font-mono text-xs text-ink-faint transition-colors duration-200 hover:text-ink sm:inline-flex"
         >
-          <path d="M8 2.5v10.5"></path>
-          <path d="M4.5 9.5L8 13l3.5-3.5"></path>
-        </svg>
-      </a>
+          <span>scroll</span>
+          <svg
+            class="h-3.5 w-3.5"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="square"
+            aria-hidden="true"
+          >
+            <path d="M8 2.5v10.5"></path>
+            <path d="M4.5 9.5L8 13l3.5-3.5"></path>
+          </svg>
+        </a>
+      </div>
     </div>
   </section>
 

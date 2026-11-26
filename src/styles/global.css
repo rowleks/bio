@@ -142,9 +142,42 @@
     will-change: opacity, transform;
   }
 
+  html.reveal-enabled [data-reveal='hero'] {
+    transform: translateY(16px);
+    transition:
+      opacity 900ms var(--ease-calm),
+      transform 900ms var(--ease-calm);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+
+  html.reveal-enabled [data-reveal='hero-line'] {
+    opacity: 0;
+    transform: translateY(110%);
+    transition:
+      opacity 900ms var(--ease-calm),
+      transform 950ms var(--ease-calm);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+
+  html.reveal-enabled [data-reveal='hero-word'] {
+    opacity: 0;
+    transform: translateY(115%);
+    transition:
+      opacity 800ms var(--ease-calm),
+      transform 850ms var(--ease-calm);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+
+  html.reveal-enabled [data-reveal='hero-rule'] {
+    opacity: 1;
+    transform: scaleX(0);
+    transition: transform 1000ms var(--ease-calm);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+
   html.reveal-enabled [data-reveal][data-revealed='true'] {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
     will-change: auto;
   }
 

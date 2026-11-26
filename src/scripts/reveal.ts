@@ -42,8 +42,24 @@ export function initReveal(): void {
     }
   )
 
+  const heroElements: HTMLElement[] = []
+
   for (const el of elements) {
     if (el.dataset.revealed === 'true') continue
+    if (el.dataset.reveal?.startsWith('hero')) {
+      heroElements.push(el)
+      continue
+    }
     activeObserver.observe(el)
+  }
+
+  if (heroElements.length > 0) {
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        for (const el of heroElements) {
+          el.dataset.revealed = 'true'
+        }
+      })
+    })
   }
 }
