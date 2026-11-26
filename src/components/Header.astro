@@ -1,12 +1,12 @@
 ---
-import { siteConfig } from "@/config/site";
-import ThemeToggle from "@/components/ThemeToggle.astro";
+import { siteConfig } from '@/config/site'
+import ThemeToggle from '@/components/ThemeToggle.astro'
 
-const pathname = Astro.url.pathname;
+const pathname = Astro.url.pathname
 
 function isActive(href: string): boolean {
-  if (href === "/") return pathname === "/";
-  return pathname === href || pathname.startsWith(`${href}/`);
+  if (href === '/') return pathname === '/'
+  return pathname === href || pathname.startsWith(`${href}/`)
 }
 ---
 
@@ -28,28 +28,34 @@ function isActive(href: string): boolean {
         aria-hidden="true"
       >
         <path d="M12 2L22 12L12 22L2 12L12 2Z" fill="currentColor"></path>
-        <path d="M12 8.5L15.5 12L12 15.5L8.5 12L12 8.5Z" class="fill-canvas"></path>
+        <path
+          d="M12 8.5L15.5 12L12 15.5L8.5 12L12 8.5Z"
+          class="fill-canvas"
+        ></path>
       </svg>
     </a>
 
     <div class="flex items-center gap-6 sm:gap-8">
-      <nav aria-label="Primary navigation" class="hidden items-center gap-7 sm:flex">
+      <nav
+        aria-label="Primary navigation"
+        class="hidden items-center gap-7 sm:flex"
+      >
         {siteConfig.nav.map((item) => {
-          const active = isActive(item.href);
+          const active = isActive(item.href)
           return (
             <a
               href={item.href}
-              aria-current={active ? "page" : undefined}
+              aria-current={active ? 'page' : undefined}
               class:list={[
-                "text-[14px] font-semibold tracking-tight transition-colors duration-200",
+                'text-[14px] font-semibold tracking-tight transition-colors duration-200',
                 active
-                  ? "text-ink underline decoration-[1.5px] underline-offset-[6px]"
-                  : "text-ink-muted hover:text-ink",
+                  ? 'text-ink underline decoration-[1.5px] underline-offset-[6px]'
+                  : 'text-ink-muted hover:text-ink',
               ]}
             >
               {item.label}
             </a>
-          );
+          )
         })}
       </nav>
 
@@ -61,7 +67,7 @@ function isActive(href: string): boolean {
         aria-label="Toggle navigation menu"
         aria-expanded="false"
         aria-controls="mobile-nav"
-        class="inline-flex h-8 w-8 cursor-pointer items-center justify-center text-ink-muted transition-colors duration-200 hover:text-ink sm:hidden"
+        class="inline-flex h-10 w-10 cursor-pointer items-center justify-center text-ink-muted transition-colors duration-200 hover:text-ink sm:hidden"
       >
         <svg
           data-icon-open
@@ -101,11 +107,12 @@ function isActive(href: string): boolean {
   data-open="false"
   aria-label="Mobile navigation"
   aria-hidden="true"
+  inert
   class="mobile-nav-overlay pointer-events-none fixed inset-0 z-40 flex h-dvh w-full flex-col justify-center bg-canvas px-6 pt-20 pb-12 opacity-0 transition-opacity duration-300 ease-calm sm:hidden"
 >
   <ul class="flex flex-col gap-7">
     {siteConfig.nav.map((item, index) => {
-      const active = isActive(item.href);
+      const active = isActive(item.href)
       return (
         <li
           class="mobile-nav-item translate-y-4 opacity-0 transition-all duration-350 ease-calm"
@@ -115,103 +122,106 @@ function isActive(href: string): boolean {
             href={item.href}
             data-mobile-nav-link
             tabindex="-1"
-            aria-current={active ? "page" : undefined}
+            aria-current={active ? 'page' : undefined}
             class:list={[
-              "inline-block text-4xl font-bold tracking-[-0.03em] transition-colors duration-200",
+              'inline-block text-4xl font-bold tracking-[-0.03em] transition-colors duration-200',
               active
-                ? "text-ink underline decoration-2 underline-offset-8"
-                : "text-ink-muted hover:text-ink",
+                ? 'text-ink underline decoration-2 underline-offset-8'
+                : 'text-ink-muted hover:text-ink',
             ]}
           >
             {item.label}
           </a>
         </li>
-      );
+      )
     })}
   </ul>
 </nav>
 
 <script>
-  let cleanupHeader: (() => void) | null = null;
+  let cleanupHeader: (() => void) | null = null
 
   function initHeader() {
-    cleanupHeader?.();
-    cleanupHeader = null;
+    cleanupHeader?.()
+    cleanupHeader = null
 
-    const toggle = document.querySelector<HTMLButtonElement>("[data-mobile-menu-toggle]");
-    const mobileNav = document.querySelector<HTMLElement>("[data-mobile-nav]");
-    if (!toggle || !mobileNav) return;
+    const toggle = document.querySelector<HTMLButtonElement>(
+      '[data-mobile-menu-toggle]'
+    )
+    const mobileNav = document.querySelector<HTMLElement>('[data-mobile-nav]')
+    if (!toggle || !mobileNav) return
 
-    const openIcon = toggle.querySelector("[data-icon-open]");
-    const closeIcon = toggle.querySelector("[data-icon-close]");
+    const openIcon = toggle.querySelector('[data-icon-open]')
+    const closeIcon = toggle.querySelector('[data-icon-close]')
     const navLinks = Array.from(
-      mobileNav.querySelectorAll<HTMLAnchorElement>("[data-mobile-nav-link]")
-    );
+      mobileNav.querySelectorAll<HTMLAnchorElement>('[data-mobile-nav-link]')
+    )
 
     const setOpen = (open: boolean) => {
-      mobileNav.dataset.open = String(open);
-      mobileNav.setAttribute("aria-hidden", String(!open));
-      mobileNav.classList.toggle("opacity-0", !open);
-      mobileNav.classList.toggle("pointer-events-none", !open);
-      mobileNav.classList.toggle("opacity-100", open);
-      mobileNav.classList.toggle("pointer-events-auto", open);
+      mobileNav.dataset.open = String(open)
+      mobileNav.setAttribute('aria-hidden', String(!open))
+      mobileNav.inert = !open
+      mobileNav.classList.toggle('opacity-0', !open)
+      mobileNav.classList.toggle('pointer-events-none', !open)
+      mobileNav.classList.toggle('opacity-100', open)
+      mobileNav.classList.toggle('pointer-events-auto', open)
 
-      toggle.setAttribute("aria-expanded", String(open));
-      openIcon?.classList.toggle("hidden", open);
-      closeIcon?.classList.toggle("hidden", !open);
-      document.documentElement.classList.toggle("overflow-hidden", open);
+      toggle.setAttribute('aria-expanded', String(open))
+      openIcon?.classList.toggle('hidden', open)
+      closeIcon?.classList.toggle('hidden', !open)
+      document.documentElement.classList.toggle('overflow-hidden', open)
 
       for (const link of navLinks) {
-        link.tabIndex = open ? 0 : -1;
+        link.tabIndex = open ? 0 : -1
       }
-    };
+    }
 
-    setOpen(false);
+    setOpen(false)
 
     const onToggleClick = () => {
-      const isOpen = mobileNav.dataset.open === "true";
-      setOpen(!isOpen);
-    };
+      const isOpen = mobileNav.dataset.open === 'true'
+      setOpen(!isOpen)
+    }
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && mobileNav.dataset.open === "true") {
-        setOpen(false);
-        toggle.focus();
+      if (event.key === 'Escape' && mobileNav.dataset.open === 'true') {
+        setOpen(false)
+        toggle.focus()
       }
-    };
+    }
 
     const onLinkClick = () => {
-      setOpen(false);
-    };
+      setOpen(false)
+    }
 
-    const mediaQuery = window.matchMedia("(min-width: 640px)");
+    const mediaQuery = window.matchMedia('(min-width: 640px)')
     const onViewportChange = (event: MediaQueryListEvent) => {
-      if (event.matches && mobileNav.dataset.open === "true") {
-        setOpen(false);
+      if (event.matches && mobileNav.dataset.open === 'true') {
+        setOpen(false)
       }
-    };
+    }
 
-    toggle.addEventListener("click", onToggleClick);
-    document.addEventListener("keydown", onKeyDown);
-    mediaQuery.addEventListener("change", onViewportChange);
+    toggle.addEventListener('click', onToggleClick)
+    document.addEventListener('keydown', onKeyDown)
+    mediaQuery.addEventListener('change', onViewportChange)
     for (const link of navLinks) {
-      link.addEventListener("click", onLinkClick);
+      link.addEventListener('click', onLinkClick)
     }
 
     cleanupHeader = () => {
-      setOpen(false);
-      toggle.removeEventListener("click", onToggleClick);
-      document.removeEventListener("keydown", onKeyDown);
-      mediaQuery.removeEventListener("change", onViewportChange);
+      setOpen(false)
+      toggle.removeEventListener('click', onToggleClick)
+      document.removeEventListener('keydown', onKeyDown)
+      mediaQuery.removeEventListener('change', onViewportChange)
       for (const link of navLinks) {
-        link.removeEventListener("click", onLinkClick);
+        link.removeEventListener('click', onLinkClick)
       }
-    };
+    }
   }
 
-  document.addEventListener("astro:page-load", initHeader);
-  document.addEventListener("astro:before-swap", () => {
-    cleanupHeader?.();
-    cleanupHeader = null;
-  });
+  document.addEventListener('astro:page-load', initHeader)
+  document.addEventListener('astro:before-swap', () => {
+    cleanupHeader?.()
+    cleanupHeader = null
+  })
 </script>

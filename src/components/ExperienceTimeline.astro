@@ -1,12 +1,12 @@
 ---
-import type { ExperienceItem } from "@/config/site";
+import type { ExperienceItem } from '@/config/site'
 
 interface Props {
-  items: readonly ExperienceItem[];
-  heading?: string;
+  items: readonly ExperienceItem[]
+  heading?: string
 }
 
-const { items, heading = "Experience" } = Astro.props;
+const { items, heading = 'Experience' } = Astro.props
 ---
 
 <section
@@ -15,7 +15,10 @@ const { items, heading = "Experience" } = Astro.props;
   class="mx-auto max-w-5xl border-t border-hairline px-6 py-24 sm:px-12 sm:py-32"
 >
   <div data-reveal class="mb-14 flex items-baseline justify-between gap-4">
-    <h2 id="experience-heading" class="text-xl font-bold tracking-tight text-ink sm:text-2xl">
+    <h2
+      id="experience-heading"
+      class="text-xl font-bold tracking-tight text-ink sm:text-2xl"
+    >
       {heading}
     </h2>
     <span class="font-mono text-xs text-ink-faint">{items.length} roles</span>
@@ -40,7 +43,7 @@ const { items, heading = "Experience" } = Astro.props;
         <li
           data-timeline-item
           data-active="false"
-          class="experience-item relative transition-opacity duration-500 ease-calm"
+          class="experience-item relative"
         >
           <!-- Diamond connector node aligned dead-center on the vertical rail -->
           <span
@@ -51,15 +54,23 @@ const { items, heading = "Experience" } = Astro.props;
 
           <div class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
             <div>
-              <h3 class="text-lg font-bold tracking-tight text-ink sm:text-xl">{item.company}</h3>
-              <p class="mt-0.5 text-sm font-medium text-ink-muted">{item.role}</p>
+              <h3 class="experience-company text-lg font-bold tracking-tight text-ink transition-colors duration-350 ease-calm sm:text-xl">
+                {item.company}
+              </h3>
+              <p class="mt-0.5 text-sm font-medium text-ink-muted">
+                {item.role}
+              </p>
             </div>
 
-            <span class="shrink-0 font-mono text-xs text-ink-faint">{item.period}</span>
+            <span class="shrink-0 font-mono text-xs text-ink-faint">
+              {item.period}
+            </span>
           </div>
 
           {item.summary && (
-            <p class="mt-3 max-w-2xl text-sm leading-relaxed text-ink-muted">{item.summary}</p>
+            <p class="mt-3 max-w-2xl text-sm leading-relaxed text-ink-muted">
+              {item.summary}
+            </p>
           )}
         </li>
       ))}
@@ -68,91 +79,102 @@ const { items, heading = "Experience" } = Astro.props;
 </section>
 
 <script>
-  let cleanupTimeline: (() => void) | null = null;
+  let cleanupTimeline: (() => void) | null = null
 
   function initExperienceTimeline() {
-    cleanupTimeline?.();
-    cleanupTimeline = null;
+    cleanupTimeline?.()
+    cleanupTimeline = null
 
     const timelines = Array.from(
-      document.querySelectorAll<HTMLElement>("[data-experience-timeline]")
-    );
-    if (timelines.length === 0) return;
+      document.querySelectorAll<HTMLElement>('[data-experience-timeline]')
+    )
+    if (timelines.length === 0) return
 
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const prefersReducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches
     if (prefersReducedMotion) {
       for (const timeline of timelines) {
-        const line = timeline.querySelector<HTMLElement>("[data-timeline-line]");
-        if (line) line.style.transform = "scaleY(1)";
-        const items = timeline.querySelectorAll<HTMLElement>("[data-timeline-item]");
+        const line = timeline.querySelector<HTMLElement>('[data-timeline-line]')
+        if (line) line.style.transform = 'scaleY(1)'
+        const items = timeline.querySelectorAll<HTMLElement>(
+          '[data-timeline-item]'
+        )
         for (const item of items) {
-          item.dataset.active = "true";
+          item.dataset.active = 'true'
         }
       }
-      return;
+      return
     }
 
     const entries = timelines
       .map((timeline) => {
-        const line = timeline.querySelector<HTMLElement>("[data-timeline-line]");
-        const items = Array.from(timeline.querySelectorAll<HTMLElement>("[data-timeline-item]"));
-        return { timeline, line, items };
+        const line = timeline.querySelector<HTMLElement>('[data-timeline-line]')
+        const items = Array.from(
+          timeline.querySelectorAll<HTMLElement>('[data-timeline-item]')
+        )
+        return { timeline, line, items }
       })
-      .filter((entry) => entry.line !== null && entry.items.length > 0);
+      .filter((entry) => entry.line !== null && entry.items.length > 0)
 
-    let rafId = 0;
+    let rafId = 0
 
     const update = () => {
-      rafId = 0;
-      const vh = window.innerHeight || 1;
-      const triggerY = vh * 0.68;
-      const atBottom = window.scrollY + vh >= document.documentElement.scrollHeight - 4;
+      rafId = 0
+      const vh = window.innerHeight || 1
+      const triggerY = vh * 0.68
+      const atBottom =
+        window.scrollY + vh >= document.documentElement.scrollHeight - 4
 
       for (const { line, items } of entries) {
-        if (!line) continue;
+        if (!line) continue
 
-        const lineRect = line.getBoundingClientRect();
-        const lineHeight = Math.max(1, lineRect.height);
-        const rawProgress = atBottom ? 1 : (triggerY - lineRect.top) / lineHeight;
-        const progress = Math.max(0, Math.min(1, rawProgress));
+        const lineRect = line.getBoundingClientRect()
+        const lineHeight = Math.max(1, lineRect.height)
+        const rawProgress = atBottom
+          ? 1
+          : (triggerY - lineRect.top) / lineHeight
+        const progress = Math.max(0, Math.min(1, rawProgress))
 
-        line.style.transform = `scaleY(${progress.toFixed(4)})`;
+        line.style.transform = `scaleY(${progress.toFixed(4)})`
 
-        const tipY = lineRect.top + lineHeight * progress;
+        const tipY = lineRect.top + lineHeight * progress
 
         for (let i = 0; i < items.length; i++) {
-          const node = items[i].querySelector<HTMLElement>("[data-timeline-node]");
-          if (!node) continue;
-          const nodeRect = node.getBoundingClientRect();
-          const nodeCenterY = nodeRect.top + nodeRect.height / 2;
-          const isReached = atBottom || tipY >= nodeCenterY - 6;
-          items[i].dataset.active = String(isReached);
+          const node = items[i].querySelector<HTMLElement>(
+            '[data-timeline-node]'
+          )
+          if (!node) continue
+          const nodeRect = node.getBoundingClientRect()
+          const nodeCenterY = nodeRect.top + nodeRect.height / 2
+          const isReached = atBottom || tipY >= nodeCenterY - 6
+          items[i].dataset.active = String(isReached)
         }
       }
-    };
+    }
 
     const scheduleUpdate = () => {
-      if (rafId !== 0) return;
-      rafId = window.requestAnimationFrame(update);
-    };
+      if (rafId !== 0) return
+      rafId = window.requestAnimationFrame(update)
+    }
 
-    update();
-    window.addEventListener("scroll", scheduleUpdate, { passive: true });
-    window.addEventListener("resize", scheduleUpdate, { passive: true });
+    update()
+    window.addEventListener('scroll', scheduleUpdate, { passive: true })
+    window.addEventListener('resize', scheduleUpdate, { passive: true })
 
     cleanupTimeline = () => {
       if (rafId !== 0) {
-        window.cancelAnimationFrame(rafId);
-        rafId = 0;
+        window.cancelAnimationFrame(rafId)
+        rafId = 0
       }
-      window.removeEventListener("scroll", scheduleUpdate);
-      window.removeEventListener("resize", scheduleUpdate);
-    };
+      window.removeEventListener('scroll', scheduleUpdate)
+      window.removeEventListener('resize', scheduleUpdate)
+    }
   }
 
-  document.addEventListener("astro:page-load", initExperienceTimeline);
-  document.addEventListener("astro:before-swap", () => {
-    cleanupTimeline?.();
-    cleanupTimeline = null;
-  });
+  document.addEventListener('astro:page-load', initExperienceTimeline)
+  document.addEventListener('astro:before-swap', () => {
+    cleanupTimeline?.()
+    cleanupTimeline = null
+  })
 </script>

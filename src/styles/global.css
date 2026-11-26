@@ -1,14 +1,15 @@
-@import "tailwindcss";
-@plugin "@tailwindcss/typography";
+@import 'tailwindcss';
+@plugin '@tailwindcss/typography';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans:
-    "Inter Variable", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial,
-    sans-serif;
+    'Inter Variable', ui-sans-serif, -apple-system, BlinkMacSystemFont,
+    'Helvetica Neue', Arial, sans-serif;
   --font-mono:
-    "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, monospace;
   --ease-calm: cubic-bezier(0.22, 1, 0.36, 1);
 
   --color-canvas: var(--bg);
@@ -20,27 +21,27 @@
   --color-hairline-strong: var(--border-strong);
 }
 
-/* Crisp light inversion */
+/* Crisp light inversion (WCAG AA/AAA monochrome tokens) */
 :root {
   --bg: #ffffff;
   --bg-hover: #f5f5f5;
   --fg: #000000;
-  --fg-muted: #6e6e6e;
-  --fg-faint: #9a9a9a;
-  --border: #e6e6e6;
-  --border-strong: #c8c8c8;
+  --fg-muted: #525252;
+  --fg-faint: #6b6b6b;
+  --border: #e5e5e5;
+  --border-strong: #767676;
   color-scheme: light;
 }
 
-/* Pitch-black monochrome default (matching reference aesthetic) */
+/* Pitch-black monochrome default (WCAG AA/AAA monochrome tokens) */
 .dark {
   --bg: #000000;
   --bg-hover: #0c0c0c;
   --fg: #ffffff;
-  --fg-muted: #767676;
-  --fg-faint: #4c4c4c;
-  --border: #1a1a1a;
-  --border-strong: #333333;
+  --fg-muted: #a3a3a3;
+  --fg-faint: #808080;
+  --border: #1f1f1f;
+  --border-strong: #595959;
   color-scheme: dark;
 }
 
@@ -98,14 +99,14 @@
 }
 
 /* Full-screen mobile nav staggered entrance */
-.mobile-nav-overlay[data-open="true"] .mobile-nav-item {
+.mobile-nav-overlay[data-open='true'] .mobile-nav-item {
   opacity: 1;
   transform: translateY(0);
 }
 
-/* Scroll-brightening typography */
+/* Scroll-brightening typography (min opacity 0.46 maintains WCAG AA large-text contrast >= 3:1 in both themes) */
 .scroll-brighten-word {
-  opacity: 0.16;
+  opacity: 0.46;
   will-change: opacity;
 }
 
@@ -115,15 +116,15 @@
   will-change: transform;
 }
 
-.experience-item[data-active="false"] {
-  opacity: 0.42;
+.experience-item[data-active='false'] .experience-company {
+  color: var(--fg-muted);
 }
 
-.experience-item[data-active="true"] {
-  opacity: 1;
+.experience-item[data-active='true'] .experience-company {
+  color: var(--fg);
 }
 
-.experience-item[data-active="true"] .experience-node {
+.experience-item[data-active='true'] .experience-node {
   border-color: var(--fg);
   background-color: var(--fg);
   scale: 1.1;
@@ -141,7 +142,7 @@
     will-change: opacity, transform;
   }
 
-  html.reveal-enabled [data-reveal][data-revealed="true"] {
+  html.reveal-enabled [data-reveal][data-revealed='true'] {
     opacity: 1;
     transform: translateY(0);
     will-change: auto;

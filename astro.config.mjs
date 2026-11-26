@@ -1,16 +1,16 @@
-import { defineConfig } from "astro/config";
-import tailwindcss from "@tailwindcss/vite";
-import mdx from "@astrojs/mdx";
-import sitemap from "@astrojs/sitemap";
+import { defineConfig } from 'astro/config'
+import tailwindcss from '@tailwindcss/vite'
+import mdx from '@astrojs/mdx'
+import sitemap from '@astrojs/sitemap'
 
 export default defineConfig({
-  site: "https://example.com",
+  site: 'https://example.com',
   integrations: [mdx(), sitemap()],
   markdown: {
     shikiConfig: {
       themes: {
-        light: "github-light",
-        dark: "github-dark-dimmed",
+        light: 'github-light',
+        dark: 'github-dark-dimmed',
       },
       wrap: true,
     },
@@ -18,4 +18,4 @@ export default defineConfig({
   vite: {
     plugins: [tailwindcss()],
   },
-});
+})

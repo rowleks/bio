@@ -1,9 +1,12 @@
-import { defineCollection } from "astro:content";
-import { glob } from "astro/loaders";
-import { z } from "astro/zod";
+import { defineCollection } from 'astro:content'
+import { glob } from 'astro/loaders'
+import { z } from 'astro/zod'
 
 const projects = defineCollection({
-  loader: glob({ pattern: "**/[^_]*.{md,mdx}", base: "./src/content/projects" }),
+  loader: glob({
+    pattern: '**/[^_]*.{md,mdx}',
+    base: './src/content/projects',
+  }),
   schema: z.object({
     title: z.string(),
     summary: z.string(),
@@ -18,23 +21,23 @@ const projects = defineCollection({
     featured: z.boolean().default(false),
     order: z.number().default(99),
   }),
-});
+})
 
 const blog = defineCollection({
-  loader: glob({ pattern: "**/[^_]*.{md,mdx}", base: "./src/content/blog" }),
+  loader: glob({ pattern: '**/[^_]*.{md,mdx}', base: './src/content/blog' }),
   schema: z.object({
     title: z.string(),
     description: z.string(),
     pubDate: z.coerce.date(),
     updatedDate: z.coerce.date().optional(),
     tags: z.array(z.string()).default([]),
-    readingTime: z.string().default("4 min read"),
+    readingTime: z.string().default('4 min read'),
     featured: z.boolean().default(false),
-    source: z.enum(["local", "medium"]).default("local"),
+    source: z.enum(['local', 'medium']).default('local'),
     externalUrl: z.url().optional(),
     canonicalUrl: z.url().optional(),
     draft: z.boolean().default(false),
   }),
-});
+})
 
-export const collections = { projects, blog };
+export const collections = { projects, blog }

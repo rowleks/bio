@@ -1,130 +1,148 @@
-import { getCollection } from "astro:content";
-import { XMLParser } from "fast-xml-parser";
-import { siteConfig } from "@/config/site";
+import { getCollection } from 'astro:content'
+import { XMLParser } from 'fast-xml-parser'
+import { siteConfig } from '@/config/site'
 
 export interface UnifiedPost {
-  id: string;
-  title: string;
-  description: string;
-  pubDate: Date;
-  tags: string[];
-  readingTime: string;
-  featured: boolean;
-  source: "local" | "medium";
-  href: string;
-  isExternal: boolean;
-  canonicalUrl?: string;
+  id: string
+  title: string
+  description: string
+  pubDate: Date
+  tags: string[]
+  readingTime: string
+  featured: boolean
+  source: 'local' | 'medium'
+  href: string
+  isExternal: boolean
+  canonicalUrl?: string
 }
 
 interface RawMediumItem {
-  title?: string;
-  link?: string;
-  pubDate?: string;
-  category?: string | string[];
-  "content:encoded"?: string;
-  description?: string;
+  title?: string
+  link?: string
+  pubDate?: string
+  category?: string | string[]
+  'content:encoded'?: string
+  description?: string
 }
 
 function stripHtml(html: string): string {
   return html
-    .replace(/<figure[\s\S]*?<\/figure>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
+    .replace(/<figure[\s\S]*?<\/figure>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
     .replace(/&quot;/g, '"')
     .replace(/&#39;|&apos;/g, "'")
-    .replace(/\s+/g, " ")
-    .trim();
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 
 function estimateReadingTime(text: string): string {
-  const words = text.trim().split(/\s+/).filter(Boolean).length;
-  const minutes = Math.max(2, Math.ceil(words / 220));
-  return `${minutes} min read`;
+  const words = text.trim().split(/\s+/).filter(Boolean).length
+  const minutes = Math.max(2, Math.ceil(words / 220))
+  return `${minutes} min read`
 }
 
 function cleanMediumUrl(url: string): string {
   try {
-    const parsed = new URL(url);
-    parsed.search = "";
-    return parsed.toString();
+    const parsed = new URL(url)
+    parsed.search = ''
+    return parsed.toString()
   } catch {
-    return url;
+    return url
   }
 }
 
 async function fetchMediumRssPosts(username: string): Promise<UnifiedPost[]> {
-  if (!username.trim()) return [];
+  if (!username.trim()) return []
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 4500);
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 4500)
 
   try {
-    const feedUrl = `https://medium.com/feed/@${encodeURIComponent(username.trim())}`;
+    const feedUrl = `https://medium.com/feed/@${encodeURIComponent(username.trim())}`
     const response = await fetch(feedUrl, {
       signal: controller.signal,
-      headers: { Accept: "application/rss+xml, application/xml, text/xml" },
-    });
+      headers: { Accept: 'application/rss+xml, application/xml, text/xml' },
+    })
 
     if (!response.ok) {
-      console.warn(`[medium-rss] Received status ${response.status} from ${feedUrl}`);
-      return [];
+      console.warn(
+        `[medium-rss] Received status ${response.status} from ${feedUrl}`
+      )
+      return []
     }
 
-    const xml = await response.text();
+    const xml = await response.text()
     const parser = new XMLParser({
       ignoreAttributes: false,
       trimValues: true,
-    });
-    const parsed = parser.parse(xml);
-    const rawItems = parsed?.rss?.channel?.item;
-    const items: RawMediumItem[] = Array.isArray(rawItems) ? rawItems : rawItems ? [rawItems] : [];
+    })
+    const parsed = parser.parse(xml)
+    const rawItems = parsed?.rss?.channel?.item
+    const items: RawMediumItem[] = Array.isArray(rawItems)
+      ? rawItems
+      : rawItems
+        ? [rawItems]
+        : []
 
     return items
-      .filter((item): item is Required<Pick<RawMediumItem, "title" | "link">> & RawMediumItem =>
-        Boolean(item.title && item.link)
+      .filter(
+        (
+          item
+        ): item is Required<Pick<RawMediumItem, 'title' | 'link'>> &
+          RawMediumItem => Boolean(item.title && item.link)
       )
       .map((item, idx) => {
-        const cleanUrl = cleanMediumUrl(item.link);
-        const bodyText = stripHtml(item["content:encoded"] || item.description || "");
-        const excerpt = bodyText.length > 165 ? `${bodyText.slice(0, 162).trimEnd()}…` : bodyText;
+        const cleanUrl = cleanMediumUrl(item.link)
+        const bodyText = stripHtml(
+          item['content:encoded'] || item.description || ''
+        )
+        const excerpt =
+          bodyText.length > 165
+            ? `${bodyText.slice(0, 162).trimEnd()}…`
+            : bodyText
         const categories = Array.isArray(item.category)
           ? item.category
           : item.category
             ? [item.category]
-            : [];
+            : []
         const tags = categories.slice(0, 3).map((tag) =>
           String(tag)
-            .replace(/-/g, " ")
+            .replace(/-/g, ' ')
             .replace(/\b\w/g, (ch) => ch.toUpperCase())
-        );
+        )
 
         return {
           id: `medium-rss-${idx}`,
           title: item.title,
-          description: excerpt || "Read the full story on Medium.",
+          description: excerpt || 'Read the full story on Medium.',
           pubDate: item.pubDate ? new Date(item.pubDate) : new Date(),
-          tags: tags.length > 0 ? tags : ["Medium"],
-          readingTime: bodyText ? estimateReadingTime(bodyText) : "5 min read",
+          tags: tags.length > 0 ? tags : ['Medium'],
+          readingTime: bodyText ? estimateReadingTime(bodyText) : '5 min read',
           featured: false,
-          source: "medium" as const,
+          source: 'medium' as const,
           href: cleanUrl,
           isExternal: true,
-        };
-      });
+        }
+      })
   } catch (error) {
-    console.warn("[medium-rss] Skipping remote Medium sync:", (error as Error).message);
-    return [];
+    console.warn(
+      '[medium-rss] Skipping remote Medium sync:',
+      (error as Error).message
+    )
+    return []
   } finally {
-    clearTimeout(timeout);
+    clearTimeout(timeout)
   }
 }
 
 export async function getAllPosts(): Promise<UnifiedPost[]> {
-  const entries = await getCollection("blog", ({ data }) => !data.draft);
+  const entries = await getCollection('blog', ({ data }) => !data.draft)
 
   const localPosts: UnifiedPost[] = entries.map((entry) => {
-    const isExternalMedium = entry.data.source === "medium" && Boolean(entry.data.externalUrl);
+    const isExternalMedium =
+      entry.data.source === 'medium' && Boolean(entry.data.externalUrl)
     return {
       id: entry.id,
       title: entry.data.title,
@@ -137,10 +155,10 @@ export async function getAllPosts(): Promise<UnifiedPost[]> {
       href: isExternalMedium ? entry.data.externalUrl! : `/blog/${entry.id}`,
       isExternal: isExternalMedium,
       canonicalUrl: entry.data.canonicalUrl,
-    };
-  });
+    }
+  })
 
-  const mediumRssPosts = await fetchMediumRssPosts(siteConfig.mediumUsername);
+  const mediumRssPosts = await fetchMediumRssPosts(siteConfig.mediumUsername)
 
   // Deduplicate RSS items against curated/local entries by normalized URL or lowercase title
   const seenUrls = new Set(
@@ -150,25 +168,30 @@ export async function getAllPosts(): Promise<UnifiedPost[]> {
         p.canonicalUrl ? cleanMediumUrl(p.canonicalUrl) : null,
       ])
       .filter((v): v is string => Boolean(v))
-  );
-  const seenTitles = new Set(localPosts.map((p) => p.title.trim().toLowerCase()));
+  )
+  const seenTitles = new Set(
+    localPosts.map((p) => p.title.trim().toLowerCase())
+  )
 
   const uniqueMediumPosts = mediumRssPosts.filter((post) => {
-    const normalizedUrl = cleanMediumUrl(post.href);
-    const normalizedTitle = post.title.trim().toLowerCase();
-    return !seenUrls.has(normalizedUrl) && !seenTitles.has(normalizedTitle);
-  });
+    const normalizedUrl = cleanMediumUrl(post.href)
+    const normalizedTitle = post.title.trim().toLowerCase()
+    return !seenUrls.has(normalizedUrl) && !seenTitles.has(normalizedTitle)
+  })
 
   return [...localPosts, ...uniqueMediumPosts].sort(
     (a, b) => b.pubDate.getTime() - a.pubDate.getTime()
-  );
+  )
 }
 
-export function formatDate(date: Date, style: "short" | "long" = "short"): string {
-  return new Intl.DateTimeFormat("en-US", {
-    year: "numeric",
-    month: style === "long" ? "long" : "short",
-    day: "numeric",
-    timeZone: "UTC",
-  }).format(date);
+export function formatDate(
+  date: Date,
+  style: 'short' | 'long' = 'short'
+): string {
+  return new Intl.DateTimeFormat('en-US', {
+    year: 'numeric',
+    month: style === 'long' ? 'long' : 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }).format(date)
 }

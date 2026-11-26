@@ -1,12 +1,16 @@
 ---
 interface Props {
-  statement: string;
-  ctaHref?: string;
-  ctaLabel?: string;
+  statement: string
+  ctaHref?: string
+  ctaLabel?: string
 }
 
-const { statement, ctaHref = "/about", ctaLabel = "more about me" } = Astro.props;
-const words = statement.trim().split(/\s+/);
+const {
+  statement,
+  ctaHref = '/about',
+  ctaLabel = 'more about me',
+} = Astro.props
+const words = statement.trim().split(/\s+/)
 ---
 
 <section
@@ -15,11 +19,17 @@ const words = statement.trim().split(/\s+/);
   class="mx-auto max-w-5xl border-t border-hairline px-6 py-24 sm:px-12 sm:py-32"
 >
   <div class="mb-10 flex items-baseline justify-between gap-4">
-    <h2 id="about-brief-heading" class="text-sm font-bold tracking-[-0.01em] text-ink-muted">
+    <h2
+      id="about-brief-heading"
+      class="text-sm font-bold tracking-[-0.01em] text-ink-muted"
+    >
       About
     </h2>
 
-    <a href={ctaHref} class="link-underline text-sm font-semibold text-ink-muted hover:text-ink">
+    <a
+      href={ctaHref}
+      class="link-underline text-sm font-semibold text-ink-muted hover:text-ink"
+    >
       {ctaLabel}
     </a>
   </div>
@@ -33,88 +43,99 @@ const words = statement.trim().split(/\s+/);
         <span data-scroll-word class="scroll-brighten-word">
           {word}
         </span>
-        {index < words.length - 1 ? " " : ""}
+        {index < words.length - 1 ? ' ' : ''}
       </>
     ))}
   </p>
 </section>
 
 <script>
-  let cleanupScrollBrighten: (() => void) | null = null;
+  let cleanupScrollBrighten: (() => void) | null = null
 
   function initScrollBrighten() {
-    cleanupScrollBrighten?.();
-    cleanupScrollBrighten = null;
+    cleanupScrollBrighten?.()
+    cleanupScrollBrighten = null
 
-    const containers = Array.from(document.querySelectorAll<HTMLElement>("[data-scroll-brighten]"));
-    if (containers.length === 0) return;
+    const containers = Array.from(
+      document.querySelectorAll<HTMLElement>('[data-scroll-brighten]')
+    )
+    if (containers.length === 0) return
 
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const prefersReducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches
     if (prefersReducedMotion) {
       for (const container of containers) {
-        const words = container.querySelectorAll<HTMLElement>("[data-scroll-word]");
+        const words =
+          container.querySelectorAll<HTMLElement>('[data-scroll-word]')
         for (const word of words) {
-          word.style.opacity = "1";
+          word.style.opacity = '1'
         }
       }
-      return;
+      return
     }
 
     const entries = containers.map((container) => ({
       container,
-      words: Array.from(container.querySelectorAll<HTMLElement>("[data-scroll-word]")),
-    }));
+      words: Array.from(
+        container.querySelectorAll<HTMLElement>('[data-scroll-word]')
+      ),
+    }))
 
-    let rafId = 0;
+    let rafId = 0
 
     const update = () => {
-      rafId = 0;
-      const vh = window.innerHeight || 1;
-      const startY = vh * 0.84;
-      const endY = vh * 0.24;
-      const span = Math.max(1, startY - endY);
-      const atBottom = window.scrollY + vh >= document.documentElement.scrollHeight - 4;
+      rafId = 0
+      const vh = window.innerHeight || 1
+      const startY = vh * 0.84
+      const endY = vh * 0.24
+      const span = Math.max(1, startY - endY)
+      const atBottom =
+        window.scrollY + vh >= document.documentElement.scrollHeight - 4
 
       for (const { container, words } of entries) {
-        const total = words.length;
-        if (total === 0) continue;
+        const total = words.length
+        if (total === 0) continue
 
-        const rect = container.getBoundingClientRect();
-        const rawProgress = atBottom ? 1 : (startY - rect.top) / span;
-        const progress = Math.max(0, Math.min(1, rawProgress));
-        const feather = 0.2;
+        const rect = container.getBoundingClientRect()
+        const rawProgress = atBottom ? 1 : (startY - rect.top) / span
+        const progress = Math.max(0, Math.min(1, rawProgress))
+        const feather = 0.2
 
         for (let i = 0; i < total; i++) {
-          const wordStart = (i / total) * (1 - feather);
-          const local = Math.max(0, Math.min(1, (progress - wordStart) / feather));
-          const opacity = 0.16 + local * 0.84;
-          words[i].style.opacity = opacity.toFixed(3);
+          const wordStart = (i / total) * (1 - feather)
+          const local = Math.max(
+            0,
+            Math.min(1, (progress - wordStart) / feather)
+          )
+          const opacity = 0.46 + local * 0.54
+          words[i].style.opacity = opacity.toFixed(3)
         }
       }
-    };
+    }
 
     const scheduleUpdate = () => {
-      if (rafId !== 0) return;
-      rafId = window.requestAnimationFrame(update);
-    };
+      if (rafId !== 0) return
+      rafId = window.requestAnimationFrame(update)
+    }
 
-    update();
-    window.addEventListener("scroll", scheduleUpdate, { passive: true });
-    window.addEventListener("resize", scheduleUpdate, { passive: true });
+    update()
+    window.addEventListener('scroll', scheduleUpdate, { passive: true })
+    window.addEventListener('resize', scheduleUpdate, { passive: true })
 
     cleanupScrollBrighten = () => {
       if (rafId !== 0) {
-        window.cancelAnimationFrame(rafId);
-        rafId = 0;
+        window.cancelAnimationFrame(rafId)
+        rafId = 0
       }
-      window.removeEventListener("scroll", scheduleUpdate);
-      window.removeEventListener("resize", scheduleUpdate);
-    };
+      window.removeEventListener('scroll', scheduleUpdate)
+      window.removeEventListener('resize', scheduleUpdate)
+    }
   }
 
-  document.addEventListener("astro:page-load", initScrollBrighten);
-  document.addEventListener("astro:before-swap", () => {
-    cleanupScrollBrighten?.();
-    cleanupScrollBrighten = null;
-  });
+  document.addEventListener('astro:page-load', initScrollBrighten)
+  document.addEventListener('astro:before-swap', () => {
+    cleanupScrollBrighten?.()
+    cleanupScrollBrighten = null
+  })
 </script>

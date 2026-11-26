@@ -1,8 +1,11 @@
 ---
-import SocialLinks from "@/components/SocialLinks.astro";
-import { siteConfig } from "@/config/site";
+import SocialLinks from '@/components/SocialLinks.astro'
+import { siteConfig } from '@/config/site'
 
-const year = new Date().getFullYear();
+const year = new Date().getFullYear()
+const footerSocials = siteConfig.socials.filter(
+  (social) => social.id === 'gmail' || social.id === 'linkedin'
+)
 ---
 
 <footer class="mt-28">
@@ -12,7 +15,7 @@ const year = new Date().getFullYear();
     </p>
 
     <div class="flex flex-wrap items-center gap-4">
-      <SocialLinks size="sm" class="-ml-2 sm:ml-0" />
+      <SocialLinks items={footerSocials} size="sm" class="-ml-2 sm:ml-0" />
       <span aria-hidden="true" class="h-3.5 w-px bg-hairline"></span>
       <a
         href="/rss.xml"

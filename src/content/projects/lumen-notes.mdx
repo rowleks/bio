@@ -1,14 +1,14 @@
 ---
-title: "Lumen Notes"
-summary: "A local-first markdown workspace built for calm, distraction-free writing with instant bidirectional linking and offline sync."
-year: "2026"
-role: "Design & Engineering"
-category: "Web App"
-stack: ["TypeScript", "Local-First", "CRDTs", "Tailwind CSS"]
-coverImage: "/images/projects/lumen-notes.svg"
-coverAlt: "Minimalist interface mockup of the Lumen Notes writing workspace"
-liveUrl: "https://example.com/lumen"
-repoUrl: "https://github.com/example/lumen-notes"
+title: 'Lumen Notes'
+summary: 'A local-first markdown workspace built for calm, distraction-free writing with instant bidirectional linking and offline sync.'
+year: '2026'
+role: 'Design & Engineering'
+category: 'Web App'
+stack: ['TypeScript', 'Local-First', 'CRDTs', 'Tailwind CSS']
+coverImage: '/images/projects/lumen-notes.svg'
+coverAlt: 'Minimalist interface mockup of the Lumen Notes writing workspace'
+liveUrl: 'https://example.com/lumen'
+repoUrl: 'https://github.com/example/lumen-notes'
 featured: true
 order: 1
 ---
@@ -29,17 +29,17 @@ _(Placeholder project — replace this writeup and cover image with one of your 
 
 ```ts
 export function createDocumentStore(dbName: string) {
-  const listeners = new Set<() => void>();
+  const listeners = new Set<() => void>()
 
   return {
     subscribe(listener: () => void) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
+      listeners.add(listener)
+      return () => listeners.delete(listener)
     },
     notify() {
-      for (const listener of listeners) listener();
+      for (const listener of listeners) listener()
     },
-  };
+  }
 }
 ```
 

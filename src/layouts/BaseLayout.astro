@@ -1,25 +1,30 @@
 ---
-import { ClientRouter } from "astro:transitions";
-import "@fontsource-variable/inter";
-import "@fontsource-variable/jetbrains-mono";
-import "@/styles/global.css";
-import Header from "@/components/Header.astro";
-import Footer from "@/components/Footer.astro";
-import { siteConfig } from "@/config/site";
+import { ClientRouter } from 'astro:transitions'
+import '@fontsource-variable/inter'
+import '@fontsource-variable/jetbrains-mono'
+import '@/styles/global.css'
+import Header from '@/components/Header.astro'
+import Footer from '@/components/Footer.astro'
+import { siteConfig } from '@/config/site'
 
 interface Props {
-  title?: string;
-  description?: string;
-  canonicalUrl?: string;
+  title?: string
+  description?: string
+  canonicalUrl?: string
 }
 
-const { title, description = siteConfig.description, canonicalUrl } = Astro.props;
+const {
+  title,
+  description = siteConfig.description,
+  canonicalUrl,
+} = Astro.props
 
 const pageTitle = title
   ? `${title} — ${siteConfig.name}`
-  : `${siteConfig.name} — ${siteConfig.role}`;
+  : `${siteConfig.name} — ${siteConfig.role}`
 const resolvedCanonical =
-  canonicalUrl ?? new URL(Astro.url.pathname, Astro.site ?? "https://example.com").toString();
+  canonicalUrl ??
+  new URL(Astro.url.pathname, Astro.site ?? 'https://example.com').toString()
 ---
 
 <!doctype html>
@@ -45,31 +50,31 @@ const resolvedCanonical =
     <ClientRouter />
 
     <script is:inline>
-      (function () {
+      ;(function () {
         const resolveTheme = () => {
-          const stored = localStorage.getItem("theme");
-          if (stored === "light" || stored === "dark") return stored;
-          return "dark";
-        };
+          const stored = localStorage.getItem('theme')
+          if (stored === 'light' || stored === 'dark') return stored
+          return 'dark'
+        }
 
         const applyTheme = (doc = document) => {
-          const isDark = resolveTheme() === "dark";
-          doc.documentElement.classList.toggle("dark", isDark);
-          if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-            doc.documentElement.classList.add("reveal-enabled");
+          const isDark = resolveTheme() === 'dark'
+          doc.documentElement.classList.toggle('dark', isDark)
+          if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            doc.documentElement.classList.add('reveal-enabled')
           }
-        };
+        }
 
-        applyTheme();
+        applyTheme()
 
-        document.addEventListener("astro:before-swap", (event) => {
-          applyTheme(event.newDocument);
-        });
+        document.addEventListener('astro:before-swap', (event) => {
+          applyTheme(event.newDocument)
+        })
 
-        document.addEventListener("astro:after-swap", () => {
-          applyTheme();
-        });
-      })();
+        document.addEventListener('astro:after-swap', () => {
+          applyTheme()
+        })
+      })()
     </script>
   </head>
   <body class="flex min-h-dvh flex-col bg-canvas text-ink antialiased">
@@ -89,11 +94,11 @@ const resolvedCanonical =
     <Footer />
 
     <script>
-      import { initReveal } from "@/scripts/reveal";
+      import { initReveal } from '@/scripts/reveal'
 
-      document.addEventListener("astro:page-load", () => {
-        initReveal();
-      });
+      document.addEventListener('astro:page-load', () => {
+        initReveal()
+      })
     </script>
   </body>
 </html>

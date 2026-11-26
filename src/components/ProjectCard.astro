@@ -1,13 +1,15 @@
 ---
-import type { CollectionEntry } from "astro:content";
+import type { CollectionEntry } from 'astro:content'
 
 interface Props {
-  project: CollectionEntry<"projects">;
-  index?: number;
+  project: CollectionEntry<'projects'>
+  index?: number
+  headingLevel?: 'h2' | 'h3'
 }
 
-const { project, index = 0 } = Astro.props;
-const { title, summary, year, category, coverImage, coverAlt } = project.data;
+const { project, index = 0, headingLevel = 'h3' } = Astro.props
+const HeadingTag = headingLevel
+const { title, summary, year, category, coverImage, coverAlt } = project.data
 ---
 
 <article
@@ -17,7 +19,7 @@ const { title, summary, year, category, coverImage, coverAlt } = project.data;
   style={`--reveal-delay: ${Math.min(index * 70, 210)}ms;`}
   class="group"
 >
-  <a href={`/projects/${project.id}`} class="block focus:outline-none">
+  <a href={`/projects/${project.id}`} class="block rounded-xs">
     <div
       transition:name={`project-cover-${project.id}`}
       class="aspect-16/10 w-full overflow-hidden border border-hairline bg-canvas-hover transition-colors duration-300 group-hover:border-hairline-strong"
@@ -33,16 +35,18 @@ const { title, summary, year, category, coverImage, coverAlt } = project.data;
 
     <div class="mt-4">
       <div class="flex items-baseline justify-between gap-4">
-        <h3
+        <HeadingTag
           transition:name={`project-title-${project.id}`}
           class="text-lg font-bold tracking-[-0.02em] text-ink transition-opacity duration-200 group-hover:opacity-75"
         >
           {title}
-        </h3>
+        </HeadingTag>
         <span class="shrink-0 text-xs font-medium text-ink-faint">{year}</span>
       </div>
 
-      <p class="mt-1.5 max-w-prose text-sm leading-relaxed text-ink-muted">{summary}</p>
+      <p class="mt-1.5 max-w-prose text-sm leading-relaxed text-ink-muted">
+        {summary}
+      </p>
     </div>
   </a>
 </article>

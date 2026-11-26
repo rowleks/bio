@@ -1,9 +1,11 @@
 ---
-import { getCollection, render } from "astro:content";
-import BaseLayout from "@/layouts/BaseLayout.astro";
+import { getCollection, render } from 'astro:content'
+import BaseLayout from '@/layouts/BaseLayout.astro'
 
 export async function getStaticPaths() {
-  const projects = (await getCollection("projects")).sort((a, b) => a.data.order - b.data.order);
+  const projects = (await getCollection('projects')).sort(
+    (a, b) => a.data.order - b.data.order
+  )
 
   return projects.map((project, index) => ({
     params: { id: project.id },
@@ -12,13 +14,23 @@ export async function getStaticPaths() {
       prevProject: index > 0 ? projects[index - 1] : null,
       nextProject: index < projects.length - 1 ? projects[index + 1] : null,
     },
-  }));
+  }))
 }
 
-const { project, prevProject, nextProject } = Astro.props;
-const { Content } = await render(project);
-const { title, summary, year, role, category, stack, coverImage, coverAlt, liveUrl, repoUrl } =
-  project.data;
+const { project, prevProject, nextProject } = Astro.props
+const { Content } = await render(project)
+const {
+  title,
+  summary,
+  year,
+  role,
+  category,
+  stack,
+  coverImage,
+  coverAlt,
+  liveUrl,
+  repoUrl,
+} = project.data
 ---
 
 <BaseLayout title={title} description={summary}>
@@ -72,7 +84,11 @@ const { title, summary, year, role, category, stack, coverImage, coverAlt, liveU
       transition:name={`project-cover-${project.id}`}
       class="mt-12 overflow-hidden border border-hairline bg-canvas-hover"
     >
-      <img src={coverImage} alt={coverAlt} class="aspect-16/10 w-full object-cover" />
+      <img
+        src={coverImage}
+        alt={coverAlt}
+        class="aspect-16/10 w-full object-cover"
+      />
     </div>
 
     <!-- Unboxed metadata grid -->
@@ -91,7 +107,7 @@ const { title, summary, year, role, category, stack, coverImage, coverAlt, liveU
       </div>
       <div>
         <dt class="text-xs font-medium text-ink-faint">Stack</dt>
-        <dd class="mt-1 text-sm font-semibold text-ink">{stack.join(", ")}</dd>
+        <dd class="mt-1 text-sm font-semibold text-ink">{stack.join(', ')}</dd>
       </div>
     </dl>
 
@@ -107,7 +123,9 @@ const { title, summary, year, role, category, stack, coverImage, coverAlt, liveU
         <div>
           {prevProject && (
             <a href={`/projects/${prevProject.id}`} class="group block">
-              <span class="block text-xs font-medium text-ink-faint">Previous</span>
+              <span class="block text-xs font-medium text-ink-faint">
+                Previous
+              </span>
               <span class="mt-1 inline-block text-base font-bold tracking-tight text-ink transition-opacity duration-200 group-hover:opacity-70">
                 {prevProject.data.title}
               </span>

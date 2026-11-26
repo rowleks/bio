@@ -1,12 +1,12 @@
 ---
-title: "Why Content-First Architecture Wins for Personal Sites"
-description: "Notes on shipping zero-bloat HTML, typed Markdown collections, and native View Transitions without giving up modern developer ergonomics."
+title: 'Why Content-First Architecture Wins for Personal Sites'
+description: 'Notes on shipping zero-bloat HTML, typed Markdown collections, and native View Transitions without giving up modern developer ergonomics.'
 pubDate: 2026-07-22
-tags: ["Architecture", "Astro", "Performance"]
-readingTime: "6 min read"
+tags: ['Architecture', 'Astro', 'Performance']
+readingTime: '6 min read'
 featured: true
-source: "local"
-canonicalUrl: "https://medium.com/@example/why-content-first-architecture-wins"
+source: 'local'
+canonicalUrl: 'https://medium.com/@example/why-content-first-architecture-wins'
 ---
 
 Personal websites and technical blogs spend 99% of their time doing one thing well: delivering well-typeset words and project stories as quickly as possible.
@@ -24,9 +24,9 @@ By rendering pages to clean HTML at build time and hydrating only the pieces tha
 3. **Calm transitions** powered by the browser's native View Transitions API rather than heavyweight client routing.
 
 ```ts
-import { getCollection } from "astro:content";
+import { getCollection } from 'astro:content'
 
-const posts = await getCollection("blog", ({ data }) => !data.draft);
+const posts = await getCollection('blog', ({ data }) => !data.draft)
 ```
 
 ## Own Your Canonical Archive

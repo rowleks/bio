@@ -1,16 +1,19 @@
 ---
-import { getCollection } from "astro:content";
-import BaseLayout from "@/layouts/BaseLayout.astro";
-import ScrollAbout from "@/components/ScrollAbout.astro";
-import ExperienceTimeline from "@/components/ExperienceTimeline.astro";
-import ProjectCard from "@/components/ProjectCard.astro";
-import ArticleRow from "@/components/ArticleRow.astro";
-import { getAllPosts } from "@/lib/blog";
-import { siteConfig } from "@/config/site";
+import { getCollection } from 'astro:content'
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import ScrollAbout from '@/components/ScrollAbout.astro'
+import ExperienceTimeline from '@/components/ExperienceTimeline.astro'
+import SocialLinks from '@/components/SocialLinks.astro'
+import ProjectCard from '@/components/ProjectCard.astro'
+import ArticleRow from '@/components/ArticleRow.astro'
+import { getAllPosts } from '@/lib/blog'
+import { siteConfig } from '@/config/site'
 
-const allProjects = (await getCollection("projects")).sort((a, b) => a.data.order - b.data.order);
-const featuredProjects = allProjects.slice(0, 4);
-const recentPosts = (await getAllPosts()).slice(0, 4);
+const allProjects = (await getCollection('projects')).sort(
+  (a, b) => a.data.order - b.data.order
+)
+const featuredProjects = allProjects.slice(0, 4)
+const recentPosts = (await getAllPosts()).slice(0, 4)
 ---
 
 <BaseLayout>
@@ -33,25 +36,7 @@ const recentPosts = (await getAllPosts()).slice(0, 4);
       style="--reveal-delay: 110ms;"
       class="flex flex-col gap-6 border-t border-hairline pt-7 sm:flex-row sm:items-center sm:justify-between"
     >
-      <ul class="flex flex-wrap items-center gap-x-6 gap-y-2.5 text-sm font-semibold tracking-tight">
-        <li>
-          <a href={`mailto:${siteConfig.email}`} class="link-underline text-ink">
-            {siteConfig.email}
-          </a>
-        </li>
-        {siteConfig.socials.map((social) => (
-          <li>
-            <a
-              href={social.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="link-underline text-ink-muted hover:text-ink"
-            >
-              {social.label}
-            </a>
-          </li>
-        ))}
-      </ul>
+      <SocialLinks class="-ml-2" />
 
       <a
         href="#about-brief"
@@ -86,7 +71,10 @@ const recentPosts = (await getAllPosts()).slice(0, 4);
     class="mx-auto max-w-5xl border-t border-hairline px-6 py-20 sm:px-12 sm:py-24"
   >
     <div data-reveal class="mb-12 flex items-baseline justify-between gap-4">
-      <h2 id="selected-work-heading" class="text-xl font-bold tracking-tight text-ink sm:text-2xl">
+      <h2
+        id="selected-work-heading"
+        class="text-xl font-bold tracking-tight text-ink sm:text-2xl"
+      >
         Selected Work
       </h2>
 
@@ -111,11 +99,17 @@ const recentPosts = (await getAllPosts()).slice(0, 4);
     class="mx-auto max-w-5xl border-t border-hairline px-6 py-20 sm:px-12 sm:py-24"
   >
     <div data-reveal class="mb-10 flex items-baseline justify-between gap-4">
-      <h2 id="recent-writing-heading" class="text-xl font-bold tracking-tight text-ink sm:text-2xl">
+      <h2
+        id="recent-writing-heading"
+        class="text-xl font-bold tracking-tight text-ink sm:text-2xl"
+      >
         Writing
       </h2>
 
-      <a href="/blog" class="link-underline text-sm font-semibold text-ink-muted hover:text-ink">
+      <a
+        href="/blog"
+        class="link-underline text-sm font-semibold text-ink-muted hover:text-ink"
+      >
         all articles
       </a>
     </div>
