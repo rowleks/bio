@@ -23,25 +23,25 @@
 
 /* Crisp light inversion (WCAG AA/AAA monochrome tokens) */
 :root {
-  --bg: #ffffff;
-  --bg-hover: #f5f5f5;
-  --fg: #000000;
-  --fg-muted: #525252;
-  --fg-faint: #6b6b6b;
-  --border: #e5e5e5;
-  --border-strong: #767676;
+  --bg: oklch(100% 0 0);
+  --bg-hover: oklch(97.02% 0 0);
+  --fg: oklch(0% 0 0);
+  --fg-muted: oklch(43.86% 0 0);
+  --fg-faint: oklch(52.78% 0 0);
+  --border: oklch(92.19% 0 0);
+  --border-strong: oklch(56.58% 0 0);
   color-scheme: light;
 }
 
 /* Pitch-black monochrome default (WCAG AA/AAA monochrome tokens) */
 .dark {
-  --bg: #000000;
-  --bg-hover: #0c0c0c;
-  --fg: #ffffff;
-  --fg-muted: #a3a3a3;
-  --fg-faint: #808080;
-  --border: #1f1f1f;
-  --border-strong: #767676;
+  --bg: oklch(0% 0 0);
+  --bg-hover: oklch(15.43% 0 0);
+  --fg: oklch(100% 0 0);
+  --fg-muted: oklch(71.55% 0 0);
+  --fg-faint: oklch(59.99% 0 0);
+  --border: oklch(23.93% 0 0);
+  --border-strong: oklch(56.58% 0 0);
   color-scheme: dark;
 }
 
@@ -297,5 +297,5 @@
 .dark .astro-code,
 .dark .astro-code span {
   color: var(--shiki-dark) !important;
-  background-color: #090909 !important;
+  background-color: oklch(13.98% 0 0) !important;
 }
