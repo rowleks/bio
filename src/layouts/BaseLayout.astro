@@ -1,0 +1,99 @@
+---
+import { ClientRouter } from "astro:transitions";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
+import "@/styles/global.css";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import { siteConfig } from "@/config/site";
+
+interface Props {
+  title?: string;
+  description?: string;
+  canonicalUrl?: string;
+}
+
+const { title, description = siteConfig.description, canonicalUrl } = Astro.props;
+
+const pageTitle = title
+  ? `${title} — ${siteConfig.name}`
+  : `${siteConfig.name} — ${siteConfig.role}`;
+const resolvedCanonical =
+  canonicalUrl ?? new URL(Astro.url.pathname, Astro.site ?? "https://example.com").toString();
+---
+
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <meta name="generator" content={Astro.generator} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={resolvedCanonical} />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={`${siteConfig.name} — Blog RSS`}
+      href="/rss.xml"
+    />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <title>{pageTitle}</title>
+
+    <ClientRouter />
+
+    <script is:inline>
+      (function () {
+        const resolveTheme = () => {
+          const stored = localStorage.getItem("theme");
+          if (stored === "light" || stored === "dark") return stored;
+          return "dark";
+        };
+
+        const applyTheme = (doc = document) => {
+          const isDark = resolveTheme() === "dark";
+          doc.documentElement.classList.toggle("dark", isDark);
+          if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            doc.documentElement.classList.add("reveal-enabled");
+          }
+        };
+
+        applyTheme();
+
+        document.addEventListener("astro:before-swap", (event) => {
+          applyTheme(event.newDocument);
+        });
+
+        document.addEventListener("astro:after-swap", () => {
+          applyTheme();
+        });
+      })();
+    </script>
+  </head>
+  <body class="flex min-h-dvh flex-col bg-canvas text-ink antialiased">
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-canvas"
+    >
+      Skip to content
+    </a>
+
+    <Header />
+
+    <main id="main-content" class="flex-1">
+      <slot />
+    </main>
+
+    <Footer />
+
+    <script>
+      import { initReveal } from "@/scripts/reveal";
+
+      document.addEventListener("astro:page-load", () => {
+        initReveal();
+      });
+    </script>
+  </body>
+</html>

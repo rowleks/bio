@@ -1,0 +1,158 @@
+---
+import type { ExperienceItem } from "@/config/site";
+
+interface Props {
+  items: readonly ExperienceItem[];
+  heading?: string;
+}
+
+const { items, heading = "Experience" } = Astro.props;
+---
+
+<section
+  id="experience"
+  aria-labelledby="experience-heading"
+  class="mx-auto max-w-5xl border-t border-hairline px-6 py-24 sm:px-12 sm:py-32"
+>
+  <div data-reveal class="mb-14 flex items-baseline justify-between gap-4">
+    <h2 id="experience-heading" class="text-xl font-bold tracking-tight text-ink sm:text-2xl">
+      {heading}
+    </h2>
+    <span class="font-mono text-xs text-ink-faint">{items.length} roles</span>
+  </div>
+
+  <div data-experience-timeline class="relative pl-9 sm:pl-12">
+    <!-- Static hairline track -->
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute top-2 bottom-2 left-[5.5px] w-px bg-hairline"
+    ></div>
+
+    <!-- Scroll-driven connecting line -->
+    <div
+      aria-hidden="true"
+      data-timeline-line
+      class="experience-line pointer-events-none absolute top-2 bottom-2 left-1.25 w-0.5 origin-top bg-ink"
+    ></div>
+
+    <ol class="space-y-12 sm:space-y-14">
+      {items.map((item) => (
+        <li
+          data-timeline-item
+          data-active="false"
+          class="experience-item relative transition-opacity duration-500 ease-calm"
+        >
+          <!-- Diamond connector node aligned dead-center on the vertical rail -->
+          <span
+            aria-hidden="true"
+            data-timeline-node
+            class="experience-node absolute top-2 -left-9 h-3 w-3 rotate-45 border border-hairline-strong bg-canvas transition-all duration-350 ease-calm sm:-left-12"
+          />
+
+          <div class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+            <div>
+              <h3 class="text-lg font-bold tracking-tight text-ink sm:text-xl">{item.company}</h3>
+              <p class="mt-0.5 text-sm font-medium text-ink-muted">{item.role}</p>
+            </div>
+
+            <span class="shrink-0 font-mono text-xs text-ink-faint">{item.period}</span>
+          </div>
+
+          {item.summary && (
+            <p class="mt-3 max-w-2xl text-sm leading-relaxed text-ink-muted">{item.summary}</p>
+          )}
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
+
+<script>
+  let cleanupTimeline: (() => void) | null = null;
+
+  function initExperienceTimeline() {
+    cleanupTimeline?.();
+    cleanupTimeline = null;
+
+    const timelines = Array.from(
+      document.querySelectorAll<HTMLElement>("[data-experience-timeline]")
+    );
+    if (timelines.length === 0) return;
+
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReducedMotion) {
+      for (const timeline of timelines) {
+        const line = timeline.querySelector<HTMLElement>("[data-timeline-line]");
+        if (line) line.style.transform = "scaleY(1)";
+        const items = timeline.querySelectorAll<HTMLElement>("[data-timeline-item]");
+        for (const item of items) {
+          item.dataset.active = "true";
+        }
+      }
+      return;
+    }
+
+    const entries = timelines
+      .map((timeline) => {
+        const line = timeline.querySelector<HTMLElement>("[data-timeline-line]");
+        const items = Array.from(timeline.querySelectorAll<HTMLElement>("[data-timeline-item]"));
+        return { timeline, line, items };
+      })
+      .filter((entry) => entry.line !== null && entry.items.length > 0);
+
+    let rafId = 0;
+
+    const update = () => {
+      rafId = 0;
+      const vh = window.innerHeight || 1;
+      const triggerY = vh * 0.68;
+      const atBottom = window.scrollY + vh >= document.documentElement.scrollHeight - 4;
+
+      for (const { line, items } of entries) {
+        if (!line) continue;
+
+        const lineRect = line.getBoundingClientRect();
+        const lineHeight = Math.max(1, lineRect.height);
+        const rawProgress = atBottom ? 1 : (triggerY - lineRect.top) / lineHeight;
+        const progress = Math.max(0, Math.min(1, rawProgress));
+
+        line.style.transform = `scaleY(${progress.toFixed(4)})`;
+
+        const tipY = lineRect.top + lineHeight * progress;
+
+        for (let i = 0; i < items.length; i++) {
+          const node = items[i].querySelector<HTMLElement>("[data-timeline-node]");
+          if (!node) continue;
+          const nodeRect = node.getBoundingClientRect();
+          const nodeCenterY = nodeRect.top + nodeRect.height / 2;
+          const isReached = atBottom || tipY >= nodeCenterY - 6;
+          items[i].dataset.active = String(isReached);
+        }
+      }
+    };
+
+    const scheduleUpdate = () => {
+      if (rafId !== 0) return;
+      rafId = window.requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate, { passive: true });
+
+    cleanupTimeline = () => {
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
+    };
+  }
+
+  document.addEventListener("astro:page-load", initExperienceTimeline);
+  document.addEventListener("astro:before-swap", () => {
+    cleanupTimeline?.();
+    cleanupTimeline = null;
+  });
+</script>

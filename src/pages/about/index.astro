@@ -1,0 +1,93 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import SocialLinks from "@/components/SocialLinks.astro";
+import { siteConfig } from "@/config/site";
+---
+
+<BaseLayout
+  title="About"
+  description={`Background, tech stack, and contact links for ${siteConfig.name}.`}
+>
+  <section class="mx-auto max-w-5xl px-6 pt-14 pb-20 sm:px-12 sm:pt-20 sm:pb-24">
+    <div class="grid gap-12 md:grid-cols-12 md:items-start md:gap-16">
+      <!-- Intro & Bio -->
+      <div class="md:col-span-7">
+        <div data-reveal>
+          <p class="text-sm font-semibold tracking-[-0.01em] text-ink-faint">About</p>
+          <h1 class="mt-2.5 text-3xl leading-[1.12] font-bold tracking-[-0.035em] text-ink sm:text-[42px]">
+            Building responsive web interfaces and writing clearly about how the web works.
+          </h1>
+        </div>
+
+        <div
+          data-reveal
+          style="--reveal-delay: 80ms;"
+          class="mt-8 space-y-5 text-base leading-[1.8] font-medium text-ink-muted"
+        >
+          <p>
+            I’m <span class="text-ink">{siteConfig.name}</span> — a software developer and technical
+            writer based in {siteConfig.location}. I focus on translating product ideas and UI
+            systems into fast, accessible, mobile-responsive web applications.
+          </p>
+          <p>
+            Most of my day-to-day work lives at the intersection of frontend architecture,
+            interaction polish, and dependable state management. Outside of shipping interfaces, I
+            write technical deep dives breaking down JavaScript fundamentals, webhooks, CI/CD
+            workflows, and continuous learning across Medium and Substack.
+          </p>
+        </div>
+
+        <div data-reveal style="--reveal-delay: 140ms;" class="mt-10 border-t border-hairline pt-7">
+          <p class="mb-3 font-mono text-xs text-ink-faint">Connect</p>
+          <SocialLinks class="-ml-2" />
+        </div>
+      </div>
+
+      <!-- Portrait Frame -->
+      <figure data-reveal style="--reveal-delay: 120ms;" class="md:col-span-5">
+        <div class="overflow-hidden border border-hairline bg-canvas-hover">
+          <img
+            src={siteConfig.avatar}
+            alt={`Portrait of ${siteConfig.name}`}
+            width="800"
+            height="1000"
+            loading="eager"
+            class="aspect-4/5 w-full object-cover"
+          />
+        </div>
+        <figcaption class="mt-3 flex items-center justify-between font-mono text-xs text-ink-faint">
+          <span>{siteConfig.name}</span>
+          <span>{siteConfig.location}</span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- Tech Stack -->
+  <section
+    aria-labelledby="tech-stack-heading"
+    class="mx-auto max-w-5xl border-t border-hairline px-6 py-20 sm:px-12 sm:py-24"
+  >
+    <div data-reveal class="mb-12 flex items-baseline justify-between gap-4">
+      <h2 id="tech-stack-heading" class="text-xl font-bold tracking-tight text-ink sm:text-2xl">
+        Tech Stack
+      </h2>
+      <span class="font-mono text-xs text-ink-faint">tools &amp; technologies</span>
+    </div>
+
+    <div class="grid gap-10 sm:grid-cols-3 sm:gap-12">
+      {siteConfig.techStack.map((group, index) => (
+        <div data-reveal style={`--reveal-delay: ${index * 70}ms;`}>
+          <h3 class="text-sm font-bold tracking-[-0.01em] text-ink">{group.category}</h3>
+          <ul class="mt-4 flex flex-wrap gap-2">
+            {group.items.map((tech) => (
+              <li class="border border-hairline bg-canvas px-3 py-1.5 font-mono text-xs text-ink-muted transition-colors duration-200 hover:border-ink hover:text-ink">
+                {tech}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  </section>
+</BaseLayout>

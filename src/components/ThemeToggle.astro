@@ -1,0 +1,47 @@
+<button
+  type="button"
+  data-theme-toggle
+  aria-label="Toggle color theme"
+  title="Switch between dark and light mode"
+  class="group inline-flex h-8 w-8 cursor-pointer items-center justify-center text-ink-muted transition-colors duration-200 hover:text-ink"
+>
+  <!-- Crisp geometric switch icon echoing minimal monochrome controls -->
+  <svg class="h-3.75 w-3.75" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+    <rect
+      x="1.75"
+      y="4.25"
+      width="16.5"
+      height="11.5"
+      rx="1.5"
+      stroke="currentColor"
+      stroke-width="1.6"
+    ></rect>
+    <rect
+      x="4.5"
+      y="7"
+      width="5"
+      height="6"
+      rx="0.5"
+      fill="currentColor"
+      class="transition-transform duration-300 ease-calm dark:translate-x-1.5"
+    ></rect>
+  </svg>
+</button>
+
+<script>
+  function bindThemeToggle() {
+    const buttons = document.querySelectorAll<HTMLButtonElement>("[data-theme-toggle]");
+    buttons.forEach((button) => {
+      if (button.dataset.bound === "true") return;
+      button.dataset.bound = "true";
+
+      button.addEventListener("click", () => {
+        const isDark = document.documentElement.classList.toggle("dark");
+        localStorage.setItem("theme", isDark ? "dark" : "light");
+        button.setAttribute("aria-pressed", String(isDark));
+      });
+    });
+  }
+
+  document.addEventListener("astro:page-load", bindThemeToggle);
+</script>

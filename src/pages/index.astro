@@ -1,0 +1,129 @@
+---
+import { getCollection } from "astro:content";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import ScrollAbout from "@/components/ScrollAbout.astro";
+import ExperienceTimeline from "@/components/ExperienceTimeline.astro";
+import ProjectCard from "@/components/ProjectCard.astro";
+import ArticleRow from "@/components/ArticleRow.astro";
+import { getAllPosts } from "@/lib/blog";
+import { siteConfig } from "@/config/site";
+
+const allProjects = (await getCollection("projects")).sort((a, b) => a.data.order - b.data.order);
+const featuredProjects = allProjects.slice(0, 4);
+const recentPosts = (await getAllPosts()).slice(0, 4);
+---
+
+<BaseLayout>
+  <!-- Opening Typographic Hero -->
+  <section class="mx-auto flex min-h-[calc(100dvh-5rem)] max-w-5xl flex-col justify-between px-6 pt-12 pb-12 sm:px-12 sm:pt-16 sm:pb-14">
+    <div data-reveal class="my-auto py-8 sm:py-12">
+      <p class="text-base font-semibold tracking-[-0.015em] text-ink-faint sm:text-lg">
+        {siteConfig.greeting}
+      </p>
+      <p class="mt-2 text-2xl leading-[1.15] font-bold tracking-[-0.03em] text-ink-muted sm:text-4xl">
+        My name is {siteConfig.name}.
+      </p>
+      <h1 class="mt-3 max-w-4xl text-4xl leading-[1.08] font-bold tracking-[-0.038em] text-ink sm:text-5xl md:text-[56px]">
+        {siteConfig.headline}
+      </h1>
+    </div>
+
+    <div
+      data-reveal
+      style="--reveal-delay: 110ms;"
+      class="flex flex-col gap-6 border-t border-hairline pt-7 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <ul class="flex flex-wrap items-center gap-x-6 gap-y-2.5 text-sm font-semibold tracking-tight">
+        <li>
+          <a href={`mailto:${siteConfig.email}`} class="link-underline text-ink">
+            {siteConfig.email}
+          </a>
+        </li>
+        {siteConfig.socials.map((social) => (
+          <li>
+            <a
+              href={social.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="link-underline text-ink-muted hover:text-ink"
+            >
+              {social.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+
+      <a
+        href="#about-brief"
+        class="hidden items-center gap-2 font-mono text-xs text-ink-faint transition-colors duration-200 hover:text-ink sm:inline-flex"
+      >
+        <span>scroll</span>
+        <svg
+          class="h-3.5 w-3.5"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="square"
+          aria-hidden="true"
+        >
+          <path d="M8 2.5v10.5"></path>
+          <path d="M4.5 9.5L8 13l3.5-3.5"></path>
+        </svg>
+      </a>
+    </div>
+  </section>
+
+  <!-- Brief About Me (Scroll-Brightening Typography) -->
+  <ScrollAbout statement={siteConfig.aboutStatement} />
+
+  <!-- Dedicated Experience Section (Scroll-Connected Timeline) -->
+  <ExperienceTimeline items={siteConfig.experience} />
+
+  <!-- Selected Projects -->
+  <section
+    aria-labelledby="selected-work-heading"
+    class="mx-auto max-w-5xl border-t border-hairline px-6 py-20 sm:px-12 sm:py-24"
+  >
+    <div data-reveal class="mb-12 flex items-baseline justify-between gap-4">
+      <h2 id="selected-work-heading" class="text-xl font-bold tracking-tight text-ink sm:text-2xl">
+        Selected Work
+      </h2>
+
+      <a
+        href="/projects"
+        class="link-underline text-sm font-semibold text-ink-muted hover:text-ink"
+      >
+        all projects
+      </a>
+    </div>
+
+    <div class="grid gap-x-10 gap-y-14 sm:grid-cols-2">
+      {featuredProjects.map((project, index) => (
+        <ProjectCard project={project} index={index} />
+      ))}
+    </div>
+  </section>
+
+  <!-- Recent Writing (Local MDX + Medium) -->
+  <section
+    aria-labelledby="recent-writing-heading"
+    class="mx-auto max-w-5xl border-t border-hairline px-6 py-20 sm:px-12 sm:py-24"
+  >
+    <div data-reveal class="mb-10 flex items-baseline justify-between gap-4">
+      <h2 id="recent-writing-heading" class="text-xl font-bold tracking-tight text-ink sm:text-2xl">
+        Writing
+      </h2>
+
+      <a href="/blog" class="link-underline text-sm font-semibold text-ink-muted hover:text-ink">
+        all articles
+      </a>
+    </div>
+
+    <div class="max-w-3xl">
+      {recentPosts.map((post, index) => (
+        <ArticleRow post={post} index={index} />
+      ))}
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,25 @@
+---
+import SocialLinks from "@/components/SocialLinks.astro";
+import { siteConfig } from "@/config/site";
+
+const year = new Date().getFullYear();
+---
+
+<footer class="mt-28">
+  <div class="mx-auto flex max-w-5xl flex-col gap-6 border-t border-hairline px-6 py-12 sm:flex-row sm:items-center sm:justify-between sm:px-12">
+    <p class="text-xs font-medium text-ink-faint">
+      {siteConfig.name} &copy; {year}
+    </p>
+
+    <div class="flex flex-wrap items-center gap-4">
+      <SocialLinks size="sm" class="-ml-2 sm:ml-0" />
+      <span aria-hidden="true" class="h-3.5 w-px bg-hairline"></span>
+      <a
+        href="/rss.xml"
+        class="font-mono text-xs text-ink-muted underline decoration-hairline-strong decoration-[1.25px] underline-offset-4 transition-colors duration-200 hover:text-ink hover:decoration-ink"
+      >
+        rss
+      </a>
+    </div>
+  </div>
+</footer>

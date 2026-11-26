@@ -1,0 +1,93 @@
+---
+import { getCollection } from "astro:content";
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import ProjectCard from "@/components/ProjectCard.astro";
+
+const projects = (await getCollection("projects")).sort((a, b) => a.data.order - b.data.order);
+
+const categories = ["All", ...new Set(projects.map((p) => p.data.category))];
+---
+
+<BaseLayout
+  title="Projects"
+  description="Selected software projects, design systems, and developer tools."
+>
+  <section class="mx-auto max-w-5xl px-6 pt-14 pb-12 sm:px-12 sm:pt-20">
+    <div data-reveal class="max-w-2xl">
+      <h1 class="text-3xl font-bold tracking-[-0.035em] text-ink sm:text-[42px]">Projects</h1>
+      <p class="mt-4 text-base leading-relaxed font-medium text-ink-muted">
+        Selected applications, tools, and interfaces I have designed and built. Open any project for
+        context, architecture notes, and links.
+      </p>
+    </div>
+
+    <!-- Minimal text filter bar -->
+    <div
+      data-reveal
+      style="--reveal-delay: 80ms;"
+      class="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-hairline pb-4"
+      role="group"
+      aria-label="Filter projects by category"
+    >
+      {categories.map((category, idx) => (
+        <button
+          type="button"
+          data-project-filter={category.toLowerCase()}
+          aria-pressed={idx === 0 ? "true" : "false"}
+          class:list={[
+            "cursor-pointer text-sm font-semibold tracking-tight transition-colors duration-200",
+            idx === 0
+              ? "text-ink underline decoration-[1.5px] underline-offset-[6px]"
+              : "text-ink-muted hover:text-ink",
+          ]}
+        >
+          {category}
+        </button>
+      ))}
+    </div>
+  </section>
+
+  <section class="mx-auto max-w-5xl px-6 pb-8 sm:px-12">
+    <div class="grid gap-x-10 gap-y-14 sm:grid-cols-2">
+      {projects.map((project, index) => (
+        <ProjectCard project={project} index={index} />
+      ))}
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  function initProjectFilters() {
+    const buttons = Array.from(
+      document.querySelectorAll<HTMLButtonElement>("[data-project-filter]")
+    );
+    const cards = Array.from(document.querySelectorAll<HTMLElement>("[data-project-card]"));
+    if (buttons.length === 0 || cards.length === 0) return;
+
+    buttons.forEach((button) => {
+      if (button.dataset.bound === "true") return;
+      button.dataset.bound = "true";
+
+      button.addEventListener("click", () => {
+        const selected = button.dataset.projectFilter ?? "all";
+
+        buttons.forEach((btn) => {
+          const isCurrent = btn === button;
+          btn.setAttribute("aria-pressed", String(isCurrent));
+          btn.classList.toggle("text-ink", isCurrent);
+          btn.classList.toggle("underline", isCurrent);
+          btn.classList.toggle("decoration-[1.5px]", isCurrent);
+          btn.classList.toggle("underline-offset-[6px]", isCurrent);
+          btn.classList.toggle("text-ink-muted", !isCurrent);
+        });
+
+        cards.forEach((card) => {
+          const match = selected === "all" || card.dataset.category === selected;
+          card.classList.toggle("hidden", !match);
+        });
+      });
+    });
+  }
+
+  document.addEventListener("astro:page-load", initProjectFilters);
+</script>

@@ -1,0 +1,48 @@
+---
+import type { CollectionEntry } from "astro:content";
+
+interface Props {
+  project: CollectionEntry<"projects">;
+  index?: number;
+}
+
+const { project, index = 0 } = Astro.props;
+const { title, summary, year, category, coverImage, coverAlt } = project.data;
+---
+
+<article
+  data-reveal
+  data-project-card
+  data-category={category.toLowerCase()}
+  style={`--reveal-delay: ${Math.min(index * 70, 210)}ms;`}
+  class="group"
+>
+  <a href={`/projects/${project.id}`} class="block focus:outline-none">
+    <div
+      transition:name={`project-cover-${project.id}`}
+      class="aspect-16/10 w-full overflow-hidden border border-hairline bg-canvas-hover transition-colors duration-300 group-hover:border-hairline-strong"
+    >
+      <img
+        src={coverImage}
+        alt={coverAlt}
+        loading="lazy"
+        decoding="async"
+        class="h-full w-full object-cover transition-transform duration-700 ease-calm group-hover:scale-[1.03]"
+      />
+    </div>
+
+    <div class="mt-4">
+      <div class="flex items-baseline justify-between gap-4">
+        <h3
+          transition:name={`project-title-${project.id}`}
+          class="text-lg font-bold tracking-[-0.02em] text-ink transition-opacity duration-200 group-hover:opacity-75"
+        >
+          {title}
+        </h3>
+        <span class="shrink-0 text-xs font-medium text-ink-faint">{year}</span>
+      </div>
+
+      <p class="mt-1.5 max-w-prose text-sm leading-relaxed text-ink-muted">{summary}</p>
+    </div>
+  </a>
+</article>

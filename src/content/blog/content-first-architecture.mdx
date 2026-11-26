@@ -1,0 +1,34 @@
+---
+title: "Why Content-First Architecture Wins for Personal Sites"
+description: "Notes on shipping zero-bloat HTML, typed Markdown collections, and native View Transitions without giving up modern developer ergonomics."
+pubDate: 2026-07-22
+tags: ["Architecture", "Astro", "Performance"]
+readingTime: "6 min read"
+featured: true
+source: "local"
+canonicalUrl: "https://medium.com/@example/why-content-first-architecture-wins"
+---
+
+Personal websites and technical blogs spend 99% of their time doing one thing well: delivering well-typeset words and project stories as quickly as possible.
+
+Yet it has become surprisingly common to ship hundreds of kilobytes of client-side JavaScript just to render paragraphs and a navigation bar.
+
+_(Placeholder article — demonstrates a native MDX article that was also cross-posted on Medium with a subtle canonical reference.)_
+
+## Start With Static HTML
+
+By rendering pages to clean HTML at build time and hydrating only the pieces that genuinely require interactivity, you get three immediate advantages:
+
+1. **Instant first paint** even on constrained mobile networks.
+2. **Longevity**—plain Markdown files remain readable and portable ten years from now.
+3. **Calm transitions** powered by the browser's native View Transitions API rather than heavyweight client routing.
+
+```ts
+import { getCollection } from "astro:content";
+
+const posts = await getCollection("blog", ({ data }) => !data.draft);
+```
+
+## Own Your Canonical Archive
+
+Cross-posting to platforms like Medium is wonderful for discovery, while keeping your own domain as the quiet home archive ensures every article stays formatted the way you intended.
