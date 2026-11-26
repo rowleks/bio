@@ -1,0 +1,164 @@
+---
+export interface SectionNavItem {
+  id: string
+  label: string
+  shortLabel?: string
+}
+
+interface Props {
+  items: readonly SectionNavItem[]
+}
+
+const { items } = Astro.props
+---
+
+<!-- Desktop side rail (thin ticks on outer right margin) -->
+<nav
+  aria-label="Page sections"
+  data-section-nav
+  class="fixed top-1/2 right-6 z-30 hidden -translate-y-1/2 xl:block"
+>
+  <ul class="flex flex-col items-end gap-3">
+    {items.map((item, index) => (
+      <li>
+        <a
+          href={`#${item.id}`}
+          data-section-link={item.id}
+          data-active={index === 0 ? 'true' : 'false'}
+          aria-current={index === 0 ? 'location' : undefined}
+          class="section-nav-item group flex items-center gap-3 py-1 text-right focus-visible:outline-offset-4"
+        >
+          <span class="section-nav-label font-mono text-[11px] tracking-tight text-ink-faint opacity-0 transition-all duration-200 ease-calm group-hover:text-ink group-hover:opacity-100 group-focus-visible:text-ink group-focus-visible:opacity-100">
+            {item.label}
+          </span>
+          <span
+            aria-hidden="true"
+            class="section-nav-tick block h-px w-3 bg-hairline-strong transition-all duration-300 ease-calm group-hover:w-5 group-hover:bg-ink"
+          ></span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</nav>
+
+<!-- Mobile & tablet floating bottom pill -->
+<nav
+  aria-label="Page sections"
+  data-section-nav
+  class="fixed bottom-5 left-1/2 z-30 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 xl:hidden"
+>
+  <ul class="flex items-center gap-1 rounded-full border border-hairline bg-canvas/90 px-2.5 py-1.5 backdrop-blur-md">
+    {items.map((item, index) => (
+      <li>
+        <a
+          href={`#${item.id}`}
+          data-section-link={item.id}
+          data-active={index === 0 ? 'true' : 'false'}
+          aria-current={index === 0 ? 'location' : undefined}
+          class="section-nav-pill relative block px-2.5 py-1 font-mono text-[11px] tracking-tight text-ink-faint transition-colors duration-200 hover:text-ink"
+        >
+          <span>{item.shortLabel ?? item.label}</span>
+          <span
+            aria-hidden="true"
+            class="section-nav-pill-tick pointer-events-none absolute right-2.5 bottom-0 left-2.5 h-px origin-center scale-x-0 bg-ink transition-transform duration-300 ease-calm"
+          ></span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</nav>
+
+<script>
+  let cleanupSectionNav: (() => void) | null = null
+
+  function initSectionNav() {
+    cleanupSectionNav?.()
+    cleanupSectionNav = null
+
+    const links = Array.from(
+      document.querySelectorAll<HTMLAnchorElement>('[data-section-link]')
+    )
+    if (links.length === 0) return
+
+    const uniqueIds = Array.from(
+      new Set(
+        links
+          .map((link) => link.dataset.sectionLink)
+          .filter((id): id is string => Boolean(id))
+      )
+    )
+
+    const sections = uniqueIds
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => el !== null)
+
+    if (sections.length === 0) return
+
+    let activeId = sections[0].id
+    let rafId = 0
+
+    const setActive = (id: string) => {
+      if (id === activeId) return
+      activeId = id
+      for (const link of links) {
+        const isCurrent = link.dataset.sectionLink === id
+        link.dataset.active = String(isCurrent)
+        if (isCurrent) {
+          link.setAttribute('aria-current', 'location')
+        } else {
+          link.removeAttribute('aria-current')
+        }
+      }
+    }
+
+    const update = () => {
+      rafId = 0
+      const vh = window.innerHeight || 1
+      const atBottom =
+        window.scrollY + vh >= document.documentElement.scrollHeight - 8
+
+      if (atBottom) {
+        setActive(sections[sections.length - 1].id)
+        return
+      }
+
+      const triggerY = vh * 0.35
+      let current = sections[0].id
+
+      for (const section of sections) {
+        const rect = section.getBoundingClientRect()
+        if (rect.top <= triggerY) {
+          current = section.id
+        } else {
+          break
+        }
+      }
+
+      setActive(current)
+    }
+
+    const scheduleUpdate = () => {
+      if (rafId !== 0) return
+      rafId = window.requestAnimationFrame(update)
+    }
+
+    update()
+    window.addEventListener('scroll', scheduleUpdate, { passive: true })
+    window.addEventListener('resize', scheduleUpdate, { passive: true })
+
+    cleanupSectionNav = () => {
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId)
+        rafId = 0
+      }
+      window.removeEventListener('scroll', scheduleUpdate)
+      window.removeEventListener('resize', scheduleUpdate)
+    }
+  }
+
+  document.addEventListener('astro:page-load', initSectionNav)
+  document.addEventListener('astro:before-swap', () => {
+    cleanupSectionNav?.()
+    cleanupSectionNav = null
+  })
+</script>

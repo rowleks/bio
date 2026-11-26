@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content'
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import ScrollAbout from '@/components/ScrollAbout.astro'
 import ExperienceTimeline from '@/components/ExperienceTimeline.astro'
+import SectionNav from '@/components/SectionNav.astro'
 import SocialLinks from '@/components/SocialLinks.astro'
 import ProjectCard from '@/components/ProjectCard.astro'
 import ArticleRow from '@/components/ArticleRow.astro'
@@ -15,11 +16,23 @@ const allProjects = (await getCollection('projects')).sort(
 const featuredProjects = allProjects.slice(0, 4)
 const recentPosts = (await getAllPosts()).slice(0, 4)
 const headlineWords = siteConfig.headline.trim().split(/\s+/)
+const homeSections = [
+  { id: 'hero', label: 'Top' },
+  { id: 'about-brief', label: 'About' },
+  { id: 'experience', label: 'Experience', shortLabel: 'Exp' },
+  { id: 'selected-work', label: 'Work' },
+  { id: 'writing', label: 'Writing' },
+] as const
 ---
 
 <BaseLayout>
+  <SectionNav items={homeSections} />
+
   <!-- Opening Typographic Hero -->
-  <section class="mx-auto flex min-h-[calc(100dvh-5rem)] max-w-5xl flex-col justify-between px-6 pt-12 pb-12 sm:px-12 sm:pt-16 sm:pb-14">
+  <section
+    id="hero"
+    class="mx-auto flex min-h-[calc(100dvh-5rem)] max-w-5xl scroll-mt-20 flex-col justify-between px-6 pt-12 pb-12 sm:px-12 sm:pt-16 sm:pb-14"
+  >
     <div class="my-auto py-8 sm:py-12">
       <p class="overflow-hidden text-base font-semibold tracking-[-0.015em] text-ink-faint sm:text-lg">
         <span
@@ -102,8 +115,9 @@ const headlineWords = siteConfig.headline.trim().split(/\s+/)
 
   <!-- Selected Projects -->
   <section
+    id="selected-work"
     aria-labelledby="selected-work-heading"
-    class="mx-auto max-w-5xl border-t border-hairline px-6 py-20 sm:px-12 sm:py-24"
+    class="mx-auto max-w-5xl scroll-mt-20 border-t border-hairline px-6 py-20 sm:px-12 sm:py-24"
   >
     <div data-reveal class="mb-12 flex items-baseline justify-between gap-4">
       <h2
@@ -130,8 +144,9 @@ const headlineWords = siteConfig.headline.trim().split(/\s+/)
 
   <!-- Recent Writing (Local MDX + Medium) -->
   <section
+    id="writing"
     aria-labelledby="recent-writing-heading"
-    class="mx-auto max-w-5xl border-t border-hairline px-6 py-20 sm:px-12 sm:py-24"
+    class="mx-auto max-w-5xl scroll-mt-20 border-t border-hairline px-6 py-20 sm:px-12 sm:py-24"
   >
     <div data-reveal class="mb-10 flex items-baseline justify-between gap-4">
       <h2

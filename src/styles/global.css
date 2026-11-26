@@ -104,6 +104,20 @@
   transform: translateY(0);
 }
 
+/* Homepage section nav active states (desktop thin ticks & mobile pill) */
+.section-nav-item[data-active='true'] .section-nav-tick {
+  width: 1.5rem;
+  background-color: var(--fg);
+}
+
+.section-nav-pill[data-active='true'] {
+  color: var(--fg);
+}
+
+.section-nav-pill[data-active='true'] .section-nav-pill-tick {
+  transform: scaleX(1);
+}
+
 /* Scroll-brightening typography (min opacity 0.55 maintains WCAG AA contrast >= 4.5:1 in both themes) */
 .scroll-brighten-word {
   opacity: 0.55;
