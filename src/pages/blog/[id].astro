@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content'
 import BaseLayout from '@/layouts/BaseLayout.astro'
+import ArticleAudioPlayer from '@/components/ArticleAudioPlayer.astro'
 import { formatDate } from '@/lib/blog'
 
 export async function getStaticPaths() {
@@ -24,8 +25,16 @@ export async function getStaticPaths() {
 
 const { post, newerPost, olderPost } = Astro.props
 const { Content } = await render(post)
-const { title, description, pubDate, updatedDate, readingTime, canonicalUrl } =
-  post.data
+const {
+  title,
+  description,
+  pubDate,
+  updatedDate,
+  readingTime,
+  canonicalUrl,
+  audioUrl,
+  audioDuration,
+} = post.data
 ---
 
 <BaseLayout title={title} description={description} canonicalUrl={canonicalUrl}>
@@ -82,6 +91,12 @@ const { title, description, pubDate, updatedDate, readingTime, canonicalUrl } =
         </p>
       )}
     </header>
+
+    <ArticleAudioPlayer
+      audioUrl={audioUrl}
+      audioDuration={audioDuration}
+      title={title}
+    />
 
     <div class="mono-prose prose mt-12 max-w-none">
       <Content />

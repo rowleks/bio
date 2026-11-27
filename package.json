@@ -12,6 +12,7 @@
     "astro": "astro",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "generate:audio": "node scripts/generate-audio.mjs",
     "import:medium": "node scripts/import-medium.mjs",
     "prepare": "husky"
   },
@@ -36,9 +37,13 @@
     "typescript": "^6.0.3"
   },
   "devDependencies": {
+    "@aws-sdk/client-s3": "^3.1178.0",
     "@laststance/tailwind-suggest-canonical-classes": "^0.1.2",
+    "edge-tts-universal": "^1.4.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.2",
+    "msedge-tts": "^2.1.1",
+    "music-metadata": "^13.0.1",
     "prettier": "^3.10.1",
     "prettier-plugin-astro": "^1.1.2",
     "prettier-plugin-tailwindcss": "^0.8.1"

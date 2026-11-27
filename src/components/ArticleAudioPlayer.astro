@@ -1,0 +1,1069 @@
+---
+interface Props {
+  audioUrl?: string
+  audioDuration?: string
+  title: string
+}
+
+const { audioUrl, title } = Astro.props
+
+// Generate a deterministic, speech-like monochrome waveform silhouette per article
+const BAR_COUNT = 48
+let seed = 2166136261
+for (let i = 0; i < title.length; i += 1) {
+  seed ^= title.charCodeAt(i)
+  seed = Math.imul(seed, 16777619)
+}
+
+const waveBars: number[] = []
+for (let i = 0; i < BAR_COUNT; i += 1) {
+  seed = Math.imul(seed ^ (i + 17), 1664525) + 1013904223
+  const rand = ((seed >>> 0) % 1000) / 1000
+  const envelope =
+    0.58 +
+    0.26 * Math.sin((i / (BAR_COUNT - 1)) * Math.PI) +
+    0.16 * Math.sin(i * 0.65)
+  const height = Math.round(
+    Math.min(100, Math.max(24, (envelope * 0.65 + rand * 0.55) * 92))
+  )
+  waveBars.push(height)
+}
+
+const RING_RADIUS = 22
+const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
+---
+
+<div
+  data-audio-player
+  data-audio-url={audioUrl ?? ''}
+  data-article-title={title}
+  data-ring-circumference={RING_CIRCUMFERENCE}
+  class="mt-8 border-y border-hairline py-4"
+>
+  {audioUrl && <audio data-audio-el src={audioUrl} preload="metadata" />}
+
+  <div class="flex items-center gap-2.5 sm:gap-3.5">
+    <button
+      type="button"
+      data-audio-toggle
+      data-playing="false"
+      aria-label={`Listen to ${title}`}
+      class="audio-play-btn inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-hairline-strong bg-canvas text-ink transition-colors duration-200 hover:border-ink hover:bg-canvas-hover"
+    >
+      <svg
+        data-icon-play
+        class="h-3.5 w-3.5 translate-x-px"
+        viewBox="0 0 16 16"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path d="M4 2.75v10.5L13.25 8 4 2.75Z"></path>
+      </svg>
+      <svg
+        data-icon-pause
+        class="hidden h-3.5 w-3.5"
+        viewBox="0 0 16 16"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path d="M4 3h2.75v10H4V3Zm5.25 0H12v10H9.25V3Z"></path>
+      </svg>
+    </button>
+
+    <div class="flex shrink-0 items-center gap-0.5 sm:gap-1">
+      <button
+        type="button"
+        data-audio-back
+        aria-label="Rewind 10 seconds"
+        title="Back 10s"
+        class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors duration-200 hover:bg-canvas-hover hover:text-ink"
+      >
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            d="M12 5a7 7 0 1 1-6.32 4"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+          ></path>
+          <path
+            d="M9.5 2.75 12.25 5l-2.75 2.25"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          ></path>
+          <text
+            x="12"
+            y="15"
+            text-anchor="middle"
+            fill="currentColor"
+            font-size="7.2"
+            font-weight="700"
+            font-family="var(--font-mono)"
+          >
+            10
+          </text>
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        data-audio-forward
+        aria-label="Skip forward 30 seconds"
+        title="Forward 30s"
+        class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors duration-200 hover:bg-canvas-hover hover:text-ink"
+      >
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            d="M12 5a7 7 0 1 0 6.32 4"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+          ></path>
+          <path
+            d="M14.5 2.75 11.75 5l2.75 2.25"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          ></path>
+          <text
+            x="12"
+            y="15"
+            text-anchor="middle"
+            fill="currentColor"
+            font-size="7.2"
+            font-weight="700"
+            font-family="var(--font-mono)"
+          >
+            30
+          </text>
+        </svg>
+      </button>
+    </div>
+
+    <div
+      data-audio-wave
+      role="slider"
+      tabindex="0"
+      aria-label="Audio playback progress"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      aria-valuenow="0"
+      class="group flex h-8 flex-1 cursor-pointer touch-none items-center justify-between gap-0.5 px-1 select-none sm:gap-0.75"
+    >
+      {waveBars.map((height, index) => (
+        <span
+          data-wave-bar
+          data-index={index}
+          data-state="idle"
+          style={`height: ${height}%`}
+          class="audio-wave-bar block min-w-0.5 flex-1 rounded-full"
+        />
+      ))}
+    </div>
+
+    <button
+      type="button"
+      data-audio-speed
+      aria-label="Change playback speed"
+      class="shrink-0 cursor-pointer rounded-full border border-hairline px-2.5 py-1 font-mono text-[11px] font-medium text-ink-muted transition-colors duration-200 hover:border-hairline-strong hover:text-ink"
+    >
+      1×
+    </button>
+  </div>
+</div>
+
+<!-- Floating scroll bubble & expandable mini-player -->
+<div
+  data-audio-dock
+  data-visible="false"
+  data-expanded="false"
+  class="audio-dock fixed right-5 bottom-5 z-40 sm:right-8 sm:bottom-8"
+>
+  <!-- Collapsed Bubble -->
+  <button
+    type="button"
+    data-audio-bubble
+    aria-label="Open audio player controls"
+    aria-expanded="false"
+    class="audio-bubble relative inline-flex h-12 w-12 cursor-pointer items-center justify-center rounded-full border border-hairline bg-canvas/95 text-ink shadow-lg backdrop-blur-md transition-transform duration-200 hover:scale-105"
+  >
+    <svg
+      class="pointer-events-none absolute inset-0 h-full w-full -rotate-90"
+      viewBox="0 0 48 48"
+      aria-hidden="true"
+    >
+      <circle
+        cx="24"
+        cy="24"
+        r={RING_RADIUS}
+        fill="none"
+        stroke="var(--border)"
+        stroke-width="2"
+      ></circle>
+      <circle
+        data-bubble-ring
+        cx="24"
+        cy="24"
+        r={RING_RADIUS}
+        fill="none"
+        stroke="var(--fg)"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-dasharray={RING_CIRCUMFERENCE}
+        stroke-dashoffset={RING_CIRCUMFERENCE}
+        class="audio-ring-progress"
+      ></circle>
+    </svg>
+
+    <svg
+      data-bubble-idle-icon
+      class="relative h-4 w-4 translate-x-px text-ink"
+      viewBox="0 0 16 16"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <path d="M4 2.75v10.5L13.25 8 4 2.75Z"></path>
+    </svg>
+
+    <span
+      data-bubble-eq
+      class="relative hidden h-3.5 items-end gap-[2.5px]"
+      aria-hidden="true"
+    >
+      <span class="audio-eq-bar block h-full w-[2.5px] rounded-full bg-ink"></span>
+      <span class="audio-eq-bar block h-full w-[2.5px] rounded-full bg-ink"></span>
+      <span class="audio-eq-bar block h-full w-[2.5px] rounded-full bg-ink"></span>
+    </span>
+  </button>
+
+  <!-- Expanded Mini-Player Pill -->
+  <div
+    data-audio-pill
+    role="region"
+    aria-label={`Audio player for ${title}`}
+    class="audio-pill hidden max-w-[calc(100vw-2.5rem)] items-center gap-1.5 rounded-full border border-hairline-strong bg-canvas/95 px-2.5 py-2 shadow-xl backdrop-blur-md sm:gap-2 sm:px-3"
+  >
+    <button
+      type="button"
+      data-audio-toggle
+      data-playing="false"
+      aria-label={`Listen to ${title}`}
+      class="audio-play-btn inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-hairline-strong bg-canvas text-ink transition-colors duration-200 hover:border-ink hover:bg-canvas-hover"
+    >
+      <svg
+        data-icon-play
+        class="h-3 w-3 translate-x-px"
+        viewBox="0 0 16 16"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path d="M4 2.75v10.5L13.25 8 4 2.75Z"></path>
+      </svg>
+      <svg
+        data-icon-pause
+        class="hidden h-3 w-3"
+        viewBox="0 0 16 16"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path d="M4 3h2.75v10H4V3Zm5.25 0H12v10H9.25V3Z"></path>
+      </svg>
+    </button>
+
+    <button
+      type="button"
+      data-audio-back
+      aria-label="Rewind 10 seconds"
+      title="Back 10s"
+      class="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors duration-200 hover:bg-canvas-hover hover:text-ink"
+    >
+      <svg
+        class="h-4.5 w-4.5"
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path
+          d="M12 5a7 7 0 1 1-6.32 4"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+        ></path>
+        <path
+          d="M9.5 2.75 12.25 5l-2.75 2.25"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        ></path>
+        <text
+          x="12"
+          y="15"
+          text-anchor="middle"
+          fill="currentColor"
+          font-size="7.2"
+          font-weight="700"
+          font-family="var(--font-mono)"
+        >
+          10
+        </text>
+      </svg>
+    </button>
+
+    <div
+      data-audio-rail
+      role="slider"
+      tabindex="0"
+      aria-label="Audio playback progress"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      aria-valuenow="0"
+      class="group relative flex h-6 w-24 cursor-pointer touch-none items-center px-0.5 select-none sm:w-36"
+    >
+      <div class="relative h-1 w-full overflow-hidden rounded-full bg-hairline">
+        <div
+          data-rail-fill
+          class="h-full w-0 rounded-full bg-ink transition-[width] duration-75"
+        ></div>
+      </div>
+      <span
+        data-rail-thumb
+        style="left: 0%"
+        class="pointer-events-none absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 scale-75 rounded-full bg-ink opacity-0 transition-all duration-150 group-hover:scale-100 group-hover:opacity-100"
+      ></span>
+    </div>
+
+    <button
+      type="button"
+      data-audio-forward
+      aria-label="Skip forward 30 seconds"
+      title="Forward 30s"
+      class="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors duration-200 hover:bg-canvas-hover hover:text-ink"
+    >
+      <svg
+        class="h-4.5 w-4.5"
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path
+          d="M12 5a7 7 0 1 0 6.32 4"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+        ></path>
+        <path
+          d="M14.5 2.75 11.75 5l2.75 2.25"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        ></path>
+        <text
+          x="12"
+          y="15"
+          text-anchor="middle"
+          fill="currentColor"
+          font-size="7.2"
+          font-weight="700"
+          font-family="var(--font-mono)"
+        >
+          30
+        </text>
+      </svg>
+    </button>
+
+    <button
+      type="button"
+      data-audio-speed
+      aria-label="Change playback speed"
+      class="shrink-0 cursor-pointer rounded-full border border-hairline px-2 py-0.5 font-mono text-[11px] font-medium text-ink-muted transition-colors duration-200 hover:border-hairline-strong hover:text-ink"
+    >
+      1×
+    </button>
+
+    <button
+      type="button"
+      data-audio-collapse
+      aria-label="Minimize audio player"
+      title="Minimize"
+      class="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-faint transition-colors duration-200 hover:bg-canvas-hover hover:text-ink"
+    >
+      <svg
+        class="h-3.5 w-3.5"
+        viewBox="0 0 16 16"
+        fill="none"
+        aria-hidden="true"
+      >
+        <path
+          d="M4.5 4.5 11.5 11.5M11.5 4.5 4.5 11.5"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+        ></path>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<script>
+  let cleanupAudioPlayer: (() => void) | null = null
+
+  function initArticleAudioPlayer() {
+    cleanupAudioPlayer?.()
+    cleanupAudioPlayer = null
+
+    const root = document.querySelector<HTMLElement>('[data-audio-player]')
+    const dock = document.querySelector<HTMLElement>('[data-audio-dock]')
+    if (!root || !dock) return
+
+    const audioUrl = root.dataset.audioUrl ?? ''
+    const articleTitle = root.dataset.articleTitle ?? ''
+    const ringCircumference = Number(root.dataset.ringCircumference ?? '138.23')
+
+    const toggleBtns = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[data-audio-toggle]')
+    )
+    const backBtns = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[data-audio-back]')
+    )
+    const forwardBtns = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[data-audio-forward]')
+    )
+    const speedBtns = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[data-audio-speed]')
+    )
+
+    const waveEl = root.querySelector<HTMLElement>('[data-audio-wave]')
+    const waveBars = Array.from(
+      root.querySelectorAll<HTMLElement>('[data-wave-bar]')
+    )
+
+    const bubbleBtn = dock.querySelector<HTMLButtonElement>(
+      '[data-audio-bubble]'
+    )
+    const bubbleRing =
+      dock.querySelector<SVGCircleElement>('[data-bubble-ring]')
+    const bubbleIdleIcon = dock.querySelector<SVGElement>(
+      '[data-bubble-idle-icon]'
+    )
+    const bubbleEq = dock.querySelector<HTMLElement>('[data-bubble-eq]')
+    const pillEl = dock.querySelector<HTMLElement>('[data-audio-pill]')
+    const collapseBtn = dock.querySelector<HTMLButtonElement>(
+      '[data-audio-collapse]'
+    )
+    const railEl = dock.querySelector<HTMLElement>('[data-audio-rail]')
+    const railFill = dock.querySelector<HTMLElement>('[data-rail-fill]')
+    const railThumb = dock.querySelector<HTMLElement>('[data-rail-thumb]')
+
+    const speeds = [1, 1.25, 1.5, 2]
+    let speedIndex = 0
+    let currentProgress = 0
+    let hoverProgress: number | null = null
+    let isPlayingState = false
+    let isExpanded = false
+
+    const setExpanded = (expanded: boolean) => {
+      isExpanded = expanded
+      dock.dataset.expanded = String(expanded)
+      bubbleBtn?.setAttribute('aria-expanded', String(expanded))
+      bubbleBtn?.classList.toggle('hidden', expanded)
+      pillEl?.classList.toggle('hidden', !expanded)
+      pillEl?.classList.toggle('flex', expanded)
+    }
+
+    const renderProgress = (ratio: number) => {
+      const clamped = Math.min(
+        1,
+        Math.max(0, Number.isFinite(ratio) ? ratio : 0)
+      )
+      currentProgress = clamped
+      const percent = Math.round(clamped * 100)
+
+      // Inline waveform bars
+      const total = waveBars.length
+      const playedCount = Math.round(clamped * total)
+      const hoverCount =
+        hoverProgress !== null ? Math.round(hoverProgress * total) : null
+
+      for (let i = 0; i < total; i += 1) {
+        const bar = waveBars[i]
+        let state = 'idle'
+        if (i < playedCount) {
+          state = isPlayingState && i === playedCount - 1 ? 'head' : 'played'
+        } else if (hoverCount !== null && i < hoverCount) {
+          state = 'preview'
+        }
+        bar.dataset.state = state
+      }
+
+      waveEl?.setAttribute('aria-valuenow', String(percent))
+
+      // Floating bubble progress ring
+      if (bubbleRing) {
+        const offset = ringCircumference * (1 - clamped)
+        bubbleRing.style.strokeDashoffset = String(offset)
+      }
+
+      // Floating pill rail
+      if (railFill) railFill.style.width = `${clamped * 100}%`
+      if (railThumb) railThumb.style.left = `${clamped * 100}%`
+      railEl?.setAttribute('aria-valuenow', String(percent))
+    }
+
+    const setPlayingUi = (playing: boolean) => {
+      isPlayingState = playing
+      for (const btn of toggleBtns) {
+        btn.dataset.playing = String(playing)
+        btn.setAttribute(
+          'aria-label',
+          playing ? `Pause ${articleTitle}` : `Listen to ${articleTitle}`
+        )
+        const playIcon = btn.querySelector('[data-icon-play]')
+        const pauseIcon = btn.querySelector('[data-icon-pause]')
+        playIcon?.classList.toggle('hidden', playing)
+        pauseIcon?.classList.toggle('hidden', !playing)
+      }
+      bubbleIdleIcon?.classList.toggle('hidden', playing)
+      bubbleEq?.classList.toggle('hidden', !playing)
+      bubbleEq?.classList.toggle('inline-flex', playing)
+      renderProgress(currentProgress)
+    }
+
+    const syncSpeedUi = () => {
+      const label = `${speeds[speedIndex]}×`
+      for (const btn of speedBtns) {
+        btn.textContent = label
+      }
+    }
+
+    // Floating dock visibility when inline player scrolls past the top
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0]
+        if (!entry) return
+        const scrolledPast =
+          !entry.isIntersecting && entry.boundingClientRect.top < 0
+        dock.dataset.visible = String(scrolledPast)
+        if (!scrolledPast && isExpanded) {
+          setExpanded(false)
+        }
+      },
+      { threshold: 0 }
+    )
+    observer.observe(root)
+
+    const onBubbleClick = () => setExpanded(true)
+    const onCollapseClick = () => setExpanded(false)
+    const onDocumentClick = (event: MouseEvent) => {
+      if (!isExpanded) return
+      const target = event.target as Node | null
+      if (target && !dock.contains(target)) {
+        setExpanded(false)
+      }
+    }
+    const onKeyDownGlobal = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && isExpanded) {
+        setExpanded(false)
+        bubbleBtn?.focus()
+      }
+    }
+
+    bubbleBtn?.addEventListener('click', onBubbleClick)
+    collapseBtn?.addEventListener('click', onCollapseClick)
+    document.addEventListener('click', onDocumentClick)
+    document.addEventListener('keydown', onKeyDownGlobal)
+
+    // Scrubber helper shared by waveform & floating rail
+    const bindScrubber = (
+      el: HTMLElement | null,
+      onSeekRatio: (ratio: number) => void,
+      onSkipDelta: (seconds: number) => void,
+      onTogglePlay: () => void,
+      enableHoverPreview: boolean
+    ) => {
+      if (!el) return () => {}
+      let dragging = false
+
+      const ratioFromEvent = (event: PointerEvent) => {
+        const rect = el.getBoundingClientRect()
+        if (rect.width <= 0) return 0
+        return Math.min(
+          1,
+          Math.max(0, (event.clientX - rect.left) / rect.width)
+        )
+      }
+
+      const onPointerDown = (event: PointerEvent) => {
+        dragging = true
+        el.setPointerCapture(event.pointerId)
+        onSeekRatio(ratioFromEvent(event))
+      }
+
+      const onPointerMove = (event: PointerEvent) => {
+        const ratio = ratioFromEvent(event)
+        if (dragging) {
+          onSeekRatio(ratio)
+        } else if (enableHoverPreview) {
+          hoverProgress = ratio
+          renderProgress(currentProgress)
+        }
+      }
+
+      const onPointerUp = (event: PointerEvent) => {
+        if (!dragging) return
+        dragging = false
+        if (el.hasPointerCapture(event.pointerId)) {
+          el.releasePointerCapture(event.pointerId)
+        }
+      }
+
+      const onPointerLeave = () => {
+        if (enableHoverPreview && hoverProgress !== null) {
+          hoverProgress = null
+          renderProgress(currentProgress)
+        }
+      }
+
+      const onKeyDown = (event: KeyboardEvent) => {
+        if (event.key === 'ArrowLeft') {
+          event.preventDefault()
+          onSkipDelta(-10)
+        } else if (event.key === 'ArrowRight') {
+          event.preventDefault()
+          onSkipDelta(30)
+        } else if (event.key === 'Home') {
+          event.preventDefault()
+          onSeekRatio(0)
+        } else if (event.key === 'End') {
+          event.preventDefault()
+          onSeekRatio(1)
+        } else if (event.key === ' ' || event.key === 'Enter') {
+          event.preventDefault()
+          onTogglePlay()
+        }
+      }
+
+      el.addEventListener('pointerdown', onPointerDown)
+      el.addEventListener('pointermove', onPointerMove)
+      el.addEventListener('pointerup', onPointerUp)
+      el.addEventListener('pointercancel', onPointerUp)
+      el.addEventListener('pointerleave', onPointerLeave)
+      el.addEventListener('keydown', onKeyDown)
+
+      return () => {
+        el.removeEventListener('pointerdown', onPointerDown)
+        el.removeEventListener('pointermove', onPointerMove)
+        el.removeEventListener('pointerup', onPointerUp)
+        el.removeEventListener('pointercancel', onPointerUp)
+        el.removeEventListener('pointerleave', onPointerLeave)
+        el.removeEventListener('keydown', onKeyDown)
+      }
+    }
+
+    const cleanupShared = () => {
+      observer.disconnect()
+      bubbleBtn?.removeEventListener('click', onBubbleClick)
+      collapseBtn?.removeEventListener('click', onCollapseClick)
+      document.removeEventListener('click', onDocumentClick)
+      document.removeEventListener('keydown', onKeyDownGlobal)
+    }
+
+    // Mode 1: Pre-generated R2 MP3 audio
+    if (audioUrl) {
+      const audio = root.querySelector<HTMLAudioElement>('[data-audio-el]')
+      if (!audio) {
+        cleanupAudioPlayer = cleanupShared
+        return
+      }
+
+      let rafId = 0
+
+      const syncAudioProgress = () => {
+        if (Number.isFinite(audio.duration) && audio.duration > 0) {
+          renderProgress(audio.currentTime / audio.duration)
+        }
+      }
+
+      const tick = () => {
+        syncAudioProgress()
+        if (!audio.paused && !audio.ended) {
+          rafId = window.requestAnimationFrame(tick)
+        }
+      }
+
+      const onToggle = () => {
+        if (audio.paused) {
+          void audio.play()
+        } else {
+          audio.pause()
+        }
+      }
+
+      const skipBy = (delta: number) => {
+        const max = Number.isFinite(audio.duration) ? audio.duration : Infinity
+        audio.currentTime = Math.min(
+          max,
+          Math.max(0, audio.currentTime + delta)
+        )
+        syncAudioProgress()
+      }
+
+      const seekToRatio = (ratio: number) => {
+        if (!Number.isFinite(audio.duration) || audio.duration <= 0) return
+        audio.currentTime = ratio * audio.duration
+        syncAudioProgress()
+      }
+
+      const onBack = () => skipBy(-10)
+      const onForward = () => skipBy(30)
+      const onSpeed = () => {
+        speedIndex = (speedIndex + 1) % speeds.length
+        audio.playbackRate = speeds[speedIndex]
+        syncSpeedUi()
+      }
+
+      const onPlay = () => {
+        setPlayingUi(true)
+        window.cancelAnimationFrame(rafId)
+        rafId = window.requestAnimationFrame(tick)
+        if ('mediaSession' in navigator) {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: articleTitle,
+          })
+          navigator.mediaSession.playbackState = 'playing'
+        }
+      }
+
+      const onPause = () => {
+        setPlayingUi(false)
+        window.cancelAnimationFrame(rafId)
+        syncAudioProgress()
+        if ('mediaSession' in navigator) {
+          navigator.mediaSession.playbackState = 'paused'
+        }
+      }
+
+      const onEnded = () => {
+        setPlayingUi(false)
+        window.cancelAnimationFrame(rafId)
+        renderProgress(1)
+      }
+
+      if ('mediaSession' in navigator) {
+        try {
+          navigator.mediaSession.setActionHandler('play', () => {
+            void audio.play()
+          })
+          navigator.mediaSession.setActionHandler('pause', () => {
+            audio.pause()
+          })
+          navigator.mediaSession.setActionHandler('seekbackward', () => {
+            skipBy(-10)
+          })
+          navigator.mediaSession.setActionHandler('seekforward', () => {
+            skipBy(30)
+          })
+        } catch {
+          // Ignore unsupported MediaSession actions
+        }
+      }
+
+      for (const btn of toggleBtns) btn.addEventListener('click', onToggle)
+      for (const btn of backBtns) btn.addEventListener('click', onBack)
+      for (const btn of forwardBtns) btn.addEventListener('click', onForward)
+      for (const btn of speedBtns) btn.addEventListener('click', onSpeed)
+
+      const unbindWave = bindScrubber(
+        waveEl,
+        seekToRatio,
+        skipBy,
+        onToggle,
+        true
+      )
+      const unbindRail = bindScrubber(
+        railEl,
+        seekToRatio,
+        skipBy,
+        onToggle,
+        false
+      )
+
+      audio.addEventListener('loadedmetadata', syncAudioProgress)
+      audio.addEventListener('timeupdate', syncAudioProgress)
+      audio.addEventListener('play', onPlay)
+      audio.addEventListener('pause', onPause)
+      audio.addEventListener('ended', onEnded)
+
+      cleanupAudioPlayer = () => {
+        window.cancelAnimationFrame(rafId)
+        audio.pause()
+        cleanupShared()
+        unbindWave()
+        unbindRail()
+        for (const btn of toggleBtns) btn.removeEventListener('click', onToggle)
+        for (const btn of backBtns) btn.removeEventListener('click', onBack)
+        for (const btn of forwardBtns)
+          btn.removeEventListener('click', onForward)
+        for (const btn of speedBtns) btn.removeEventListener('click', onSpeed)
+        audio.removeEventListener('loadedmetadata', syncAudioProgress)
+        audio.removeEventListener('timeupdate', syncAudioProgress)
+        audio.removeEventListener('play', onPlay)
+        audio.removeEventListener('pause', onPause)
+        audio.removeEventListener('ended', onEnded)
+      }
+      return
+    }
+
+    // Mode 2: Browser speechSynthesis fallback with estimated timeline & scrubbing
+    if (!('speechSynthesis' in window)) {
+      root.classList.add('hidden')
+      dock.classList.add('hidden')
+      cleanupAudioPlayer = cleanupShared
+      return
+    }
+
+    const synth = window.speechSynthesis
+    let isSpeaking = false
+    let isPaused = false
+    let segments: string[] = []
+    let segmentDurations: number[] = []
+    let segmentStarts: number[] = []
+    let totalDuration = 0
+    let segmentIndex = 0
+    let segmentStartedAt = 0
+    let segmentElapsedBeforePause = 0
+    let speakToken = 0
+    let rafId = 0
+
+    const ensureSegments = () => {
+      if (segments.length > 0) return true
+      const prose = document.querySelector<HTMLElement>('.mono-prose')
+      if (!prose) return false
+      const result: string[] = []
+      if (articleTitle) result.push(`${articleTitle}.`)
+      const blocks = Array.from(prose.children)
+      for (const el of blocks) {
+        if (el.tagName === 'PRE') {
+          result.push('Read the code block in the article.')
+          continue
+        }
+        const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
+        if (text) result.push(text)
+      }
+      segments = result
+      segmentDurations = []
+      segmentStarts = []
+      let acc = 0
+      for (const text of segments) {
+        const words = text.split(/\s+/).filter(Boolean).length
+        const dur = Math.max(1.2, words / 2.65)
+        segmentStarts.push(acc)
+        segmentDurations.push(dur)
+        acc += dur
+      }
+      totalDuration = acc
+      return segments.length > 0
+    }
+
+    const getCurrentEstimatedTime = () => {
+      if (totalDuration <= 0 || segments.length === 0) return 0
+      const base = segmentStarts[segmentIndex] ?? totalDuration
+      const segDur = segmentDurations[segmentIndex] ?? 0
+      let elapsed = segmentElapsedBeforePause
+      if (isSpeaking && !isPaused) {
+        elapsed +=
+          ((performance.now() - segmentStartedAt) / 1000) * speeds[speedIndex]
+      }
+      return Math.min(totalDuration, base + Math.min(segDur * 0.98, elapsed))
+    }
+
+    const syncTtsProgress = () => {
+      if (totalDuration <= 0) {
+        renderProgress(0)
+        return
+      }
+      renderProgress(getCurrentEstimatedTime() / totalDuration)
+    }
+
+    const tickTts = () => {
+      syncTtsProgress()
+      if (isSpeaking && !isPaused) {
+        rafId = window.requestAnimationFrame(tickTts)
+      }
+    }
+
+    const pickVoice = (): SpeechSynthesisVoice | null => {
+      const voices = synth.getVoices()
+      return (
+        voices.find((v) => /brian/i.test(v.name)) ??
+        voices.find(
+          (v) => /natural|neural/i.test(v.name) && /^en/i.test(v.lang)
+        ) ??
+        voices.find((v) => /^en/i.test(v.lang)) ??
+        null
+      )
+    }
+
+    const stopSpeech = (completed = false) => {
+      speakToken += 1
+      window.cancelAnimationFrame(rafId)
+      synth.cancel()
+      isSpeaking = false
+      isPaused = false
+      segmentElapsedBeforePause = 0
+      setPlayingUi(false)
+      if (completed) {
+        segmentIndex = 0
+        renderProgress(1)
+      }
+    }
+
+    const speakFromCurrent = () => {
+      if (!isSpeaking || segmentIndex >= segments.length) {
+        stopSpeech(true)
+        return
+      }
+      const token = ++speakToken
+      const utterance = new SpeechSynthesisUtterance(segments[segmentIndex])
+      const voice = pickVoice()
+      if (voice) utterance.voice = voice
+      utterance.rate = speeds[speedIndex]
+      segmentElapsedBeforePause = 0
+      segmentStartedAt = performance.now()
+
+      utterance.onend = () => {
+        if (token !== speakToken || !isSpeaking) return
+        segmentIndex += 1
+        segmentElapsedBeforePause = 0
+        speakFromCurrent()
+      }
+      utterance.onerror = () => {
+        if (token !== speakToken) return
+        stopSpeech(false)
+      }
+
+      synth.speak(utterance)
+      window.cancelAnimationFrame(rafId)
+      rafId = window.requestAnimationFrame(tickTts)
+    }
+
+    const jumpToTime = (targetTime: number) => {
+      if (!ensureSegments() || totalDuration <= 0) return
+      const clamped = Math.min(totalDuration, Math.max(0, targetTime))
+      let nextIdx = segments.length - 1
+      for (let i = 0; i < segmentStarts.length; i += 1) {
+        if (clamped < segmentStarts[i] + segmentDurations[i]) {
+          nextIdx = i
+          break
+        }
+      }
+      segmentIndex = nextIdx
+      segmentElapsedBeforePause = 0
+      renderProgress(
+        totalDuration > 0
+          ? (segmentStarts[segmentIndex] ?? 0) / totalDuration
+          : 0
+      )
+
+      if (isSpeaking && !isPaused) {
+        speakToken += 1
+        synth.cancel()
+        speakFromCurrent()
+      } else if (isSpeaking && isPaused) {
+        speakToken += 1
+        synth.cancel()
+        isSpeaking = false
+        isPaused = false
+        setPlayingUi(false)
+      }
+    }
+
+    const skipBy = (delta: number) => {
+      if (!ensureSegments()) return
+      jumpToTime(getCurrentEstimatedTime() + delta)
+    }
+
+    const seekToRatio = (ratio: number) => {
+      if (!ensureSegments()) return
+      jumpToTime(ratio * totalDuration)
+    }
+
+    const onToggle = () => {
+      if (isSpeaking && !isPaused) {
+        segmentElapsedBeforePause +=
+          ((performance.now() - segmentStartedAt) / 1000) * speeds[speedIndex]
+        synth.pause()
+        isPaused = true
+        window.cancelAnimationFrame(rafId)
+        setPlayingUi(false)
+        return
+      }
+      if (isSpeaking && isPaused) {
+        synth.resume()
+        isPaused = false
+        segmentStartedAt = performance.now()
+        setPlayingUi(true)
+        rafId = window.requestAnimationFrame(tickTts)
+        return
+      }
+      if (!ensureSegments()) return
+      if (currentProgress >= 0.99) {
+        segmentIndex = 0
+        renderProgress(0)
+      }
+      synth.cancel()
+      isSpeaking = true
+      isPaused = false
+      setPlayingUi(true)
+      speakFromCurrent()
+    }
+
+    const onBack = () => skipBy(-10)
+    const onForward = () => skipBy(30)
+    const onSpeed = () => {
+      speedIndex = (speedIndex + 1) % speeds.length
+      syncSpeedUi()
+      if (isSpeaking && !isPaused) {
+        speakToken += 1
+        synth.cancel()
+        speakFromCurrent()
+      }
+    }
+
+    for (const btn of toggleBtns) btn.addEventListener('click', onToggle)
+    for (const btn of backBtns) btn.addEventListener('click', onBack)
+    for (const btn of forwardBtns) btn.addEventListener('click', onForward)
+    for (const btn of speedBtns) btn.addEventListener('click', onSpeed)
+
+    const unbindWave = bindScrubber(waveEl, seekToRatio, skipBy, onToggle, true)
+    const unbindRail = bindScrubber(
+      railEl,
+      seekToRatio,
+      skipBy,
+      onToggle,
+      false
+    )
+
+    cleanupAudioPlayer = () => {
+      speakToken += 1
+      window.cancelAnimationFrame(rafId)
+      synth.cancel()
+      cleanupShared()
+      unbindWave()
+      unbindRail()
+      for (const btn of toggleBtns) btn.removeEventListener('click', onToggle)
+      for (const btn of backBtns) btn.removeEventListener('click', onBack)
+      for (const btn of forwardBtns) btn.removeEventListener('click', onForward)
+      for (const btn of speedBtns) btn.removeEventListener('click', onSpeed)
+    }
+  }
+
+  document.addEventListener('astro:page-load', initArticleAudioPlayer)
+  document.addEventListener('astro:before-swap', () => {
+    cleanupAudioPlayer?.()
+    cleanupAudioPlayer = null
+  })
+</script>

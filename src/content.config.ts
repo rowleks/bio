@@ -39,6 +39,8 @@ const blog = defineCollection({
     source: z.enum(['local', 'medium']).default('local'),
     externalUrl: z.url().optional(),
     canonicalUrl: z.url().optional(),
+    audioUrl: z.url().optional(),
+    audioDuration: z.string().optional(),
     draft: z.boolean().default(false),
   }),
 })
