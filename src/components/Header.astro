@@ -15,24 +15,25 @@ function isActive(href: string): boolean {
   class="sticky top-0 z-50 bg-canvas/90 backdrop-blur-sm transition-colors duration-300"
 >
   <div class="mx-auto flex h-20 max-w-5xl items-center justify-between px-6 sm:px-12">
-    <!-- Minimal geometric mark (clicking returns home) -->
+    <!-- Terminal wordmark (clicking returns home) -->
     <a
       href="/"
       aria-label={`${siteConfig.name} — Home`}
-      class="group inline-flex items-center gap-3 text-ink transition-opacity duration-200 hover:opacity-75"
+      class="group inline-flex items-baseline font-mono text-[15px] font-bold tracking-tight text-ink transition-opacity duration-200 hover:opacity-75"
     >
-      <svg
-        class="h-5 w-5 transition-transform duration-300 ease-calm group-hover:rotate-45"
-        viewBox="0 0 24 24"
-        fill="none"
+      <span
         aria-hidden="true"
+        class="text-ink-faint transition-colors duration-200 group-hover:text-ink"
       >
-        <path d="M12 2L22 12L12 22L2 12L12 2Z" fill="currentColor"></path>
-        <path
-          d="M12 8.5L15.5 12L12 15.5L8.5 12L12 8.5Z"
-          class="fill-canvas"
-        ></path>
-      </svg>
+        &gt;
+      </span>
+      <span
+        aria-hidden="true"
+        class="terminal-cursor mr-1.5 text-ink-faint transition-colors duration-200 group-hover:text-ink"
+      >
+        _
+      </span>
+      <span>rolex</span>
     </a>
 
     <div class="flex items-center gap-6 sm:gap-8">
@@ -225,3 +226,26 @@ function isActive(href: string): boolean {
     cleanupHeader = null
   })
 </script>
+
+<style>
+  @keyframes terminal-blink {
+    0%,
+    49% {
+      opacity: 1;
+    }
+    50%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  .terminal-cursor {
+    animation: terminal-blink 1.15s steps(1) infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .terminal-cursor {
+      animation: none;
+    }
+  }
+</style>
