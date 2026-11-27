@@ -19,7 +19,7 @@ const headlineWords = siteConfig.headline.trim().split(/\s+/)
 const homeSections = [
   { id: 'hero', label: 'Top' },
   { id: 'about-brief', label: 'About' },
-  { id: 'experience', label: 'Experience', shortLabel: 'Exp' },
+  { id: 'experience', label: 'Experience' },
   { id: 'selected-work', label: 'Work' },
   { id: 'writing', label: 'Writing' },
 ] as const
@@ -37,7 +37,7 @@ const homeSections = [
       <p class="overflow-hidden text-base font-semibold tracking-[-0.015em] text-ink-faint sm:text-lg">
         <span
           data-reveal="hero-line"
-          style="--reveal-delay: 100ms;"
+          style="--reveal-delay: 40ms;"
           class="inline-block"
         >
           {siteConfig.greeting}
@@ -46,7 +46,7 @@ const homeSections = [
       <p class="mt-2 overflow-hidden pb-1 text-2xl leading-[1.15] font-bold tracking-[-0.03em] text-ink-muted sm:text-4xl">
         <span
           data-reveal="hero-line"
-          style="--reveal-delay: 150ms;"
+          style="--reveal-delay: 90ms;"
           class="inline-block"
         >
           My name is {siteConfig.name}.
@@ -58,7 +58,7 @@ const homeSections = [
             <span class="inline-block overflow-hidden pb-[0.08em] align-bottom">
               <span
                 data-reveal="hero-word"
-                style={`--reveal-delay: ${420 + index * 55}ms;`}
+                style={`--reveal-delay: ${160 + index * 24}ms;`}
                 class="inline-block"
               >
                 {word}
@@ -74,19 +74,19 @@ const homeSections = [
       <div
         aria-hidden="true"
         data-reveal="hero-rule"
-        style="--reveal-delay: 920ms;"
+        style="--reveal-delay: 420ms;"
         class="pointer-events-none absolute inset-x-0 top-0 h-px origin-left bg-hairline"
       ></div>
 
       <div class="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-        <div data-reveal="hero" style="--reveal-delay: 1120ms;">
+        <div data-reveal="hero" style="--reveal-delay: 520ms;">
           <SocialLinks class="-ml-2" />
         </div>
 
         <a
           href="#about-brief"
           data-reveal="hero"
-          style="--reveal-delay: 1280ms;"
+          style="--reveal-delay: 600ms;"
           class="hidden items-center gap-2 font-mono text-xs text-ink-faint transition-colors duration-200 hover:text-ink sm:inline-flex"
         >
           <span>scroll</span>

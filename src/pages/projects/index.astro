@@ -105,21 +105,24 @@ const groupedProjects = groupMeta
   </section>
 
   <div class="mx-auto max-w-5xl px-6 pb-12 sm:px-12">
-    {groupedProjects.map((group, groupIndex) => (
-      <section
-        data-project-group={group.id}
-        aria-labelledby={`group-${group.id}`}
-        class:list={[
-          'py-10 first:pt-4 last:pb-0',
-          groupIndex > 0 && 'border-t border-hairline',
-        ]}
-      >
-        <details
-          data-group-details
-          open={group.defaultOpen}
-          class="group/section"
+    {groupedProjects.map((group, groupIndex) => {
+      const panelId = `project-group-panel-${group.id}`
+      return (
+        <section
+          data-project-group={group.id}
+          aria-labelledby={`group-${group.id}`}
+          class:list={[
+            'py-10 first:pt-4 last:pb-0',
+            groupIndex > 0 && 'border-t border-hairline',
+          ]}
         >
-          <summary class="flex cursor-pointer list-none items-start justify-between gap-6 py-2 transition-opacity duration-200 hover:opacity-80 [&::-webkit-details-marker]:hidden">
+          <button
+            type="button"
+            data-group-toggle
+            aria-expanded={group.defaultOpen}
+            aria-controls={panelId}
+            class="project-group-toggle group flex w-full cursor-pointer items-start justify-between gap-6 py-2 text-left transition-opacity duration-200 hover:opacity-80"
+          >
             <div class="max-w-xl">
               <h2
                 id={`group-${group.id}`}
@@ -138,7 +141,7 @@ const groupedProjects = groupMeta
                 {group.items.length === 1 ? 'project' : 'projects'}
               </span>
               <svg
-                class="h-4 w-4 text-ink-muted transition-transform duration-300 ease-calm group-open/section:rotate-180"
+                class="project-group-chevron h-4 w-4 text-ink-muted transition-transform duration-300 ease-calm"
                 viewBox="0 0 16 16"
                 fill="none"
                 stroke="currentColor"
@@ -149,16 +152,30 @@ const groupedProjects = groupMeta
                 <path d="M4 6l4 4 4-4"></path>
               </svg>
             </div>
-          </summary>
+          </button>
 
-          <div class="grid gap-x-10 gap-y-14 pt-10 sm:grid-cols-2">
-            {group.items.map((project, index) => (
-              <ProjectCard project={project} index={index} headingLevel="h3" />
-            ))}
+          <div
+            id={panelId}
+            data-group-panel
+            data-open={String(group.defaultOpen)}
+            inert={!group.defaultOpen}
+            class="project-group-panel"
+          >
+            <div class="overflow-hidden">
+              <div class="grid gap-x-10 gap-y-14 pt-10 sm:grid-cols-2">
+                {group.items.map((project, index) => (
+                  <ProjectCard
+                    project={project}
+                    index={index}
+                    headingLevel="h3"
+                  />
+                ))}
+              </div>
+            </div>
           </div>
-        </details>
-      </section>
-    ))}
+        </section>
+      )
+    })}
   </div>
 </BaseLayout>
 
@@ -175,35 +192,51 @@ const groupedProjects = groupMeta
     )
     if (buttons.length === 0 || sections.length === 0) return
 
-    const revealInside = (details: HTMLDetailsElement) => {
-      if (!details.open) return
-      const hiddenCards = details.querySelectorAll<HTMLElement>('[data-reveal]')
+    const revealInside = (panel: HTMLElement) => {
+      const hiddenCards = panel.querySelectorAll<HTMLElement>('[data-reveal]')
       hiddenCards.forEach((el) => {
         el.dataset.revealed = 'true'
       })
     }
 
+    const setGroupOpen = (section: HTMLElement, open: boolean) => {
+      const toggle = section.querySelector<HTMLButtonElement>(
+        '[data-group-toggle]'
+      )
+      const panel = section.querySelector<HTMLElement>('[data-group-panel]')
+      if (!toggle || !panel) return
+      toggle.setAttribute('aria-expanded', String(open))
+      panel.dataset.open = String(open)
+      panel.inert = !open
+      if (open) revealInside(panel)
+    }
+
+    const isGroupOpen = (section: HTMLElement): boolean => {
+      const toggle = section.querySelector<HTMLButtonElement>(
+        '[data-group-toggle]'
+      )
+      return toggle?.getAttribute('aria-expanded') === 'true'
+    }
+
     const syncToggleAllLabel = () => {
       if (!toggleAllBtn) return
-      const visibleDetails = sections
-        .filter((s) => !s.classList.contains('hidden'))
-        .map((s) => s.querySelector<HTMLDetailsElement>('[data-group-details]'))
-        .filter((d): d is HTMLDetailsElement => d !== null)
-
+      const visibleSections = sections.filter(
+        (s) => !s.classList.contains('hidden')
+      )
       const allOpen =
-        visibleDetails.length > 0 && visibleDetails.every((d) => d.open)
+        visibleSections.length > 0 && visibleSections.every(isGroupOpen)
       toggleAllBtn.textContent = allOpen ? 'collapse all' : 'expand all'
     }
 
     sections.forEach((section) => {
-      const details = section.querySelector<HTMLDetailsElement>(
-        '[data-group-details]'
+      const toggle = section.querySelector<HTMLButtonElement>(
+        '[data-group-toggle]'
       )
-      if (!details || details.dataset.bound === 'true') return
-      details.dataset.bound = 'true'
+      if (!toggle || toggle.dataset.bound === 'true') return
+      toggle.dataset.bound = 'true'
 
-      details.addEventListener('toggle', () => {
-        revealInside(details)
+      toggle.addEventListener('click', () => {
+        setGroupOpen(section, !isGroupOpen(section))
         syncToggleAllLabel()
       })
     })
@@ -237,13 +270,7 @@ const groupedProjects = groupMeta
             firstVisible = false
 
             if (selected !== 'all') {
-              const details = section.querySelector<HTMLDetailsElement>(
-                '[data-group-details]'
-              )
-              if (details) {
-                details.open = true
-                revealInside(details)
-              }
+              setGroupOpen(section, true)
             }
           }
         })
@@ -255,17 +282,12 @@ const groupedProjects = groupMeta
     if (toggleAllBtn && toggleAllBtn.dataset.bound !== 'true') {
       toggleAllBtn.dataset.bound = 'true'
       toggleAllBtn.addEventListener('click', () => {
-        const visibleDetails = sections
-          .filter((s) => !s.classList.contains('hidden'))
-          .map((s) =>
-            s.querySelector<HTMLDetailsElement>('[data-group-details]')
-          )
-          .filter((d): d is HTMLDetailsElement => d !== null)
-
-        const shouldOpen = !visibleDetails.every((d) => d.open)
-        visibleDetails.forEach((d) => {
-          d.open = shouldOpen
-          revealInside(d)
+        const visibleSections = sections.filter(
+          (s) => !s.classList.contains('hidden')
+        )
+        const shouldOpen = !visibleSections.every(isGroupOpen)
+        visibleSections.forEach((section) => {
+          setGroupOpen(section, shouldOpen)
         })
         syncToggleAllLabel()
       })

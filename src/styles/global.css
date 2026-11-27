@@ -104,18 +104,10 @@
   transform: translateY(0);
 }
 
-/* Homepage section nav active states (desktop thin ticks & mobile pill) */
+/* Homepage section nav active states (desktop thin ticks) */
 .section-nav-item[data-active='true'] .section-nav-tick {
   width: 1.5rem;
   background-color: var(--fg);
-}
-
-.section-nav-pill[data-active='true'] {
-  color: var(--fg);
-}
-
-.section-nav-pill[data-active='true'] .section-nav-pill-tick {
-  transform: scaleX(1);
 }
 
 /* Scroll-brightening typography (min opacity 0.55 maintains WCAG AA contrast >= 4.5:1 in both themes) */
@@ -144,8 +136,9 @@
   scale: 1.1;
 }
 
-/* Collapsible experience impact panels */
-.experience-impact-panel {
+/* Collapsible disclosure panels (experience impact & project groups) */
+.experience-impact-panel,
+.project-group-panel {
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
@@ -154,12 +147,14 @@
     opacity 260ms var(--ease-calm);
 }
 
-.experience-impact-panel[data-open='true'] {
+.experience-impact-panel[data-open='true'],
+.project-group-panel[data-open='true'] {
   grid-template-rows: 1fr;
   opacity: 1;
 }
 
-.experience-impact-toggle[aria-expanded='true'] .experience-impact-chevron {
+.experience-impact-toggle[aria-expanded='true'] .experience-impact-chevron,
+.project-group-toggle[aria-expanded='true'] .project-group-chevron {
   transform: rotate(180deg);
 }
 
@@ -176,10 +171,10 @@
   }
 
   html.reveal-enabled [data-reveal='hero'] {
-    transform: translateY(16px);
+    transform: translateY(14px);
     transition:
-      opacity 900ms var(--ease-calm),
-      transform 900ms var(--ease-calm);
+      opacity 560ms var(--ease-calm),
+      transform 560ms var(--ease-calm);
     transition-delay: var(--reveal-delay, 0ms);
   }
 
@@ -187,8 +182,8 @@
     opacity: 0;
     transform: translateY(110%);
     transition:
-      opacity 900ms var(--ease-calm),
-      transform 950ms var(--ease-calm);
+      opacity 560ms var(--ease-calm),
+      transform 620ms var(--ease-calm);
     transition-delay: var(--reveal-delay, 0ms);
   }
 
@@ -196,15 +191,15 @@
     opacity: 0;
     transform: translateY(115%);
     transition:
-      opacity 800ms var(--ease-calm),
-      transform 850ms var(--ease-calm);
+      opacity 520ms var(--ease-calm),
+      transform 580ms var(--ease-calm);
     transition-delay: var(--reveal-delay, 0ms);
   }
 
   html.reveal-enabled [data-reveal='hero-rule'] {
     opacity: 1;
     transform: scaleX(0);
-    transition: transform 1000ms var(--ease-calm);
+    transition: transform 640ms var(--ease-calm);
     transition-delay: var(--reveal-delay, 0ms);
   }
 
@@ -248,7 +243,9 @@
   }
 
   .experience-impact-panel,
-  .experience-impact-chevron {
+  .experience-impact-chevron,
+  .project-group-panel,
+  .project-group-chevron {
     transition: none !important;
   }
 

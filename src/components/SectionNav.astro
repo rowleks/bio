@@ -2,7 +2,6 @@
 export interface SectionNavItem {
   id: string
   label: string
-  shortLabel?: string
 }
 
 interface Props {
@@ -34,33 +33,6 @@ const { items } = Astro.props
           <span
             aria-hidden="true"
             class="section-nav-tick block h-px w-3 bg-hairline-strong transition-all duration-300 ease-calm group-hover:w-5 group-hover:bg-ink"
-          ></span>
-        </a>
-      </li>
-    ))}
-  </ul>
-</nav>
-
-<!-- Mobile & tablet floating bottom pill -->
-<nav
-  aria-label="Page sections"
-  data-section-nav
-  class="fixed bottom-5 left-1/2 z-30 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 xl:hidden"
->
-  <ul class="flex items-center gap-1 rounded-full border border-hairline bg-canvas/90 px-2.5 py-1.5 backdrop-blur-md">
-    {items.map((item, index) => (
-      <li>
-        <a
-          href={`#${item.id}`}
-          data-section-link={item.id}
-          data-active={index === 0 ? 'true' : 'false'}
-          aria-current={index === 0 ? 'location' : undefined}
-          class="section-nav-pill relative block px-2.5 py-1 font-mono text-[11px] tracking-tight text-ink-faint transition-colors duration-200 hover:text-ink"
-        >
-          <span>{item.shortLabel ?? item.label}</span>
-          <span
-            aria-hidden="true"
-            class="section-nav-pill-tick pointer-events-none absolute right-2.5 bottom-0 left-2.5 h-px origin-center scale-x-0 bg-ink transition-transform duration-300 ease-calm"
           ></span>
         </a>
       </li>

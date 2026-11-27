@@ -3,6 +3,7 @@
  * Re-initializes cleanly on Astro ClientRouter page loads.
  */
 let activeObserver: IntersectionObserver | null = null
+let hasPlayedHeroReveal = false
 
 export function initReveal(): void {
   if (activeObserver) {
@@ -54,12 +55,20 @@ export function initReveal(): void {
   }
 
   if (heroElements.length > 0) {
-    window.requestAnimationFrame(() => {
+    if (hasPlayedHeroReveal) {
+      for (const el of heroElements) {
+        el.style.transition = 'none'
+        el.dataset.revealed = 'true'
+      }
+    } else {
+      hasPlayedHeroReveal = true
       window.requestAnimationFrame(() => {
-        for (const el of heroElements) {
-          el.dataset.revealed = 'true'
-        }
+        window.requestAnimationFrame(() => {
+          for (const el of heroElements) {
+            el.dataset.revealed = 'true'
+          }
+        })
       })
-    })
+    }
   }
 }

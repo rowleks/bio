@@ -9,7 +9,9 @@ interface Props {
 
 const { project, index = 0, headingLevel = 'h3' } = Astro.props
 const HeadingTag = headingLevel
-const { title, summary, year, category, coverImage, coverAlt } = project.data
+const { title, summary, year, category, stack, coverImage, coverAlt } =
+  project.data
+const previewStack = stack.slice(0, 3)
 ---
 
 <article
@@ -47,6 +49,16 @@ const { title, summary, year, category, coverImage, coverAlt } = project.data
       <p class="mt-1.5 max-w-prose text-sm leading-relaxed text-ink-muted">
         {summary}
       </p>
+
+      <div class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] text-ink-faint">
+        <span class="text-ink-muted">{category}</span>
+        {previewStack.map((tech) => (
+          <>
+            <span aria-hidden="true">/</span>
+            <span>{tech}</span>
+          </>
+        ))}
+      </div>
     </div>
   </a>
 </article>
