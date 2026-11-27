@@ -12,6 +12,7 @@
     "astro": "astro",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "import:medium": "node scripts/import-medium.mjs",
     "prepare": "husky"
   },
   "lint-staged": {

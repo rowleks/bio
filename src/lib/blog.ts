@@ -53,6 +53,25 @@ function cleanMediumUrl(url: string): string {
   }
 }
 
+function normalizeTitle(title: string): string {
+  return title
+    .replace(/[“”]/g, '"')
+    .replace(/[‘’]/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
+}
+
+function extractMediumId(url: string): string | null {
+  try {
+    const pathname = new URL(url).pathname.replace(/\/+$/, '')
+    const match = pathname.match(/-([a-f0-9]{10,12})$/i)
+    return match ? match[1].toLowerCase() : null
+  } catch {
+    return null
+  }
+}
+
 async function fetchMediumRssPosts(username: string): Promise<UnifiedPost[]> {
   if (!username.trim()) return []
 
@@ -160,7 +179,7 @@ export async function getAllPosts(): Promise<UnifiedPost[]> {
 
   const mediumRssPosts = await fetchMediumRssPosts(siteConfig.mediumUsername)
 
-  // Deduplicate RSS items against curated/local entries by normalized URL or lowercase title
+  // Deduplicate RSS items against curated/local entries by normalized URL, Medium post ID, or normalized title
   const seenUrls = new Set(
     localPosts
       .flatMap((p) => [
@@ -169,14 +188,25 @@ export async function getAllPosts(): Promise<UnifiedPost[]> {
       ])
       .filter((v): v is string => Boolean(v))
   )
-  const seenTitles = new Set(
-    localPosts.map((p) => p.title.trim().toLowerCase())
+  const seenMediumIds = new Set(
+    localPosts
+      .flatMap((p) => [
+        p.isExternal ? extractMediumId(p.href) : null,
+        p.canonicalUrl ? extractMediumId(p.canonicalUrl) : null,
+      ])
+      .filter((v): v is string => Boolean(v))
   )
+  const seenTitles = new Set(localPosts.map((p) => normalizeTitle(p.title)))
 
   const uniqueMediumPosts = mediumRssPosts.filter((post) => {
     const normalizedUrl = cleanMediumUrl(post.href)
-    const normalizedTitle = post.title.trim().toLowerCase()
-    return !seenUrls.has(normalizedUrl) && !seenTitles.has(normalizedTitle)
+    const mediumId = extractMediumId(post.href)
+    const normalizedTitle = normalizeTitle(post.title)
+    return (
+      !seenUrls.has(normalizedUrl) &&
+      !(mediumId && seenMediumIds.has(mediumId)) &&
+      !seenTitles.has(normalizedTitle)
+    )
   })
 
   return [...localPosts, ...uniqueMediumPosts].sort(
