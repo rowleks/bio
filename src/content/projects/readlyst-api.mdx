@@ -1,6 +1,6 @@
 ---
 title: 'Readlyst API'
-summary: 'Powers book discovery, personal reading lists, and reader reviews behind a secure, self-documented REST API that client teams can integrate immediately.'
+summary: 'A documented REST API for book discovery, personal reading lists, and reader reviews, secured with JWT authentication.'
 year: '2026'
 role: 'Backend Developer'
 category: 'Backend'
@@ -14,12 +14,12 @@ featured: false
 order: 6
 ---
 
-## The Problem & Value
+## Overview
 
-Frontend teams lose time when backend contracts are undocumented or inconsistently secured. Developed during BYU-Idaho’s CSE 341 Web Services course, **Readlyst API** provides a predictable, well-documented REST backend for managing a book catalog, personal reading lists, and reader reviews.
+Built for BYU-Idaho's CSE 341 Web Services course, **Readlyst API** is a Node.js and Express backend for managing a book catalog, personal reading lists, and reader reviews — designed so a frontend team can pick it up and integrate without guesswork.
 
-## What It Delivers
+## Highlights
 
-- **Faster client integration:** Interactive OpenAPI/Swagger documentation lets frontend developers and reviewers inspect schemas and test every endpoint without digging through backend code.
-- **User-scoped data protection:** Protected write routes and account-specific reading lists are enforced with Passport and JSON Web Tokens (JWT).
-- **Clean, extensible data modeling:** Structured MongoDB collections modeled with Mongoose on Node.js and Express keep catalog, review, and reading-list queries predictable as features grow.
+- Interactive OpenAPI/Swagger documentation so developers can inspect schemas and test endpoints directly.
+- User-scoped reading lists and protected write routes secured with Passport and JSON Web Tokens (JWT).
+- Structured MongoDB collections modeled with Mongoose for books, reviews, and user lists.

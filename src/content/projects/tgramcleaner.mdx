@@ -1,6 +1,6 @@
 ---
 title: 'Tgramcleaner'
-summary: 'Turns hours of manual Telegram cleanup into a transparent, auditable bulk workflow with live progress updates and secure two-factor sign-in.'
+summary: 'A bulk cleanup tool for Telegram that lets you leave old groups and channels with live progress updates, 2FA support, and a full log of every action.'
 year: '2026'
 role: 'Full-Stack Developer'
 category: 'Full-Stack'
@@ -13,13 +13,13 @@ featured: true
 order: 2
 ---
 
-## The Problem & Value
+## Why I built it
 
-Active Telegram users accumulate dozens or hundreds of dormant groups and noisy channels that are tedious to leave one by one — and risky to automate blindly. **Tgramcleaner** turns that chore into a fast, transparent bulk cleanup workflow where every action is visible in real time and logged for review.
+If you use Telegram for a while, you end up in dozens of dead groups and noisy channels. Leaving them one by one takes forever, and running a blind script on your account feels sketchy. **Tgramcleaner** turns that into a bulk workflow where you can see every step as it happens.
 
-## What It Delivers
+## Highlights
 
-- **Zero guesswork during bulk operations:** Live progress streams directly to the interface over WebSockets (Express + Socket.IO) so users see every group or channel processed as it happens instead of waiting on opaque background jobs.
-- **Account safety by default:** Supports native Telegram login, two-factor authentication (2FA), and encrypted session handling so credentials stay protected throughout cleanup.
-- **Clear accountability:** Records every action in a SQLite audit log so users can verify exactly what was removed during a session.
-- **Responsive control:** Pairs a typed React + TypeScript interface with a lightweight Node.js backend that keeps long-running account operations smooth and non-blocking.
+- Streams live progress over WebSockets (Express + Socket.IO) so you watch each group or channel get processed in real time instead of staring at a spinner.
+- Supports native Telegram login, two-factor authentication (2FA), and encrypted session handling.
+- Logs every removal in SQLite so you have a clear record of what was cleaned up.
+- Built with React, TypeScript, and a lightweight Node.js backend to keep long-running cleanup sessions responsive.
