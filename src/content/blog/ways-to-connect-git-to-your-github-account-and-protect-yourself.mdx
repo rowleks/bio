@@ -1,0 +1,442 @@
+---
+title: 'Ways to Connect Git to Your GitHub Account and Protect Yourself from Impersonation'
+description: 'Git commands like git push and git pull seem basic but before they can work, you need to setup a form of connection between your GitHub account and Git on your ma…'
+pubDate: 2026-05-27
+tags: ['Security', 'Github', 'Version Control']
+readingTime: '13 min read'
+featured: false
+source: 'local'
+canonicalUrl: 'https://blog.stackademic.com/ways-to-connect-git-to-your-github-account-and-protect-yourself-from-impersonation-f735c74999cd'
+---
+
+![](https://cdn-images-1.medium.com/max/1024/0*Z4b8IZJBvlc4aY_I.png)
+
+Git commands like git push and git pull seem basic but before they can work, you need to setup a form of connection between your GitHub account and Git on your machine.
+
+Most developers have already done this setup but not many developers remember how they did it or even know the different methods of connecting to their GitHub accounts.
+
+This post breaks down the common ways to connect Git to GitHub and clears up some questions that usually come up along the way.
+
+## First: Git and GitHub Are Different
+
+This is the most important thing to understand.
+
+- **Git** is the version control system running locally on your computer.
+- **GitHub** is an online hosting platform for Git repositories.
+
+Git can work completely offline, without GitHub ever being involved.
+
+As a matter of fact, there are other hosting platforms for Git repositories e.g. [GitLab](https://about.gitlab.com/) and [BitBucket](https://bitbucket.org/), GitHub just happens to be the most popular.
+
+So, when people say _“Git knows my GitHub account”_
+
+what’s really happening is:
+
+- Git stores commit information locally
+- GitHub authenticates you when you push
+- GitHub tries to match commits to your account
+
+Three separate things.
+
+## What Actually Gets Attached to a Commit?
+
+When setting up Git for the first time, it requires you to configure;
+
+- your username (preferably your real full name) and
+- your email (preferably the same email used in GitHub)
+
+For instance:
+
+```bash
+git config --global user.name "John Doe"
+git config --global user.email "john@example.com"
+```
+
+When you run git commit, Git permanently stores this name and email inside that commit. Not your GitHub username or token. Just those two things.
+
+After pushing to a repository in GitHub, GitHub later automatically checks _“Does the email from this commit belong to a GitHub account?”_
+
+If yes, the commit gets linked to that profile. That’s why your avatar shows up.
+
+So, GitHub identifies you by your **email**, not your username.
+
+## Connecting Git to Your GitHub Account
+
+Git on its own has no idea who you are on GitHub. It can track changes and manage your commit history all day without ever touching the internet. But the moment you want to push code to a remote repository on GitHub — or pull from one either private or public — GitHub needs to verify that you actually have permission to do that.
+
+That verification is what “connecting” Git to GitHub really means. Without it, every push would get rejected.
+
+There are 4 ways to do this.
+
+## 1. Using a Personal Access Token (PAT)
+
+This used to be the most common method for HTTPS authentication.
+
+You clone a repo like this:
+
+```bash
+git clone https://github.com/username/project.git
+```
+
+When pushing, GitHub asks for:
+
+- your username
+- a Personal Access Token instead of your password
+
+The Personal Access Token (PAT) can be created in
+
+GitHub Settings > Developer Settings > PAT [Tokens (Classic)]
+
+You can generate a token with or without an expiration date.
+
+![](https://cdn-images-1.medium.com/max/1024/1*0XAyFWIIz-P4SZ0VfYaW1g.png)
+
+Securely copy the tokens which looks like this;
+
+```
+ghp_xxxxxxxxxxxxxxxxx
+```
+
+and paste in the the password field required by Git
+
+This works and you can easily revoke access by deleting the PAT and is one of the most used methods of authenticating to your GitHub account.
+
+> GitHub removed password authentication for Git operations years ago, so PATs became the replacement.
+
+## 2. Using VS Code GitHub Login (OAuth)
+
+Some developers may say: _“I never created a PAT, but GitHub still works in VS Code.”_
+
+That’s because VS Code can authenticate using OAuth. When you click “Sign in with GitHub” or “Publish to GitHub”, VS Code opens your browser and asks you to approve access.
+
+Behind the scenes:
+
+1. GitHub gives VS Code an OAuth token
+2. VS Code stores it securely
+3. Git reuses those credentials automatically
+
+There _is_ still a token involved — you just never created it yourself.
+
+The credentials usually live in:
+
+- Windows Credential Manager
+- macOS Keychain
+- Linux Secret Service
+
+Which is why the whole thing feels seamless.
+
+Anytime you interact with Git using VS Code’s source control extension, this is what it uses under the hood to authenticate to your GitHub account.
+
+## 3. Using GitHub CLI (gh)
+
+One of the easiest ways to handle auth today.
+
+```bash
+gh auth login
+```
+
+Follow the prompts. The interesting part is that gh can act as a **credential helper** for Git — instead of Git asking _you_ for credentials, it asks gh:
+
+```
+Git → gh → GitHub
+```
+
+So after login, git push just works without any credential prompts. You can check your status anytime:
+
+```bash
+gh auth status
+```
+
+You could do everything you can do in the GitHub web interface via the gh CLI — creating and cloning a repo, managing issues and PRs, monitoring and triggering CI/CD workflows and lots more in the terminal.
+
+For example, to create and clone a repository locally in one step, run:
+
+```bash
+gh repo create my-project --public --clone
+```
+
+To create a PR run:
+
+```bash
+gh pr create --title “Add dark mode” --body “Implements CSS variables for dark mode.”
+```
+
+I prefer this method because it saves time and eliminates the need to context switch between the browser and the IDE.
+
+## 4. Using SSH Keys
+
+The preferred method for most seasoned developers.
+
+Instead of tokens or OAuth, SSH uses a key pair:
+
+- a **private key** that stays on your machine
+- a **public key** that you upload to GitHub
+
+To generate the SSH key pairs, run:
+
+```bash
+ssh-keygen -t rsa
+```
+
+This starts an interactive session asking where you would like to save the key pair. Press Enter to use the default location, which is typically C:\Users&lt;Username>.ssh\ on Windows or ~/.ssh/ on macOS and Linux.
+
+Next, you will be prompted to enter a passphrase. You can leave this blank by pressing Enter or provide one for enhanced security. It is worth noting that if you set a passphrase, you will need to enter it every time you push to GitHub. Alternatively, you can use ssh-agent to cache the passphrase for your session so you do not have to enter it repeatedly.
+
+Finally, use the cat command to display the contents of the .pub file, then manually highlight and copy the public key to your clipboard.
+
+```bash
+cat C:\Users\HP/.ssh/id_rsa.pub #For windows
+
+cat ~/.ssh/id_rsa.pub #For Linux and Mac
+```
+
+Then upload the public key to GitHub
+
+Goto Setting -> SSH and GPG keys -> New SSH key
+
+![](https://cdn-images-1.medium.com/max/1024/1*cGBmHZCEdQy17Y4x0NQotg.png)
+
+Provide the Title, Keytype and paste the key in the box.
+
+![](https://cdn-images-1.medium.com/max/1024/1*-fncYt8uvXLbDvmVJpNHCA.png)
+
+> I shared a screenshot of my public key because it’s generally safe to do so, that’s actually its purpose. It can encrypt data but not decrypt it. An attacker would need to have access to my private key to compromise my Github account.
+
+You can verify that the setup worked by running:
+
+```bash
+ssh -T git@github.com
+```
+
+Type ‘yes’ when prompted to and that’s it.
+
+![](https://cdn-images-1.medium.com/max/894/1*zz3Ipt_NmqSUJVgYqoPY5w.png)
+
+After setup, clone a repository from a remote URL that looks like:
+
+```bash
+git@github.com:username/project.git
+```
+
+When you push, GitHub checks whether your machine has the matching private key and authenticates automatically.
+
+It takes a bit more setup upfront but most developers stick with it once they switch.
+
+## Common Questions
+
+## “Does Git know my GitHub username?”
+
+Not really. Git stores your commit name and email. GitHub handles the account matching.
+
+## “Can I authenticate as one account but commit as another?”
+
+Yes. Authentication and authorship are separate.
+
+You can push using one GitHub account while your commits are authored under a different email. GitHub attaches commit based on the email inside the commit, not who pushed.
+
+So basically, if you setup your git email with Linus Torvald’s email address:
+
+```bash
+git config --global user.email "torvalds@linux-foundation.org"
+```
+
+Then all of your commits would display his GitHub’s profile avatar attached to it. But before you go on to do what you’re thinking, just read on to find out that it’s not that easy to impersonate a user on GitHub, and definitely not someone like the creator of Git.
+
+## “Why does GitHub show the wrong profile on my commit?”
+
+The commit email matches a different GitHub account. Check what’s set:
+
+```bash
+git config user.email
+```
+
+## “I have a PAT set up — does VS Code still use OAuth?”
+
+It depends on _how_ you’re pushing from VS Code.
+
+VS Code has its own authentication layer that sits above Git. When you push through the VS Code UI — the source control panel or the publish button, VS Code uses its own OAuth token directly, without going through Git’s credential helper at all.
+
+But when you open the terminal inside VS Code and run git push, that's just a regular terminal. Git runs normally and goes through whatever credential helper is configured, same as any external terminal would.
+
+## “If I have VS Code, a PAT, and GitHub CLI all set up — which one gets used?”
+
+Whichever credential helper is configured in your .gitconfig wins. When you run gh auth login, GitHub CLI registers itself as the credential helper and takes over. VS Code's OAuth token and your PAT don't disappear — they just stop being what Git reaches for first when you run commands like push and pull via the terminal.
+
+You can check what’s currently configured:
+
+```bash
+git config credential.helper
+```
+
+On Windows, this will likely say manager — that's **Git Credential Manager (GCM)**, which ships with Git for Windows by default. GCM is a middleman: it stores credentials for each host and hands them to Git automatically when needed. So your VS Code token, PAT, or gh token all live inside GCM — it just uses whichever was stored most recently for github.com.
+
+To see exactly what’s stored, open **Windows Credential Manager** from the Start menu and look under **Windows Credentials** for entries like git:https://github.com. Only one credential gets stored per host at a time — last one in wins.
+
+## “How do I see which auth method I’m using?”
+
+```bash
+git remote -v
+```
+
+https://github.com/... → HTTPS (PAT, VS Code, or GitHub CLI)
+git@github.com:... → SSH
+
+## Managing Multiple GitHub Accounts on One Machine
+
+Say you have a personal account and a work account. The problem is Git doesn’t know which one to use for which repo — and if you’re on HTTPS, credential managers typically just store one set of credentials and reuse them everywhere.
+
+SSH is the cleanest solution. The trick is creating a separate key for each account and telling SSH which key to use for which host via ~/.ssh/config.
+
+First, generate a separate key for each account:
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/id_personal
+ssh-keygen -t ed25519 -f ~/.ssh/id_work
+```
+
+Upload each public key to its respective GitHub account. Then create or edit ~/.ssh/config:
+
+```
+# Personal account
+Host github-personal
+  HostName github.com
+  User git
+  IdentityFile ~/.ssh/id_personal
+
+# Work account
+Host github-work
+  HostName github.com
+  User git
+  IdentityFile ~/.ssh/id_work
+```
+
+Now when you clone or set a remote, use the alias instead of github.com:
+
+```
+# Personal repo
+git remote set-url origin git@github-personal:personaluser/project.git
+
+# Work repo
+git remote set-url origin git@github-work:workorg/project.git
+```
+
+SSH routes each connection through the right key automatically.
+
+The other thing to set up is per-repo email, so commits go to the right account. You can set user.email locally inside any repo without touching your global config:
+
+```bash
+git config --local user.email "you@work.com"
+```
+
+That setting lives in the repo’s .git/config and overrides whatever is set globally. Global config is just the fallback.
+
+## Understanding The .gitconfig Scope
+
+When you run git config --global, it writes to ~/.gitconfig — your user-level config that applies everywhere.
+
+But there are actually three levels:
+
+- --system — applies to every user on the machine (rarely touched)
+- --global — applies to your user account across all repos
+- --local — applies only to the current repo
+
+Local always wins. So if your global email is your personal one, you can override it for any work repo:
+
+```bash
+git config --local user.email "you@work.com"
+```
+
+Check what’s actually being used in any repo:
+
+```bash
+git config user.email
+```
+
+Git resolves the value by looking at local first, then global, then system.
+
+## Using GitHub’s Noreply Email
+
+Every GitHub account gets a private noreply email address:
+
+```
+<randomId>+username@users.noreply.github.com
+```
+
+You can use this in your commits instead of your real email. GitHub still links the commit to your profile — it knows the address belongs to you — but your actual email never shows up in the commit history.
+
+This matters if you contribute to public repos. Every commit you make is permanently public, and by default your email is right there in it, scrapeable by anyone.
+
+To find your noreply address, go to **GitHub → Settings → Emails**.
+
+Turn on keep my email addresses private
+
+![](https://cdn-images-1.medium.com/max/1024/1*uI2XuYPYbXsbC8rILzc68w.png)
+
+```bash
+git config --global user.email "username@users.noreply.github.com"
+```
+
+GitHub also has a setting to block pushes that contain your real email, which is worth turning on if privacy matters to you.
+
+## When git push Gets Rejected
+
+A few quick things to check before going down a rabbit hole.
+
+**Authentication error** — you’ll usually see something like 403 or Permission denied. Check which account you're authenticated as (gh auth status or ssh -T git@github.com) and whether that account actually has access to the repo.
+
+**Wrong remote URL** — run git remote -v and confirm the URL points to the right account and repo. Easy to miss if you cloned someone's fork instead of your own.
+
+**Wrong email on commits** — not a push error, but if commits are showing up under the wrong profile after a successful push, check git config user.email in that repo.
+
+**SSH key not added** — if you get Permission denied (publickey), GitHub doesn't recognize your key. Either the public key wasn't uploaded to the right account, or SSH is picking up the wrong key file. Run ssh -vT git@github.com to see which key it's trying.
+
+## Can Anyone Impersonate Me?
+
+Now to answer the question you probably still have on your mind— _Can I impersonate Linus Torvalds or can he impersonate me via emails in commit messages?_
+
+Technically, yes.
+
+Git doesn’t verify your email. You can set any address as user.email and it gets stamped on commits without question. If someone sets your email as theirs, their commits show up linked to your GitHub profile — your avatar, your name, your account.
+
+GitHub can’t stop this at the commit level because the email is just text written locally before anything reaches GitHub’s servers.
+
+The real protection is **commit signing**. When you sign your commits with a GPG or SSH key, GitHub shows a “Verified” badge next to them. That badge means the commit was cryptographically signed with a private key that GitHub has the matching public key for — something you can’t fake by just copying an email address.
+
+### Setting up commit signing via GPG keys
+
+Setting up GPG involves installing the software, generating a key, and configuring it within both Git and GitHub. Since that process is a bit cumbersome, let’s opt for the more streamlined approach of using SSH keys instead.
+
+### Setting up commit signing via SSH keys
+
+This process is very similar to the SSH authentication setup discussed in the previous section. The only difference is that when you add the new SSH key pair to GitHub, you must set the Key type to “Signing Key.”
+
+You can have multiple SSH Key pair on your machine but for clarity, it is recommended to use a distinct algorithm — such as Ed25519 for commit signing to differentiate it from the RSA type used for authentication.
+
+Then you configure Git to use that signing key.
+
+```bash
+git config --global gpg.format ssh
+git config --global user.signingkey ~/.ssh/id_ed25519.pub
+```
+
+Now if you want to sign a commit you do so by running:
+
+```bash
+git commit -S -m “commit message”
+```
+
+You can also configure git to always sign every commit automatically so you don’t have to pass in the -S flag by including this in your git config:
+
+```bash
+git config --global commit.gpgsign true
+```
+
+After that, every commit gets signed automatically.
+
+Unsigned commits get no badge. So if a commit’s authorship actually matters — open source projects, security-sensitive codebases — the “Verified” badge is what you trust, not the avatar.
+
+## Conclusion
+
+There are several ways to connect Git to GitHub, and the right choice depends on your preference, organizational requirements, and skill level. Beginners will find VS Code OAuth or the GitHub CLI gh easiest to start with, while seasoned developers often prefer SSH for more control and stronger security.
+
+To protect yourself from impersonation, set up commit signing with GPG or SSH keys. These can also be used to sign tags, adding another layer of trust. And if you want to keep your email private, GitHub’s no‑reply email option is a simple solution.

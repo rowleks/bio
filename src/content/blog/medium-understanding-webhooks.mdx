@@ -3,8 +3,1183 @@ title: 'Understanding Webhooks (Part 1): How to Consume Events in Real-Time Prod
 description: 'Step-by-step patterns for receiving, verifying, and processing webhooks reliably in production — covering raw buffers, signature verification, idempotency, retries, and dead letter queues.'
 pubDate: 2026-10-20
 tags: ['Backend', 'Systems', 'Webhooks']
-readingTime: '7 min read'
+readingTime: '26 min read'
 featured: true
-source: 'medium'
-externalUrl: 'https://medium.com/@rowleks/understanding-webhooks-part-1-how-to-consume-events-in-real-time-production-systems-fd69474df9c9'
+source: 'local'
+canonicalUrl: 'https://medium.com/@rowleks/understanding-webhooks-part-1-how-to-consume-events-in-real-time-production-systems-fd69474df9c9'
 ---
+
+![](https://cdn-images-1.medium.com/max/875/0*PWIYaOFRKGdm8c2z)
+
+Webhooks are one of those backend concepts that seem intimidating at first, until you realize they’re everywhere in familiar scenarios, like receiving a Slack notification when a new pull request is opened, or pushing code changes to GitHub and having them automatically deployed on platforms like Vercel or Render.
+
+Behind these seemingly simple interactions is a powerful event-driven communication pattern that lets systems share information in real time. Modern apps often rely on webhooks to keep data updated, automate tasks, trigger deployments, process payments, and react to events as they happen.
+
+For experienced developers, webhooks might feel pretty straightforward. However, for developers integrating them for the first time, concepts like signature verification, raw request buffers, idempotency, queues, retries, exponential backoff, DLQ and event processing can feel overwhelming.
+
+This mini-series aims to demystify all theses concepts and in this article, we’ll focus on the consumer side of webhooks: how applications receive events from external providers such as Stripe, GitHub, and Slack, verify that those events are authentic, process them safely, and handle failures reliably in production. Instead of jumping straight into a production-ready implementation, we’ll begin with a simple solution and refine it step by step. Each iteration will reveal real-world challenges and introduce patterns to address them, helping you understand not only what to build, but also why production systems are designed the way they are.
+
+By the end, you’ll understand how webhook consumption works under the hood and how to build secure, production-ready webhook consumers with the same mental model used by experienced backend engineers. Part 2 will cover the other side of the equation: publishing and delivering webhooks to subscribers at scale.
+
+## What Is a Webhook?
+
+Before I drop the AI definition, let’s understand the problem webhooks aim to solve by considering this scenario. Imagine you’re integrating a payment system like Stripe into your application. Stripe handles the actual payment, while your app determines the kind of service to provide to the payer. Traditionally, you’d get updates on the payment status from Stripe by polling, which means repeatedly asking Stripe’s server for the payment status at regular intervals. The issue is that if Stripe hasn’t processed the payment yet, most requests would be wasted, returning the same result. Instead, what if you could tell Stripe to notify your server of the outcome as soon as it finishes processing? That’s exactly what a webhook does.
+
+Now the definition:
+
+> A webhook is an HTTP-based callback mechanism that enables one application to send real-time event data to another application when a predefined event occurs.
+> Instead of repeatedly polling an API for updates, a webhook follows an event-driven model: when an event is triggered, the source system automatically sends an HTTP request, typically a POST request containing relevant payload data, to a configured endpoint. This allows systems to communicate efficiently and react to events in near real time.
+
+A webhook works like a reverse API: you provide a service provider with a public URL endpoint on your server and set it up so they ping it when events you care about occur, along with the event details. The service provider then packages the information into a JSON payload and sends it via an HTTP POST request to your endpoint.
+
+For example, after configuring a public webhook endpoint for Stripe, you might receive the following payload when a user succefully complete a payment:
+
+```json
+{
+  "id": "evt_123",
+  "type": "payment_intent.succeeded",
+  "data": {
+    "object": {
+      "id": "pi_123",
+      "amount": 200,
+      "currency": "usd",
+      "status": "succeeded",
+      "metadata": {
+        "userId": "user_123"
+      }
+    }
+  }
+}
+```
+
+## Comparing the Two Approaches to Receiving Updates
+
+![Using Polling to get updates](https://cdn-images-1.medium.com/max/841/1*m18yW2TVSb4p_XGI-td2Yw.png)
+
+_Using Polling to get updates_
+
+From the diagram above, it’s clear that the first two requests were wasted when using the polling method to retrieve updates.
+
+![Diagram illustration the use of webhooks to get updates.](https://cdn-images-1.medium.com/max/853/1*h9SucY9y_TooeY7NhJLDqg.png)
+
+_Using webhooks to get updates_
+
+Using the webhook approach, the client application registers a callback URL and then waits for the server to push updates.
+
+## Real World Use Cases
+
+Webhooks drive automated workflows across e-commerce, developer tools, and business operations.
+
+Here are a few common scenarios where webhooks are used.
+
+### E-Commerce & Payment Processing
+
+- **Subscription Management:** When a recurring payment fails in Stripe, a webhook notifies your backend, which automatically downgrades the user’s account tier and triggers a “Update Payment Method” email.
+- **Order Fulfillment:** When an order is placed on Shopify, a webhook alerts a third-party logistics warehouse to print a shipping label and pick items off the shelf.
+
+### CI/CD & Developer Automation
+
+- **Automated Builds:** When a developer pushes code to GitHub (git push), a push webhook triggers your continuous integration server (like GitHub Actions or Jenkins) to automatically run tests and deploy to production.
+- **Incident Alerts:** When PagerDuty registers a downtime incident, a webhook immediately formats a message and posts it into a dedicated Ops channel in Slack.
+
+### Communications & CRM Updates
+
+- **Inbound Messaging:** When a customer sends a text to your Twilio number, Twilio delivers the message content via webhook to your customer support application so an agent can reply.
+- **Form Submissions:** When someone fills out a Typeform or HubSpot form, a webhook instantly syncs their contact info into your database and notifies your sales team.
+
+## How to Consume Webhooks
+
+If you are building an app that integrates with Stripe, GitHub, or Shopify, you are a consumer. Your role is to listen for incoming webhooks, verify that they are genuinely from the provider, and process them securely.
+
+In this example, we’ll learn how to integrate Stripe with an Express server, though the concept can be applied to other frameworks too.
+
+## Getting Started
+
+Before writing code to consume webhooks from platforms like Stripe or GitHub, you need to configure your environment and get your credentials.
+
+With Stripe, you’ll typically go through this process:
+
+1. [Register](https://dashboard.stripe.com/register) or [login](https://dashboard.stripe.com/login) to Stripe dashboard
+2. Go to Developers > API Keys > Standard key to generate and copy your secret keys securely to an .env file as STRIPE_SECRET_KEY.
+3. Go to Developers > Webhooks, select the events you want Stripe to send and Register your webhook URL (e.g [_https://example.com/api/stripe/webhook_)](https://example.com/api/stripe/webhook))
+4. Copy and securely store the Signing Secret (typically starting with _whsec\_…_) to your .env file as STRIPE_WEBHOOK_SECRET. This secret is vital for verifying that incoming requests genuinely came from Stripe and not an attacker.
+
+> For local testing, Stripe recommends using the Stripe CLI to generate your webhook signing secret key. You can install it with npm i -g @stripe/cli@latest, and find more details in the [documentation](https://docs.stripe.com/cli/login).
+
+## Creating a Stripe Webhook Endpoint in Express
+
+Stripe uses webhooks to notify your application when important events happen, like successful or failed payments, subscription renewals, or refunds, based on what you subscribed to earlier.
+
+In this example, we’ll create a webhook endpoint in Express.js that verifies incoming events, processes specific event types, and acknowledges receipt back to Stripe.
+
+### Using the Stripe SDK
+
+Stripe has an official Node.js SDK for integrating payments and billing functionality into Node.js apps which provides a simple interface for interacting with its APIs.
+
+Install the SDK using npm install stripe
+
+Initialize Stripe with your secret key and set up the Express server.
+
+```js
+const express = require('express')
+const Stripe = require('stripe')
+
+const app = express()
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY)
+
+/* 
+Stripe webhook route
+app.post("/api/webhooks/stripe", [middleware], [controller]); 
+*/
+
+// Standard JSON parser for all other app routes
+app.use(express.json())
+
+app.listen(3000, () => {
+  console.log('Webhook consumer server running on port 3000')
+})
+```
+
+### Create a POST route for processing Stripe webhook
+
+Create the POST endpoint for receiving and processing Stripe webhooks.
+
+```js
+app.post(
+  '/api/webhooks/stripe',
+  express.raw({ type: 'application/json' }),
+  (req, res) => {
+    // webhook verification and processing logic
+  }
+)
+```
+
+The endpoint URL (/api/webhooks/stripe) is the URL you have registered or will register in the Stripe Dashboard when configuring your webhook.
+
+A key part of webhook verification is keeping the request body exactly as it was sent, using the express.raw() middleware. This keeps the payload as a raw buffer instead of automatically converting it into a JavaScript object like express.json() would. Stripe creates a cryptographic signature from the original request body, so if the body is changed before verification, the signature check will fail.
+
+### Verifying the webhook
+
+Let’s consider only the webhook verification logic
+
+```js
+const signature = req.headers['stripe-signature']
+let event
+
+// Verify Signature & Parse Payload
+try {
+  if (!signature) {
+    throw new Error('Missing stripe-signature header')
+  }
+
+  event = stripe.webhooks.constructEvent(
+    req.body, // The raw buffer from express.raw()
+    signature,
+    process.env.STRIPE_WEBHOOK_SECRET
+  )
+} catch (err) {
+  console.error(`Webhook signature verification failed: ${err.message}`)
+  return res.status(400).send(`Webhook Error: ${err.message}`)
+}
+```
+
+Every webhook request from Stripe includes a special HTTP header called stripe-signature, which lets your application confirm the request came from Stripe and that the payload hasn’t been altered during transmission.
+
+### Why the need for verification
+
+The verification is necessary because your endpoint is public and anyone can send a HTTP POST request to it pretending to be Stripe.
+
+Before processing any event, always verify the payload using Stripe’s webhook utility. The constructEvent() method performs three important tasks:
+
+1. Validates the webhook signature.
+2. Ensures the payload hasn’t been altered.
+3. Parses the payload into a Stripe event object.
+
+If signature verification fails, the endpoint immediately rejects the request and returning a 400 Bad Request in the catch block tells Stripe that the webhook was invalid and should not be processed.
+
+### Handling Stripe events after verification
+
+Let’s review the final steps of the webhook endpoint for handling Stripe events after successful verification:
+
+```js
+switch (event.type) {
+  case 'payment_intent.succeeded': {
+    const paymentIntent = event.data.object
+    console.log(`Payment received: ${paymentIntent.id}`)
+    // TODO: Fulfill order, unlock user features, etc.
+    break
+  }
+  case 'payment_intent.payment_failed': {
+    const paymentIntent = event.data.object
+    console.log(`Payment failed: ${paymentIntent.id}`)
+    // TODO: Notify customer to update card
+    break
+  }
+  default:
+    console.log(`Unhandled event type: ${event.type}`)
+}
+
+// 3. Acknowledge Receipt Quickly (HTTP 200)
+return res.status(200).json({ received: true })
+```
+
+Stripe provides an event type indicating what occurred. This pattern allows your application to respond differently based on the event received.
+
+When a payment succeeds, Stripe sends a payment_intent.succeeded event. This is the first case in the switch statement, it is typically where you mark an order as paid, unlock premium features, send confirmation emails and update your database.
+
+The second case is for handling failed payments and lastly the default case is for handling unknown or unregistered events. This is helpful during development and debugging by showing which events Stripe is sending to your endpoint.
+
+After processing the event, the endpoint should return a successful response as quickly as possible. Stripe expects a 2xx response to confirm you’ve received the webhook successfully.
+
+So far, so good the code should look like this:
+
+```js
+const express = require('express')
+const Stripe = require('stripe')
+
+const app = express()
+
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY)
+
+// Stripe webhook endpoint
+app.post(
+  '/api/webhooks/stripe',
+  express.raw({ type: 'application/json' }),
+  (req, res) => {
+    const signature = req.headers['stripe-signature']
+    let event
+
+    // Verify signature and parse payload
+    try {
+      if (!signature) {
+        throw new Error('Missing stripe-signature header')
+      }
+
+      event = stripe.webhooks.constructEvent(
+        req.body,
+        signature,
+        process.env.STRIPE_WEBHOOK_SECRET
+      )
+    } catch (err) {
+      console.error(`Webhook signature verification failed: ${err.message}`)
+
+      return res.status(400).send(`Webhook Error: ${err.message}`)
+    }
+
+    // Handle Stripe events
+    switch (event.type) {
+      case 'payment_intent.succeeded': {
+        const paymentIntent = event.data.object
+
+        console.log(`Payment received: ${paymentIntent.id}`)
+
+        // TODO:
+        // - Fulfill order
+        // - Unlock user features
+        // - Send confirmation email
+
+        break
+      }
+
+      case 'payment_intent.payment_failed': {
+        const paymentIntent = event.data.object
+
+        console.log(`Payment failed: ${paymentIntent.id}`)
+
+        // TODO:
+        // - Notify customer
+        // - Request payment method update
+
+        break
+      }
+
+      default:
+        console.log(`Unhandled event type: ${event.type}`)
+    }
+
+    // Acknowledge receipt
+    return res.status(200).json({
+      received: true,
+    })
+  }
+)
+
+// Standard JSON parser for all other routes
+app.use(express.json())
+
+app.listen(3000, () => {
+  console.log('Webhook consumer server running on port 3000')
+})
+```
+
+## Improving the code
+
+The basic code above works but has some issues we can address and improve. For example, it doesn’t consider that Stripe might send the same webhook multiple times because most webhook providers operate using at-least-once delivery semantics to ensure eventual delivery. To create a reliable webhook consumer that avoids processing the same event more than once, we need a way to check if an event has already been handled. This is where idempotency comes into play. We’ll also look at strategies for handling temporary failures through retries, decoupling slow downstream operations with asynchronous processing, and absorbing sudden traffic spikes using queues and background workers.
+
+### Implementing idempotency
+
+Idempotency means that performing an operation multiple times produces the same result as performing it once.
+
+In the real world, Stripe may retry webhook deliveries if:
+
+- Your server takes too long to respond.
+- Your endpoint returns a status code other than 2xx.
+- Network issues prevent Stripe from confirming delivery.
+
+This means the same event could hit your application more than once. Without proper safeguards, a duplicate payment_intent.succeeded event could mark an order as paid twice and trigger multiple emails and invoices.
+
+To avoid this, check whether the event has already been processed before executing your business logic. After the business operation succeeds, persist the event ID in your database, Redis cache (with TTL), or both.
+
+Just before the Stripe events handling logic we can add:
+
+```js
+// Prevent duplicates
+const existingEvent = await db.webhookEvents.findUnique({
+  where: { eventId: event.id },
+})
+
+if (existingEvent) {
+  return res.status(200).json({
+    received: true,
+    duplicate: true,
+  })
+}
+// Stripe events handling logic...
+```
+
+> In high-throughput systems, teams often combine database-backed idempotency with Redis caching to reduce database lookups.
+
+### Validate business state
+
+Another common mistake to avoid is blindly trusting Stripe’s webhook payload and updating your application state even after successful verification.
+
+In the case of a successful payment:
+
+```js
+switch (event.type) {
+  case 'payment_intent.succeeded': {
+    const paymentIntent = event.data.object
+
+    // Not ideal to update state without checks
+    await db.user.update({
+      where: {
+        id: paymentIntent.metadata.userId,
+      },
+      data: {
+        subscriptionStatus: 'ACTIVE',
+      },
+    })
+
+    // Persist the event in database
+    await db.webhookEvent.create({
+      data: {
+        eventId: event.id,
+        eventType: event.type,
+      },
+    })
+
+    break
+  }
+
+  // Other cases...
+}
+```
+
+> This example assumes the application stored the user ID in the PaymentIntent metadata when the payment was created. Metadata allows Stripe objects to carry application-specific identifiers, making it possible to associate webhook events with records in your own database.
+
+Rather than blindly updating your database based on the webhook payload, first retrieve and validate the associated business entity. Validation can include checking that the user exists, confirming the subscription is not already active, ensuring the payment amount matches what was expected, and verifying that the account is still eligible for activation.
+
+```js
+switch (event.type) {
+  case 'payment_intent.succeeded': {
+    const paymentIntent = event.data.object
+    const userId = paymentIntent.metadata.userId
+
+    // Fetch and confirm the user
+    const user = await db.user.findUnique({
+      where: {
+        id: userId,
+      },
+    })
+
+    if (!user) {
+      throw new Error('User not found')
+    }
+
+    // Before updating user
+    await db.user.update({
+      where: { id: userId },
+      data: {
+        subscriptionStatus: 'ACTIVE',
+      },
+    })
+
+    // TODO: Update other records like payment
+
+    // Persist the event in database
+    db.webhookEvent.create({
+      data: {
+        eventId: event.id,
+        eventType: event.type,
+      },
+    })
+
+    break
+  }
+
+  // Other cases...
+}
+```
+
+### Using database transactions
+
+A common production issue arises when one database operation completes successfully while another fails. For instance, imagine needing to update both the user subscription status and the payment records after a successful payment event.
+
+```js
+function handleSuccessfulPayment() {
+  await db.user.update(...);
+  await db.payment.create(...);
+  await db.webhookEvent.create(...);
+}
+```
+
+In the code snippet above, there’s a risk that the user update could succeed while the payment or webhook record creation fails. That’s not good engineering practice, so we’ll make sure all operations either succeed together or fail together by using transactions.
+
+```js
+async function handleSuccessfulPayment(user, paymentIntent, event) {
+  await db.$transaction([
+    db.user.update({
+      where: {
+        id: user.id,
+      },
+      data: {
+        subscriptionStatus: 'ACTIVE',
+      },
+    }),
+
+    db.payment.create({
+      data: {
+        userId: user.id,
+        stripePaymentIntentId: paymentIntent.id,
+        amount: paymentIntent.amount,
+        status: 'SUCCEEDED',
+      },
+    }),
+
+    db.webhookEvent.create({
+      data: {
+        eventId: event.id,
+        eventType: event.type,
+      },
+    }),
+  ])
+}
+```
+
+Now either all operations succeed, or all fail. This prevents partial updates from leaving your system in an inconsistent state.
+
+> Idempotency and transactions solve different problems. Idempotency prevents the same Stripe event from being processed multiple times, while transactions ensure that related database operations either all succeed or all fail together.
+
+The improved code becomes:
+
+```js
+app.post(
+  '/api/webhooks/stripe',
+  express.raw({ type: 'application/json' }),
+  async (req, res) => {
+    const signature = req.headers['stripe-signature']
+
+    let event
+
+    // Verify signature and parse payload
+    try {
+      if (!signature) {
+        throw new Error('Missing stripe-signature header')
+      }
+
+      event = stripe.webhooks.constructEvent(
+        req.body,
+        signature,
+        process.env.STRIPE_WEBHOOK_SECRET
+      )
+    } catch (err) {
+      console.error(`Webhook signature verification failed: ${err.message}`)
+
+      return res.status(400).send(`Webhook Error: ${err.message}`)
+    }
+
+    // Prevent duplicates
+    const existingEvent = await db.webhookEvents.findUnique({
+      where: {
+        eventId: event.id,
+      },
+    })
+
+    if (existingEvent) {
+      return res.status(200).json({
+        received: true,
+        duplicate: true,
+      })
+    }
+
+    // Handle Stripe events
+    switch (event.type) {
+      case 'payment_intent.succeeded': {
+        const paymentIntent = event.data.object
+
+        const userId = paymentIntent.metadata.userId
+
+        // Fetch and confirm the user
+        const user = await db.user.findUnique({
+          where: {
+            id: userId,
+          },
+        })
+
+        if (!user) {
+          throw new Error('User not found')
+        }
+
+        // Handler function containing transaction
+        await handleSuccessfulPayment(user, paymentIntent, event)
+
+        break
+      }
+
+      case 'payment_intent.payment_failed': {
+        const paymentIntent = event.data.object
+
+        console.log(`Payment failed: ${paymentIntent.id}`)
+
+        // TODO:
+        // - Notify customer
+        // - Request payment method update
+
+        break
+      }
+
+      default:
+        console.log(`Unhandled event type: ${event.type}`)
+    }
+
+    // Acknowledge receipt
+    return res.status(200).json({
+      received: true,
+    })
+  }
+)
+```
+
+## Processing Webhooks Asynchronously
+
+We’ve done a good job improving the codebase but as with most things in software development, we can always make it better. In real production systems, additional services like generating invoices, sending emails, or updating customer analytics may be involved. Things rarely go smoothly, and with many services relying on a single event, a failure in any step can cause the entire request to fail. If the response takes too long, Stripe may retry delivery even if some operations have already succeeded. We need a way to seperate the event reception from event processing and that’s where queues come in.
+
+### Introducing a queue
+
+After receiving Stripe’s webhook, the system could want to the following:
+
+```js
+case "payment_intent.succeeded": {
+  const paymentIntent = event.data.object;
+
+  await activateSubscription();
+  await createInvoice();
+  await sendConfirmationEmail();
+  await notifyInternalSystems();
+
+  break;
+}
+```
+
+These operations involve database writes, external API calls, and network requests, which can slow down the webhook endpoint. Stripe requires an immediate 2xx response upon receiving the webhook and won’t wait for all operations to finish, potentially causing partial completion of some tasks and failure of others.
+
+### Queues, jobs and workers
+
+A queue is a data structure that stores tasks until they’re ready to be processed. Instead of handling an event right away, you can place it in a message queue, where a separate worker will process the jobs asynchronously in the background.
+
+A job represents a unit of work that needs to be performed, while a worker is responsible for executing that work.
+
+In Node.js, workers can be implemented in different ways:
+
+- A separate Node.js process running in the background.
+- A worker_threads thread for CPU-intensive computations like video compression which isn’t ideal to use in this case involving only I/O tasks.
+- A queue consumer, such as a BullMQ worker, that processes jobs stored in a queue (Recommended for handling webhooks).
+
+### Creating a simple database-backed queue and worker
+
+When discussing queues and workers, many engineers quickly think of task queue libraries like BullMQ, often without fully understanding the issues these tools solve. Although Bull is a widely used and recommended industry standard, beginning with a basic, straightforward approach to handling tasks asynchronously can be a great way to grasp the concept clearly.
+
+Here’s a simple design of what we’ll implement:
+
+![](https://cdn-images-1.medium.com/max/1024/1*5rhoAFzP9ZIxHekow940Tg.png)
+
+In this setup, the webhook endpoint only handles three tasks, while the worker takes on the slower, more intensive operations. The webhook receives events, verifies and insert jobs into a Postgres jobs table, and a separate worker process continuously checks the database for new jobs to process. You can begin to notice the flaws in this design, as reading and writing to the Postgres table is slower compared to using Redis, which is another alternative, but this will suffice for our purpose.
+
+Let’s organize the code into separate responsibilities:
+
+```
+queue.js
+server.js
+worker.js
+payment.service.js
+db.js
+```
+
+Also remember Stripe’s typical webhook payload looks like this:
+
+```json
+{
+  "id": "evt_123",
+  "type": "payment_intent.succeeded",
+  "data": {
+    "object": {
+      "id": "pi_123",
+      "amount": 200,
+      "currency": "usd",
+      "status": "succeeded",
+      "metadata": {
+        "userId": "user_123"
+      }
+    }
+  }
+}
+```
+
+### queue.js
+
+Responsible for creating or enqueuing jobs.
+
+```js
+const db = require('./db')
+
+async function enqueueJob(type, payload, status = 'PENDING') {
+  return db.job.create({
+    data: {
+      type,
+      payload,
+      status,
+    },
+  })
+}
+
+module.exports = {
+  enqueueJob,
+}
+```
+
+### server.js
+
+Everything remains as before, let’s only consider the switch cases for handling the webhook events.
+
+```js
+switch (event.type) {
+  case 'payment_intent.succeeded': {
+    await enqueueJob('PAYMENT_SUCCEEDED', { event })
+
+    break
+  }
+
+  case 'payment_intent.payment_failed': {
+    await enqueueJob('PAYMENT_FAILED', { event })
+
+    break
+  }
+
+  default:
+    console.log(`Unhandled event type: ${event.type}`)
+}
+
+return res.status(200).json({
+  received: true,
+})
+```
+
+Our webhook endpoint is now streamlined, performing just three tasks: receiving and validating the webhook event from Stripe, pushing the event to a queue (job table), and responding with status code 200 — all within 100ms.
+
+> Passing the entire Stripe event keeps the examples simple. However, in large-scale systems this approach can increase storage usage because webhook payloads can be quite large. Many production systems instead extract only the fields required for processing, such as the event ID, event type, and resource identifiers. This reduces queue size and creates a clearer contract between producers and consumers.
+
+### payment.service.js
+
+Contains methods for saving data to the payment and webhook event tables.
+
+Recall our handleSuccessfulPayment method from before.
+
+```js
+async function handleSuccessfulPayment(user, paymentIntent, event) {
+  await db.$transaction([
+    db.user.update(),
+    db.payment.create(),
+    db.webhookEvent.create(),
+  ])
+
+  // Add additional services
+  await sendConfirmationEmail(user)
+
+  await generateInvoice(paymentIntent)
+
+  await notifyAnalytics(event)
+}
+```
+
+Let’s include another handleFailedPayment method and collocate both in payment.service.js
+
+```js
+async function handleFailedPayment(user, paymentIntent, event) {
+  await db.$transaction([
+    db.payment.create({
+      data: {
+        userId: user.id,
+        stripePaymentIntentId: paymentIntent.id,
+        amount: paymentIntent.amount,
+        status: 'FAILED',
+      },
+    }),
+
+    db.webhookEvent.create({
+      data: {
+        eventId: event.id,
+        eventType: event.type,
+      },
+    }),
+  ])
+
+  // Additional analytics
+  await sendPaymentFailureEmail(user)
+  await notifyAnalytics(event)
+}
+```
+
+### worker.js
+
+Contains the business logic for processing the jobs.
+
+```js
+async function processJob(job) {
+  const { event } = job.payload
+
+  const paymentIntent = event.data.object
+
+  const { userId } = paymentIntent.metadata
+
+  const user = await db.user.findUnique({
+    where: {
+      id: userId,
+    },
+  })
+
+  if (!user) {
+    throw new Error('User not found')
+  }
+
+  switch (job.type) {
+    case 'PAYMENT_SUCCEEDED': {
+      await handleSuccessfulPayment(user, paymentIntent, event)
+
+      break
+    }
+
+    case 'PAYMENT_FAILED': {
+      await handleFailedPayment(user, paymentIntent, event)
+
+      break
+    }
+
+    default:
+      console.log(`Unhandled job type: ${job.type}`)
+  }
+}
+```
+
+And also the worker loop that continuously polls the database, processes the jobs and updates their status.
+
+```js
+// Helper function
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+async function startWorker() {
+  console.log('Worker running')
+
+  while (true) {
+    //Fetch jobs from the jobs table (queue)
+    const job = await db.job.findFirst({
+      where: {
+        status: 'PENDING',
+      },
+      orderBy: {
+        createdAt: 'asc',
+      },
+    })
+
+    // Polls from db every 3 seconds
+    if (!job) {
+      await sleep(3000)
+
+      continue
+    }
+
+    try {
+      await db.job.update({
+        where: {
+          id: job.id,
+        },
+        data: {
+          status: 'PROCESSING',
+        },
+      })
+
+      await processJob(job)
+
+      await db.job.update({
+        where: {
+          id: job.id,
+        },
+        data: {
+          status: 'COMPLETED',
+        },
+      })
+    } catch (error) {
+      await db.job.update({
+        where: {
+          id: job.id,
+        },
+        data: {
+          status: 'FAILED',
+        },
+      })
+
+      console.error(error)
+    }
+  }
+}
+
+startWorker()
+```
+
+### Starting the server and worker
+
+One important detail to understand is that the worker runs independently from the Express app. This means we need two running Node.js processes.
+
+1. The webhook server responsible for receiving incoming Stripe event and pushing jobs to the queue. We can start the server using node server.js
+2. The worker responsible for processing queued jobs. Started with node worker.js in another terminal
+
+## Introducing BullMQ
+
+The database-backed queue helped us understand the relationship between queues, jobs, and workers. It also allowed us to separate webhook reception from webhook processing.
+
+However, after building it, some shortcomings become obvious:
+
+- The worker continuously polls the database even when there are no jobs.
+- Failed jobs are simply marked as failed and never retried automatically.
+- Multiple workers could accidentally process the same job.
+- There’s no support for delayed jobs.
+- There’s no built-in monitoring or queue statistics.
+- The database is being used for something it wasn’t specifically designed for.
+
+We could try to fix all these issues ourselves, but why reinvent the wheel when a solution already exists that integrates seamlessly into the Node.js ecosystem?
+
+BullMQ is a Redis-backed queue library that provides retries, concurrency control, job scheduling, rate limiting, and worker management out of the box. Instead of building and maintaining queue infrastructure ourselves, we can focus entirely on the business logic.
+
+The design is still similar to previous version but the main difference is that Redis now handles job storage and BullMQ manages worker coordination, retries, and job delivery.
+
+![](https://cdn-images-1.medium.com/max/1024/1*QBTPa9cYbZ-aslUWSwPzgg.png)
+
+### Installing BullMQ
+
+BullMQ requires Redis as it’s peer dependency.
+
+Install both packages:
+
+```bash
+npm install bullmq ioredis
+```
+
+You’ll have to run Redis locally with docker or hosted somewhere.
+
+```bash
+docker run -d \
+  --name redis \
+  -p 6379:6379 \
+  redis
+```
+
+Then in queue.js, create the BullMQ Queue which is just of collection of jobs that is automatically stored in Redis rather than in our Postgres job table.
+
+```js
+const { Queue } = require('bullmq')
+
+const webhookQueue = new Queue('webhooks', {
+  connection: {
+    host: 'localhost',
+    port: 6379,
+  },
+})
+
+module.exports = {
+  webhookQueue,
+}
+```
+
+Next update the webhook endpoint to use BullMQ Queue instead of the previous enqueueJobfunction.
+
+```js
+const { webhookQueue } = require('./queue')
+
+// ... Other logic
+
+switch (event.type) {
+  case 'payment_intent.succeeded': {
+    await webhookQueue.add('PAYMENT_SUCCEEDED', {
+      event,
+    })
+
+    break
+  }
+
+  case 'payment_intent.payment_failed': {
+    await webhookQueue.add('PAYMENT_FAILED', {
+      event,
+    })
+
+    break
+  }
+
+  default:
+    console.log(`Unhandled event type: ${event.type}`)
+}
+```
+
+Then make some changes to the processJob function in worker.js
+
+```js
+const { Worker } = require('bullmq')
+
+const {
+  handleSuccessfulPayment,
+  handleFailedPayment,
+} = require('./payment.service')
+
+async function processJob(job) {
+  // Use job.data (not job.payload)
+  const { event } = job.data
+
+  const paymentIntent = event.data.object
+  const { userId } = paymentIntent.metadata
+
+  const user = await db.user.findUnique({
+    where: {
+      id: userId,
+    },
+  })
+
+  if (!user) {
+    throw new Error('User not found')
+  }
+
+  // Use job.name (not job.type)
+  switch (job.name) {
+    case 'PAYMENT_SUCCEEDED': {
+      await handleSuccessfulPayment(user, paymentIntent, event)
+      break
+    }
+
+    case 'PAYMENT_FAILED': {
+      await handleFailedPayment(user, paymentIntent, event)
+      break
+    }
+
+    default:
+      console.log(`Unhandled job type: ${job.name}`)
+  }
+}
+```
+
+Lastly, we replace the startWorker function with BullMQ worker and pass in processJob function reference.
+
+```js
+const worker = new Worker('webhooks', processJob, {
+  connection: {
+    host: 'localhost',
+    port: 6379,
+  },
+})
+```
+
+Now BullMQ manages keeping the process running, polling jobs from Redis, updating job statuses, and other functionalities we’ll look into and set up next.
+
+### Adding automatic retries
+
+Configuring automatic retries for failed jobs is as easy as adjusting the settings in queue.js and including a defaultOptions object.
+
+```js
+const webhookQueue = new Queue('webhooks', {
+  connection: {
+    host: 'localhost',
+    port: 6379,
+  },
+  defaultJobOptions: {
+    attempts: 5,
+  },
+})
+```
+
+Now BullMQ can automatically retry up to five times before marking a job as failed.
+
+### Adding exponential backoff
+
+Retrying failed jobs immediately isn’t always the best approach. For example, if an email service is down, it can be more effective to wait a few seconds before trying again. It’s also wise to increase the wait time between retries exponentially — start with 2 seconds, then 4 seconds for the next attempt, and about 8 seconds for the one after that and so on depending on the number of retries.
+
+Exponential Backoff is one of those buzzwords you often see on X, but it’s actually a simple concept: just increase the wait times between retries. Implementing it is as easy as adjusting the configurations in queue.js.
+
+### Removing completed jobs
+
+To remove completed jobs so as to save memory and prevent Redis bloat, you can include the removeOnComplete key
+
+```js
+const webhookQueue = new Queue('webhooks', {
+  connection: {
+    host: 'localhost',
+    port: 6379,
+  },
+  defaultJobOptions: {
+    attempts: 3,
+    backoff: {
+      type: 'exponential',
+      delay: 1000,
+    },
+    removeOnComplete: true,
+  },
+})
+```
+
+### Handling permanently failed jobs with Dead Letter Queues (DLQ)
+
+We’ve done a great job getting to this point but there’s one final boss to overcome: what happens when BullMQ runs out of retries for failed jobs? Does the job simply vanish into the void?
+
+Retries are only helpful when failures are temporary, such as when an email provider is briefly unavailable or a database connection times out. Now, picture a situation where you’re trying to retrieve data of a user who doesn’t exist, retrying a million times won’t magically create the user and simply discarding the job would be risky, as it would mean losing visibility into a payment event that Stripe had successfully delivered. That’s where the DLQ come in.
+
+### What is a DLQ
+
+A Dead Letter Queue (DLQ) is a special queue that stores jobs which couldn’t be processed successfully after all retry attempts have been exhausted. Instead of disappearing forever, failed jobs are moved to a separate location where engineers can inspect them later. DLQs improve the overall reliability and observability of the system.
+
+### Creating a DLQ
+
+BullMQ doesn’t have a built-in DLQ abstraction, but implementing one is straightforward.
+
+In queue.js, create another Queue
+
+```js
+const { Queue } = require('bullmq')
+
+const deadLetterQueue = new Queue('dead-letters', {
+  connection: {
+    host: 'localhost',
+    port: 6379,
+  },
+})
+```
+
+Now we have webhooks for normal jobs and dead-letters for permanently failed jobs.
+
+### Detecting failed jobs and enqueuing them to the DLQ
+
+BullMQ emits events whenever jobs succeed or fail. We can listen for those failures and move exhausted jobs into the DLQ.
+
+In worker.js we can include:
+
+```js
+worker.on('failed', async (job, error) => {
+  console.error(`Job ${job.id} failed`)
+
+  if (job.attemptsMade === job.opts.attempts) {
+    await deadLetterQueue.add('DEAD_LETTER_JOB', {
+      originalJobId: job.id,
+      jobName: job.name,
+      payload: job.data,
+      error: error.message,
+      failedAt: new Date().toISOString(),
+    })
+  }
+})
+```
+
+> Notice that we’re not only storing the error message, but also the original payload that failed. This gives us enough context to investigate the issue and potentially replay the job without requiring Stripe to send the webhook again.
+
+### Inspecting DLQ
+
+Moving jobs to a Dead Letter Queue is only half the solution. At some point, someone needs to inspect those failed jobs and determine why they couldn’t be processed.
+
+There are several ways teams typically inspect DLQs:
+
+- Using Redis GUI tools such as RedisInsight.
+- Using queue dashboards like Bull Board.
+- Querying Redis directly with the Redis CLI.
+- Inspecting jobs programmatically through BullMQ.
+
+For small projects and backend services, programmatic inspection is often the simplest approach because it doesn’t require any additional infrastructure.
+
+Let’s retrieve the jobs currently stored in our DLQ.
+
+```js
+const failedJobs = await deadLetterQueue.getJobs([
+  'waiting',
+  'active',
+  'completed',
+  'failed',
+])
+
+for (const job of failedJobs) {
+  console.log({
+    id: job.id,
+    name: job.name,
+    data: job.data,
+  })
+}
+```
+
+A typical output of a job in a DLQ could look like:
+
+```
+{
+  id: "51",
+  name: "DEAD_LETTER_JOB",
+  data: {
+  originalJobId: "42",
+  jobName: "PAYMENT_SUCCEEDED",
+  payload: {
+    event: {
+      id: "evt_123",
+      type: "payment_intent.succeeded",
+      data: {
+        object: {
+          id: "pi_123",
+          amount: 200,
+          metadata: {
+            userId: "user_123"
+          }
+        }
+      }
+    }
+  },
+  error: "User not found",
+  failedAt: "2026-10-17T09:20:15.123Z"
+}
+}
+```
+
+## What We’ve Built
+
+At this point, we’ve transformed a basic webhook endpoint into a production-ready webhook consumer. Along the way, we’ve introduced several core concepts from distributed systems and event-driven architecture, including at-least-once delivery, idempotency, asynchronous processing, background workers, message queues, retries, exponential backoff, and Dead Letter Queues (DLQs). These patterns form the foundation of reliable event processing in modern production systems and surprisingly not as complex as they sound.
+
+## Conclusion
+
+Building a reliable webhook consumer isn’t as easy as it looks, it involves much more than just receiving an event and updating a database. Throughout this article, we started with a simple Stripe webhook endpoint and gradually improved it to handle the demands of production systems: signature verification, idempotency, business-state validation, database transactions, asynchronous processing, retries, exponential backoff, and Dead Letter Queues (DLQs). Each enhancement addressed real problems that arise when systems operate at scale and failures are inevitable.
+
+The main point isn’t about a specific framework, library, or code snippet — it’s the mindset. Experienced engineers anticipate that events might arrive more than once, external services can fail, networks can be unstable, and background tasks can crash without notice. By preparing for these challenges from the start, you build systems that remain accurate, resilient, and easy to manage, even under heavy load.
+
+We also saw the need to separate event reception from event processing. A webhook endpoint should do as little work as possible: verify the request, persist or enqueue the event, and acknowledge receipt quickly. Everything else can happen asynchronously through workers and queues, allowing the system to scale without sacrificing reliability.
+
+It’s worth noting that the patterns covered in this article are not an exhaustive list of the techniques used in distributed systems and event-driven architecture. Other important patterns such as the Outbox Pattern, Inbox Pattern, Saga Pattern, Circuit Breaker Pattern, Event Sourcing, and CQRS are also widely used in production systems. However, once you understand concepts like idempotency, retries, queues, fault tolerance, and asynchronous processing, learning these advanced patterns becomes much easier because they build upon the same foundational principles.
+
+In Part 2, we’ll switch perspectives and explore the publisher side of the webhook lifecycle: how platforms deliver webhooks to subscribers, manage retries, handle failures, maintain delivery guarantees, and operate webhook infrastructure at scale. Once you understand both sides of the equation, you’ll have a complete mental model for designing event-driven integrations that work reliably in real-world production environments.

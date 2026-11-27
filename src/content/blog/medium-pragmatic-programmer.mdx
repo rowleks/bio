@@ -3,8 +3,238 @@ title: 'Everything I Learned from Reading "The Pragmatic Programmer"'
 description: 'Timeless software craftsmanship lessons from Andrew Hunt and David Thomas — from fighting software rot and avoiding knowledge duplication to investing in your knowledge portfolio.'
 pubDate: 2026-09-12
 tags: ['Engineering', 'Software Craft']
-readingTime: '8 min read'
+readingTime: '17 min read'
 featured: true
-source: 'medium'
-externalUrl: 'https://medium.com/stackademic/everything-i-learned-from-reading-the-pragmatic-programmer-2c0dfbcdf0b8'
+source: 'local'
+canonicalUrl: 'https://blog.stackademic.com/everything-i-learned-from-reading-the-pragmatic-programmer-2c0dfbcdf0b8'
 ---
+
+![](https://cdn-images-1.medium.com/max/1024/0*2vWJmcbcrgR_joZp.jpeg)
+
+The Pragmatic Programmer by Andrew Hunt and David Thomas is one of those goated books you’ll always find among the top 5 programming books of all time recommended by outstanding developers, and for good reason.
+
+The book is filled with timeless advice, practical tips and a philosophy for becoming a more effective, adaptable, and thoughtful programmer. It was first published in 1999 and then updated twenty years later to reflect modern software development practices. After reading it, I can confidently say it’s a timeless masterpiece. I’ve applied most of the principles I learned and have noticed significant improvements in both my technical and soft skills. The lessons from this book can be applied to individuals, teams, and organizations, so it’s divided into three sections, each focusing on one of these groups.
+
+## Be Responsible
+
+The first and perhaps most important lesson is to take responsibility for your life, your work, and your code, without adopting a victim mentality regardless of your circumstances. If your current job isn’t treating you well, you have the power to change it and shouldn’t feel stuck just because you think you don’t have any options.
+
+Taking responsibility means providing solutions if and when issues come up instead of making excuses. If you are responsible for yourself then you can be reliable and your teammates can trust in your abilities.
+
+## Software Entropy
+
+Entropy is a term from physics that describes the amount of disorder in a system. In other words, it’s the gradual decline of a system into chaos. Borrowing this idea in software, we can say that despite our best efforts to keep a clean and healthy codebase, complexities tend to build up over time, pushing the project toward disorder. This is often referred to as “software rot” or, more commonly, “technical debt,” which can spread quickly and lead to the abandonment of many projects.
+
+While many factors can lead to software rot, one of the most significant is the psychology or culture of the team working on the project, even if it’s just a solo developer. Things like inconsistent naming or poor documentation might seem minor, but they can send the message that no one really cares about the project, and that attitude can spread quickly. Tackling problems as soon as they’re spotted helps keep both the culture and the codebase in good shape.
+
+Sometimes pressing deadlines lead teams to take on technical debt, with the intention of fixing it later. But as we all know in software development, “nothing is more permanent than a temporal fix”.
+
+## Communicating Your Needs
+
+When working in a team, misunderstandings are bound to happen, but you can handle them pragmatically and steer the group toward your idea. One approach is to build a demo of a feature or app, show it to the team, and invite suggestions for improvements. Often, these suggestions will align with the functionalities you originally envisioned. This quote from the book sums it up nicely:
+
+> People find it easier to join an ongoing success. Show them a glimpse of the future and you’ll get them to rally around.
+
+Communication is one area where, like many other developers, I’ve struggled with. We often spend so much time honing our skills alone that it impacts how we interact with others. However, since realizing the importance of communication in building successful software, I’ve made a conscious effort to improve my skills in this area — something I believe every developer should do as well.
+
+## Good-Enough Software
+
+Too often, developers delay launching their product because they want to add just one more feature, but they miss the mark by not involving users early in the process. Most times, releasing a product with a few rough edges now is better than waiting a year for a polished version.
+
+It is also possible to ruin a great software by overloading it with too many features and refinements, knowing when to stop is also a very important skill.
+
+## Staying Relevant
+
+As a programmer, your knowledge and experience are your most valuable assets. But in today’s fast-paced world, they can quickly become outdated as new techniques, languages, and tools emerge. Changes in the job market can also make your hard-earned experience less relevant over time.
+
+### Invest and Diversify
+
+To stay relevant, your ability to learn new things is your most important strategic asset. Much like managing an investment portfolio, you should actively manage your knowledge portfolio by consistently investing time in self-improvement. This can be done by reading programming books, articles, and blogs, listening to podcasts, watching videos, and more. Also, by diversifying and learning more things to expand your technical breadth. True, it is important to have a solid understanding of a particular stack, but you should make efforts to broaden your expertise. I used to stick to only the JavaScript ecosystem and was comfortable there as long as it got the job done but lately through my online degree program at Brigham Young University Idaho, I’ve gotten more comfortable with Python and C# and looking to add more technologies to the list. These days, AI is the talk of the town, making a huge impact on the software development world and showing no signs of going away. I like to stay updated on the latest AI news and techniques by reading articles from [Addy Osmani](https://www.linkedin.com/in/addyosmani/) and watching videos from [Matt Pocock](https://www.youtube.com/@mattpocockuk). I highly recommend following these two legends for key updates on AI.
+
+### Jumping on a trend early
+
+Just like financial investors aim to get in on a trade early, learning an emerging technology before it gains popularity can be just as rewarding. Many seasoned Rust and Go developers took the gamble of learning these languages before they went mainstream. That’s not to say it’s too late to hop on the bandwagon, but keeping an eye on the latest technologies and learning them can pay off greatly. On the web, [TanStack Start](https://tanstack.com/start/latest) which is currently in RC has been making waves, and I plan to ride that wave too.
+
+And finally, review and rebalance. While you work to broaden your expertise, make an effort to deepen your knowledge of the technologies you already use. For example, as a frontend developer, you can stay updated on the latest improvements in CSS, even if you’re already comfortable with applying styles. There are always new techniques for doing familiar tasks more efficiently. I occasionally follow [Kevin Powell](https://www.youtube.com/@KevinPowell) and Kyle Cook of [Web Dev Simplified](https://www.youtube.com/@WebDevSimplified) for trendy updates.
+
+## The Essence of Good Design
+
+Coming up with a good design can take time, but the ROI over time is worth it because good design is easier to change than bad design. There are plenty of design patterns and principles, like ETC — Easier to Change, and DRY — Don’t Repeat Yourself, that can help guide your design decisions.
+
+Code and documentation are simply representations of knowledge, which can often become unstable due to changing requirements or government regulations. To keep a codebase healthy and maintainable, it’s important to watch out for duplicating that knowledge by following the DRY principle, which states that:
+
+> Every piece of knowledge must have a single, unambiguous, authoritative representation within a system.
+
+### What the DRY Principle Really Means
+
+In other words, DRY is about avoiding the duplication of knowledge and intent. It’s about expressing the same idea in two different places, possibly in completely different ways. I used to think DRY is about reusing the same function or piece of code in multiple places but it’s much more than that.
+
+Not all code duplication is knowledge duplication. Consider this example for instance:
+
+```ts
+function validateAgeForSignup(age: number) {
+  if (age < 13) {
+    throw new Error('You must be at least 13 to sign up')
+  }
+}
+
+function validateAgeForAlcoholPurchase(age: number) {
+  if (age < 21) {
+    throw new Error('You must be at least 21 to buy alcohol')
+  }
+}
+```
+
+Even though the structure of the code is similar, these are two different business rules. So this is not unnecessary duplication.
+
+Here’s how someone who thinks too DRY would probably refactor the code:
+
+```ts
+function validateMinimumAge(age: number, minimumAge: number, message: string) {
+  if (age < minimumAge) {
+    throw new Error(message)
+  }
+}
+
+validateMinimumAge(12, 13, 'You must be at least 13 to sign up')
+validateMinimumAge(20, 21, 'You must be at least 21 to buy alcohol')
+```
+
+Duplication can also occur in documentations and comments. While code comments are helpful, overdoing them can end up just repeating what the code already says instead of making its purpose clearer.
+
+For example:
+
+```ts
+// Returns the user's age
+function getAge(birthYear: number): number {
+  return new Date().getFullYear() - birthYear
+}
+```
+
+The comment adds no new knowledge. It just repeats what the function name and signature already make clear.
+
+If the code changes later, the comment can become stale and misleading.
+
+Here’s a better way of doing it:
+
+```ts
+// Age is calculated using the current year only.
+// This is sufficient for our billing system, which does not need exact birthdays.
+function getAge(birthYear: number): number {
+  return new Date().getFullYear() - birthYear
+}
+```
+
+Now the comment is not duplicating code — it explains why the logic exists and what assumption it makes.
+
+### Orthogonal systems
+
+In software design, orthogonality means components work independently, with loose coupling, so changes in one area don’t cause unnecessary effects in others. In a well-designed system, the database layer is independent of the presentation (UI) layer, allowing you to change the UI without impacting the database and switch from SQL to NoSQL without altering the UI.
+
+Several architectural patterns that promote orthogonality exist, such as MVC, which separates concerns into three layers; Clean Architecture, which organizes systems into concentric layers where each layer depends inward to ensure independence and testability; Microservices Architecture, which breaks a system into independently deployable services each with its own data and logic; and Event-Driven Architecture, where components communicate via events rather than direct calls.
+
+Orthogonality is closely related to the DRY principle. With DRY, the goal is to minimize duplication within a system, while orthogonality focuses on reducing interdependencies among the system’s components. Using both principles together can help create a more flexible and maintainable system.
+
+### Reversibility
+
+When building software, be careful about making irreversible decisions and aim to write flexible, extensible code. For example, when designing the database layer, ensure it’s adaptable enough to work with both SQL and NoSQL databases in case you decide to switch later.
+
+You can also maintain flexibility in other areas such as architecture, deployment and vendor integration.
+
+### Tracer Bullets
+
+When building software, many developers concentrate on one layer — like the application layer — adding lots of features there before connecting it to other layers such as the database and UI. The tracer bullet approach, on the other hand, builds the key features end-to-end right away, making sure all layers work together from the start and giving instant feedback on design, integration, and usability.
+
+Tracer bullets are not the same as prototypes; the key difference is that they aren’t throwaway experiments. Instead, they’re minimal, production-quality slices of functionality that stay as part of the evolving system. Prototypes, on the other hand, are usually built to explore ideas or validate requirements and are often discarded once their purpose is fulfilled.
+
+## Development Tools
+
+Just like a woodworker uses tools such as a fine chisel, mallet, drills, and braces to craft quality products, developers rely on tools like IDEs, programming languages, and more recently AI to create quality software. Honestly, I used to be skeptical about AI, thinking it was out to take developers’ jobs, but after reading this chapter and coming across this quote:
+
+> Tools amplify your talent. The better your tools, and the better you know how to use them, the more productive you can be.
+
+I shifted my mindset to “How can I get better at coding with AI?” and began seeing AI for what it is — a tool. There are many agentic tools like Claude Code, Cursor, Zed, and Copilot, and I took the time to explore some of them. My favorites ended up being Zed, Opencode, Cline, and VS Code because of how affordable it is to use AI features with them. The section also encourages developers to keep an eye out for better ways to do things and avoid getting stuck using just one tool.
+
+## Debugging
+
+Debugging is a major part of software development, and you could say the Pareto Principle fits here too — roughly 20 percent is coding, while 80 percent is spent debugging.
+
+No one writes perfect software, so it’s a given that debugging will take a major portion of your day. Instead of trying to avoid it or blame others, it’s better to see it as a puzzle waiting to be solved.
+
+The first step to debugging is to read the damn error message. With AI, it’s tempting to just copy and paste the error and have it solved in seconds, but that can rob you of the opportunity to learn from the error.
+
+## Programming Defensively
+
+Being a pragmatic programmer means accepting that no one writes perfect software, including yourself. Given this sobering reality, it’s wise to adopt measures and principles for defensive coding, such as failing fast and halting execution when a program encounters a serious error, and using assertions to guard against bad inputs.
+
+In Topic 27 — _Don’t Outrun Your Headlights_, it warns about the dangers of making a large set of changes without proper verification. One of my favorite quotes that stuck with me is:
+
+> Always take small, deliberate steps, checking for feedback and adjusting before proceeding.
+
+This is especially true today, as AI can crank out thousands of lines of code in no time. If you’re not careful about outrunning your headlights you might end up creating a system you don’t fully understand — or worse, one filled with errors and bugs.
+
+## Coding is Not Mechanical
+
+Contrary to popular belief, once a project enters the development phase, it’s not just about transcribing designs into executable code. This misconception leads many to think AI has killed programming, but software development is far more than writing code. Thinking otherwise is one of the biggest reasons projects fail, often in inefficient, poorly structured, and unmaintainable systems.
+
+When building software, decisions are made constantly — decisions that demand careful judgment and trade-offs for the project to succeed. Many of these choices aren’t made consciously but come from years of experience and intuition — something AI can’t easily replicate.
+
+## Trusting Your Instincts
+
+Instincts are simply responses to patterns embedded in our subconscious. Some are innate, while others are learned through repetition. As you grow as a programmer, your brain builds layers of tacit knowledge — what works, what doesn’t, likely causes of certain errors, and all the little details you pick up along the way in your career. As a frontend engineer, I can often sense when something’s not quite right with a design or piece of code, even before I can pinpoint the exact issue.
+
+Sometimes we write code effortlessly, while other times it takes tremendous effort to produce something minimal. In those moments, it could be your instincts hinting that something’s off — perhaps the structure or design is flawed. Taking a break from coding and sleeping on it can help, and eventually you might have one of those _aha_ moments that reveal exactly what’s wrong.
+
+## Programming by Coincidence
+
+There’s a popular saying among developers: “If it works, don’t touch it.” I feel this encourages the programming-by-coincidence mindset, where someone writes code they don’t fully understand, but it happens to work, so they keep building on it until eventually nothing works and they have no idea why or how to fix it. This also applies to coding with AI without taking the time to properly verify the generated code just because the tests seem to pass. Programming like this can land you in a situation where you hit an error that neither you nor the AI can fix, ultimately costing you more tokens and time than if you had done a proper review from the start.
+
+## Refactoring
+
+According to Martin Fowler, Refactoring is a disciplined technique for restructuring an existing body of code, altering its internal structure without changing its external behaviour.
+
+Many people compare software development to constructing a building, but it’s actually more like a gardening. You start with an initial plan, planting various elements, and then maintain it by splitting or pruning overgrown plants, pulling weeds etc. This garden analogy is more accurate because refactoring is not intended to be a special, high-ceremony, once-in-a-while activity but a day-to-day activity, taking low-risk small steps more like pruning and weeding.
+
+## Testing
+
+Many developers don’t see the value in testing, and I’ll admit I used to feel the same. After all, why test if the code already runs fine? But after reading the chapter on testing, I realized it’s not just about finding bugs. The real benefit comes from the process of thinking through and writing the tests, not just running them.
+
+One of the biggest benefits of testing is that it provides valuable feedback to guide your coding. For example, a function that’s tightly coupled with other code can be hard to test since you need to set up the entire environment first. By making your code more testable, you also end up reducing its coupling.
+
+While I recognize the benefits of testing, I haven’t yet embraced the Test Driven Development (TDD) approach, where tests are written before the code. Hopefully, with time, I’ll get there.
+
+Interestingly, in my current BYU-Idaho CSE270 — Software Testing course, I’ve come to recognize and value the importance of testing in the SDLC even more.
+
+## Working Together
+
+Building quality software is rarely a solo effort; it requires contributions from both technical and non-technical stakeholders, including the users the product is intended for. That’s why it’s recommended to work closely with users, as they are an integral part of your team.
+
+Good communication among teammates is key to a product’s success. Back in 1967, Melvin Conway introduced an idea known as _Conway’s Law_, which says:
+
+> Organizations which design systems are constrained to produce designs which are copies of the communication structures of these organizations.
+
+In other words, the way a team communicates will be reflected in the application, website, or product they build. Teams that rarely talk to each other will produce siloed systems. Most importantly, development teams that involve users in the process will deliver software that clearly shows that collaboration.
+
+The book talks about practices like pair programming, where one developer writes code while the other walks through solutions. I feel this is one of those activities that AI has largely replaced, as not many teams still practice it anymore since all a developer needs now is just a Claude Code or Codex subscription, right?
+
+## Delight Your Users
+
+The goal of any software is to delight its end users. Most users couldn’t care less about clean code or magnificent architecture — though those are important but when building software, the primary focus should be on how usable it is from the users’ perspective.
+
+Sometimes users come with expectations that are not software related that you have to unearth. One simple trick to do this is to ask the question
+
+> How will you know that we’ve all been successful a month (or a year, or whatever) after this project is done?
+
+You might be surprised by the answer. A project aimed at improving product recommendations could actually be evaluated based on customer retention, while a project to merge two databases might be judged on data quality or even cost savings. What truly matters are the expectations of business value — not just the software project itself. The software is simply a means to achieve those ends.
+
+The essence of being a Pragmatic Programmer is focusing on solving problems rather than just writing code. It’s about seeing yourself as a “Problem Solver” more than a “Software Developer.” This mindset helps you avoid pointless debates, like which programming language is the best, whether Postgres beats Mongo, or Claude outshines Codex.
+
+## Conclusion
+
+Reading _The Pragmatic Programmer_ reminded me that great software isn’t just about writing code — it’s about responsibility, communication, design, adaptability, and above all, problem-solving.
+
+The lessons on DRY, orthogonality, tracer bullets, reversibility, and defensive programming are timeless principles that help us build systems that are flexible, maintainable, and resilient. More than techniques, the book instills a mindset: to stay curious, keep learning, embrace change, and focus on delivering real value to users. At the end of the day, being a pragmatic programmer means seeing yourself not just as a developer, but as a problem solver who crafts solutions that stand the test of time.
+
+The second edition, released in 2019, came long before the era of AI and agentic coding, yet its lessons remain just as relevant today, as if the book had been written for the future.
+
+I can’t possibly cover all the lessons from the book in this article — that would basically be writing a book about a book. Instead, I highly recommend taking the first step toward becoming a Pragmatic Programmer by reading it yourself. Even if you have read the book, there’s no harm in being extra pragmatic.

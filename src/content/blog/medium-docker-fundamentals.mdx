@@ -3,8 +3,817 @@ title: 'Docker Fundamentals (Part 3): Building and Managing Containers with Dock
 description: 'Hands-on guide to writing Dockerfiles, building custom images, and orchestrating multi-container services with docker-compose.'
 pubDate: 2026-07-24
 tags: ['Docker', 'DevOps', 'Backend']
-readingTime: '7 min read'
+readingTime: '30 min read'
 featured: false
-source: 'medium'
-externalUrl: 'https://medium.com/stackademic/docker-fundamentals-part-3-building-and-managing-containers-with-dockerfile-docker-compose-6c6e0eaa3831'
+source: 'local'
+canonicalUrl: 'https://blog.stackademic.com/docker-fundamentals-part-3-building-and-managing-containers-with-dockerfile-docker-compose-6c6e0eaa3831'
 ---
+
+![Docker](https://cdn-images-1.medium.com/max/716/1*Y3rthqW_zeZLlV_OnNkJZw.png)
+
+_Docker_
+
+Welcome to Part 3 of my beginner friendly Docker series where I share what I learnt from taking the [**Full Stack Open**](https://fullstackopen.com/en/) Docker course.
+
+In [**Part 1**](https://medium.com/stackademic/learning-docker-from-scratch-how-to-setup-docker-on-windows-f7664989c6ec), we learnt how to install WSL and Docker Desktop on Windows and understood how Docker Desktop works internally, while in [**Part 2**](https://medium.com/stackademic/docker-fundamentals-part-2-images-and-containers-fcb5f0e56217) we explored Docker images and containers, ran an Ubuntu container and installed packages in it and created our own Docker image from it using docker commit. If you’re unfamiliar with these concepts, I recommend reviewing those parts, as this part builds upon them.
+
+We manually added programs to an existing image and used docker commit to create a new one to better understand Docker’s inner workings, though this isn’t the usual approach in real-world projects.
+
+In this post, we’ll look at a more structured and scalable way of working with Docker using **Dockerfiles** and **docker-compose**. These tools help automate and simplify the process of building and managing containers.
+
+This is a comprehensive guide, but I promise the value it provides is well worth your time. There’s no need to read it all at once; feel free to bookmark and return to it at your own pace. To get the most out of this experience, I recommend following along with the examples to help solidify the concepts as you go.
+
+## The Need for a Better Approach
+
+In [Part 2](https://medium.com/stackademic/docker-fundamentals-part-2-images-and-containers-fcb5f0e56217), we installed software manually inside a running container and then used docker commit to save the result as an image.
+
+While this worked for demo purposes, there are a few problems using this approach:
+
+- It is not reproducible
+- It is easy to forget steps
+- It is hard to share with others
+- It does not scale well for real projects
+
+Imagine setting up a project where someone else needs to follow your exact steps. Doing everything manually inside a container would quickly become messy.
+
+This is where **Dockerfiles** come in.
+
+## Automating the Process of Building Images with Dockerfiles
+
+A Dockerfile is **a simple text file that contains instructions for building a Docker image**. It is typically located at the root of your project.
+
+Instead of manually installing things inside a container, we define all the steps in a file (literally named Dockerfile without any extension), and Docker builds the image for us.
+
+Here’s a simple example:
+
+```dockerfile
+FROM node:24
+
+WORKDIR /usr/src/app
+
+COPY . .
+
+RUN npm install
+
+CMD ["node", "index.js"]
+```
+
+Breaking this down:
+
+— **FROM node:24** We begin with node v24.x as our base image instead of starting from Ubuntu.
+
+— **WORKDIR /usr/src/app** Sets the working directory inside the container. All other commands would be run from this directory.
+
+— **COPY . .** Copies all files from the project directory on our local machine into the workdir of the container.
+
+— **RUN npm install** Pretty obvious command, it installs the project’s dependencies in the container.
+
+— **CMD [“node”, “index.js”]** Defines the default command when the container starts.
+
+> This is not the most efficient way to build an image using Dockerfiles as we’ll soon find out but for now this is a massive improvement from the previous manual approach we used in [**Part 2**](https://medium.com/stackademic/docker-fundamentals-part-2-images-and-containers-fcb5f0e56217)**.**
+
+## Building an Image with a Dockerfile
+
+Once we have a Dockerfile, we can build an image using:
+
+```bash
+docker build -t my-node-app .
+```
+
+This tells Docker to
+
+- Read the Dockerfile in the current directory where the command was ran
+- Build an image
+- Name/tag it as my-node-app
+
+Now we can run the image as a container with:
+
+```bash
+docker run -it my-node-app
+```
+
+No manual setup needed anymore. Everything is defined in code. The Dockerfile can be pushed to GitHub and other developers can build the same image and run the container like you by running the same command.
+
+Each instruction in a Dockerfile creates a **layer** and each step adds a new layer on top of the previous one.
+
+Docker caches these layers, which makes rebuilds faster. If nothing changes in a step, Docker reuses the cached version instead of running it again.
+
+This is one of the reasons Dockerfiles are powerful. They make builds both reproducible and efficient.
+
+## Managing Multiple Containers with docker-compose
+
+So far, we’ve been working with a single container, but real applications often require multiple services. For example, most applications have a frontend, a backend and a database.
+
+Managing all of these and ensuring they communicate with each other with separate docker run commands can get very complicated. This is where **docker-compose** comes in. It allows developers to define and run multiple containers using a single configuration file (docker-compose.yml or compose.yaml or compose.anything.yml) at the root of your project.
+
+Here’s a basic example of a compose.yaml file
+
+```yaml
+services:
+  app:
+    build: .
+    ports:
+      - '3000:3000'
+```
+
+This tells Docker to:
+
+- Build the image using the Dockerfile in the current directory
+- Run it as a service named app
+- Expose port 3000 from the host machine to the container’s port 3000.
+
+To start everything, we simply run:
+
+```bash
+docker compose up
+```
+
+This will build the image, tag it for us and run the container exposing port 3000. meaning you can open your browser and navigate to _localhost:3000_ to view the contents served from similar port in the running container.
+
+To stop everything:
+
+```bash
+docker compose down
+```
+
+This will stop and remove the container and perform other cleanups as well.
+
+And that’s it. No long commands to memorize or write down. Just maintain your composure and run docker compose up.
+
+Now the real benefits of docker-compose cannot be found in this simple example. It will become more evident as we progress and handle more services.
+
+## Dockerfile Best Practices: Writing Production-Grade Images
+
+The Dockerfile we wrote earlier works, but it contains several inefficiencies that falls short of professional standards. [The course](https://courses.mooc.fi/org/uh-cs/courses/full-stack-open-containers) sums it up nicely with two rules of thumb:
+
+> 1. Try to create as secure an image as possible
+
+> 2. Try to create as small an image as possible
+
+These two goals are more related than they sound. A smaller image has less software in it, which means fewer things that can go wrong or be exploited. Let’s go through the practical changes that make the biggest difference.
+
+Let’s start refactoring our Dockerfile to follow best practises and industry standards. First a recap of what the current Dockerfile for building the backend image looks like:
+
+```dockerfile
+FROM node:24
+
+WORKDIR /usr/src/app
+
+COPY . .
+
+RUN npm install
+
+CMD ["node", "index.js"]
+```
+
+### Use a Slim Base Image
+
+The first line of our Dockerfile is FROM node:24. This pulls the official Node.js image, which is built on top of a full Debian Linux distribution. It comes with a lot of tools and utilities pre-installed like compilers, package managers, debugging tools, most of which your application will never use at runtime. All of that still ends up in your final image, adding unnecessary size and potential attack surface.
+
+A better option is to use a slimmer variant of the same image. The Node.js team publishes several flavours of each version, and two of the most useful ones are:
+
+- **node:24-slim** — a stripped-down version of the Debian-based image, with most of the non-essential tools removed
+- **node:24-bullseye-slim** — same idea, but explicitly based on Debian Bullseye, which gives you a predictable and stable OS base
+
+Swapping the base image is a one-line change:
+
+```dockerfile
+FROM node:24-bullseye-slim
+
+WORKDIR /usr/src/app
+
+COPY . .
+
+RUN npm install
+
+CMD ["node", "index.js"]
+```
+
+The size difference is huge! The full node:24 image is typically over 1GB, while node:24-bullseye-slim comes in at a fraction of that (about 80MB). For applications that get deployed frequently or pulled across slow networks, this matters a lot!
+
+> _If you want to go even smaller, there’s also_ _node:24-alpine which is based on Alpine Linux and is the most minimal of the three. The tradeoff is that Alpine uses a different C library (\*\*musl instead of_ _glibc), which can occasionally cause compatibility issues with certain npm packages._ _bullseye-slim is generally recommended for most Node.js projects._
+
+### Use npm ci Instead of npm install
+
+We used npm install to install dependencies. This works, but it has a subtle problem — npm install can silently update your package-lock.json and install slightly different versions of dependencies than what you tested with locally. In a Docker build, you want things to be deterministic and reproducible every single time.
+
+That’s exactly what npm ci is for. The differences matter:
+
+- npm install may update package-lock.json and install a different version of a dependency if you used ^ or ~ in your version numbers, for instance it could install Express v5.2.3 instead of v5.2.1. This may seem like a minor difference, but it could cause some packages to break in the container.
+- npm ci deletes node_modules entirely before installing and follows package-lock.json exactly, without altering any files
+
+So, in production, always use npm ci. And since we don't need development dependencies like test runners or linters inside a running container, we can trim the image even further with the --omit=dev flag:
+
+```dockerfile
+FROM node:24-bullseye-slim
+
+WORKDIR /usr/src/app
+
+COPY . .
+
+RUN npm ci --omit=dev
+
+CMD ["node", "index.js"]
+```
+
+### Add a .dockerignore File
+
+Just like with .gitignore thats tells Git which files and folders to ignore. Docker has the exact same concept with .dockerignore.
+
+When Docker runs the COPY . . instruction in our Dockerfile, it copies everything from our project directory into the image by default. That includes things we definitely don't want in there, like our local node_modules folder, which may contain OS-specific binaries that won't work inside the container's Linux environment or our .env file that contains all our secrets.
+
+Create a .dockerignore file at the root of your project alongside the Dockerfile:
+
+```
+.dockerignore
+.gitignore
+.env
+node_modules
+Dockerfile
+```
+
+This keeps the image clean and also speeds up builds because Docker doesn’t have to process unnecessary files.
+
+### Order Layers for Cache Efficiency
+
+Remember how we mentioned that each instruction in a Dockerfile creates a layer, and Docker caches those layers? This becomes very useful when you understand how to take advantage of it.
+
+In our current Dockerfile, we copy everything first and then run npm ci. The problem is that every time you change any file in your project, even just fixing a typo in index.js. Docker sees the COPY . . layer as changed and re-runs everything after it, including npm ci. That means reinstalling all your dependencies on every single build, even when package.json hasn't changed.
+
+The fix is simple: copy only what’s needed for dependency installation first, run npm ci, and then copy the rest of your code:
+
+```dockerfile
+FROM node:24-bullseye-slim
+
+WORKDIR /usr/src/app
+
+COPY package*.json .
+
+RUN npm ci --omit=dev
+
+COPY . .
+
+CMD ["npm", "start"]
+```
+
+Now Docker will only re-run npm ci if package.json or package-lock.json actually changes. A regular code change will skip straight to the COPY . . layer, making rebuilds significantly faster.
+
+### Never Run as Root in Production
+
+This is the most important security improvement you can make and it’s also the easiest to overlook. By default, everything inside a Docker container runs as the root user. That means if someone finds a vulnerability in your application and manages to execute code inside the container, they have root-level access to do whatever they want.
+
+The fix is to switch to a non-root user before starting the application. The official Node.js image already comes with a user called node built in for exactly this purpose. We just need to use it.
+
+We also need to make sure the application files are owned by that user before we switch, otherwise the app won’t be able to read its own files:
+
+```dockerfile
+FROM node:24-bullseye-slim
+
+WORKDIR /usr/src/app
+
+COPY --chown=node:node package*.json .
+
+RUN npm ci --omit=dev
+
+COPY --chown=node:node . .
+
+USER node
+
+CMD ["npm", "start"]
+```
+
+Two things changed here. The --chown=node:node flag on both COPY instructions ensures the copied files are owned by the node user rather than root. Then USER node switches the active user before CMD runs, so the application process itself never has root privileges.
+
+That’s the production-grade version of our Dockerfile. Compared to where we started, we now have an image that installs dependencies deterministically, ignores files that don’t belong, rebuilds efficiently thanks to layer caching, and runs with the least possible privileges.
+
+> This excellent Snyk Blog by [Liran Tal](https://snyk.io/contributors/liran-tal/) on [10 best practices to containerize Node.js web applications with Docker](http://10 best practices to containerize Node.js web applications with Docker) goes even deeper on this topic if you want to explore further best practices beyond what I cover in this series.
+
+## Multi-Stage Builds
+
+![Multi-stage builds in Docker](https://cdn-images-1.medium.com/max/476/0*HqPV8o52CeJiAK3z.jpg)
+
+_Multi-stage builds in Docker_
+
+At this point our Dockerfile is already in pretty good shape, it’s secure, cache-efficient and uses a slim base image. But there’s one more technique worth knowing that takes image optimization a step further: **multi-stage builds**.
+
+To understand the significance of this approach, consider the standard React build process. When you run npm run build, your code is compiled into a dist folder containing only static HTML, CSS, and JavaScript. While these are the only files a browser needs, the tools used to generate them—Node.js, npm, and your raw source code become redundant the moment the build finishes. Without multi-stage builds, this unnecessary bloat remains in your final image, significantly increasing its size and complexity.
+
+Multi-stage builds solve this by letting you use multiple FROM instructions in a single Dockerfile. Each stage starts a completely fresh stage with its own filesystem. You can then selectively copy only what you need from one stage into the next, leaving everything else behind.
+
+This approach is particularly effective for React applications: use Node.js to build the app in the first stage, then transfer just the compiled output to a lightweight Nginx container in the second stage to serve it.
+
+```dockerfile
+# Stage 1 — Build stage
+FROM node:24-bullseye-slim AS build-stage
+
+WORKDIR /usr/src/app
+
+COPY package*.json .
+
+RUN npm ci
+
+COPY . .
+
+RUN npm run build
+
+# Stage 2 — Production
+FROM nginx:alpine
+
+COPY --from=build-stage /usr/src/app/dist /usr/share/nginx/html
+
+EXPOSE 80
+
+CMD ["nginx", "-g", "daemon off;"]
+```
+
+Let’s break down what’s happening here.
+
+The first stage, which we named build-stage, starts from our slim Node.js image and does a full install including dev dependencies. It then runs npm run build, which compiles the React application into a build folder of static files.
+
+The second stage starts completely fresh — this time from nginx:alpine, which is an extremely minimal image that just runs the Nginx web server. It uses COPY --from=build-stage to pull the compiled dist folder out of the previous stage and places it in the directory Nginx serves files from. That's it. Node.js, npm, React, your source code, none of it makes it into this final image.
+
+The size difference is significant. A React project with all its dependencies can easily produce a Node.js image well over 1GB. The final Nginx image serving the same application typically comes in under 50MB!
+
+> **Worth noting:** since the build stage is ephemeral — meaning it gets thrown away and never makes it into the final image — there is no security concern with running it as root. The USER node instruction is only necessary in the production stage, which is the image that actually gets deployed and run. Setting it in the builder stage would be redundant.
+
+To build and run it:
+
+```bash
+docker build -t my-react-app .
+docker run -p 3000:80 my-react-app
+```
+
+Navigate to _localhost:3000_ on your browser and your React app will be served by Nginx straight from a container, no need for Node.js.
+
+Another common use case for multi‑stage builds is to integrate testing directly into the pipeline. But watch out for Docker’s internal optimization strategy that may affect your build: _if a stage isn’t referenced later, it gets skipped_. That means you can define a test stage, but unless your final image copies something from it, Docker won’t run it.
+
+For example:
+
+```dockerfile
+# Stage 1 - Build
+FROM node:24-bullseye-slim AS build
+WORKDIR /usr/src/app
+COPY package*.json .
+RUN npm ci
+COPY . .
+RUN npm run build
+
+# Stage 2 - Test
+FROM build AS test
+RUN npm test
+
+# Stage 3 - Production
+FROM nginx:alpine
+COPY --from=build /usr/src/app/dist /usr/share/nginx/html
+```
+
+In this setup, the **test stage** is defined but Docker will skip it, because the production stage only copies from build. If you want to enforce that tests are part of the pipeline, you can instead copy from the test stage.
+
+> Notice the test stage begins with FROM build AS testmeaning it contains everything produced in the build stage — source code, dependencies, and the compiled dist folder. Because of this inheritance, you can run tests against the exact artifacts that were built, ensuring consistency.
+
+Here’s how to ensure that Docker runs the test stage:
+
+```dockerfile
+# Stage 1 - Build
+FROM node:24-bullseye-slim AS build
+WORKDIR /usr/src/app
+COPY package*.json .
+RUN npm ci
+COPY . .
+RUN npm run build
+
+# Stage 2 - Test
+FROM build AS test
+RUN npm test
+
+# Stage 3 - Production
+FROM nginx:alpine
+COPY --from=test /usr/src/app/dist /usr/share/nginx/html
+```
+
+In this setup, the production stage copies from the **test stage**, not the build stage. That forces Docker to run the tests, and only if they succeed will the dist folder be available to copy into the final image. This guarantees that the deployed image is built from tested code.
+
+If you don’t reference the test stage in the production stage, Docker will skip it entirely as an optimization. That’s why explicitly copying from the test stage is a powerful way to enforce quality gates in your container pipeline.
+
+You might be asking, why include a test stage when could run the tests inline before building as in:
+
+```dockerfile
+RUN npm test && npm run build
+```
+
+And that’s a valid question; this approach is simpler and guarantees that the build only happens if tests succeed. The trade‑off is that you lose the modularity of multi‑stage builds, where each stage can be reused or skipped depending on your needs.
+
+The choice depends on your workflow: inline testing is great for straightforward projects, while dedicated test stages shine when you want explicit guarantees, modularity, or CI/CD pipelines that selectively enforce different checks.
+
+In summary, having additional tests or linting stages can be optional and the RUN commands in those stages could just be lumped into the build stage depending on your workflow.
+
+> _Multi-stage builds aren’t limited to React. Any project that has a build step e.g. TypeScript compilation, Go binaries, Java JARs benefit from the same pattern. The idea is always the same:_ **_use a heavy image to build, use a lean image to run._**
+
+## Building A Real Multi-Service App with docker-compose
+
+![docker-compose](https://cdn-images-1.medium.com/max/800/0*acbj-ylpcT10ZBUU)
+
+_docker-compose_
+
+Earlier we introduced docker-compose with a single backend service example. That was enough to understand the basics, but it didn’t really show why compose exists in the first place. The real value becomes clear the moment your application needs more than one service to run.
+
+Most real applications have at least a backend and a database. Managing these separately — remembering which ports to expose, which environment variables to pass, making sure they start in the right order can get tedious very quickly. With docker-compose, you define all of it once in a single compose.yaml file and let Docker handle the rest.
+
+Let’s look at a more realistic example. We have a Node.js/Express backend that needs a MongoDB database to store data. Here’s what the compose-dev.yaml looks like:
+
+```
+services:
+  backend:
+    build: .
+    ports:
+      - 3000:3000
+    environment:
+      - MONGO_URL=mongodb://${MONGO_USERNAME}:${MONGO_PASSWORD}@database:27017/test_database
+    depends_on:
+      database:
+        condition: service_healthy
+
+  database:
+    image: mongo
+    ports:
+      - 3456:27017
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
+      MONGO_INITDB_DATABASE: test_database
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+```
+
+The actual values for MONGO_USERNAME and MONGO_PASSWORD live in a .env file in the same directory:
+
+```dotenv
+MONGO_USERNAME=the_username
+MONGO_PASSWORD=the_password
+```
+
+Docker Compose automatically loads a .env file without any extra configuration. Make sure to add it to your .gitignore so credentials never get pushed to GitHub. You can also add it to your .dockerignore so it doesn’t get baked into your image.
+
+There is a lot going on here so let’s break it down service by service.
+
+The backend service builds our Node.js Express application from the Dockerfile in the current directory and exposes port 3000 to the host machine. The environment block passes in the MongoDB connection string using the $\{\} syntax to reference variables from the .env file. Notice that instead of using localhost:27017 in the connection string, we use database:27017 — the name and port of the other service. This is one of docker-compose's most useful features: **services can reach each other by their service name.** Docker automatically sets up a shared network between all services defined in the same compose file, so database resolves to the MongoDB container's address without any extra configuration.
+
+The depends*on key tells Docker to start the mongo service before starting the backend. But there's an important gotcha here — by default depends_on only waits for the mongo container to \_start*, not for MongoDB to actually be _ready to accept connections_. MongoDB takes a few seconds to initialize after the container starts, so without the right configuration your app might try to connect before Mongo is ready and throw a connection error.
+
+To handle this properly we define a healthcheck on the database service. Docker runs this check periodically and only considers the service ready once it passes. We then update depends_on in the backend service to use condition: service_healthy instead of the default behavior — this tells Docker to hold off on starting the backend container until the mongo database health check has actually passed.
+
+The condition key accepts one of three fixed values:
+
+- service_started (the default).
+- service_healthy (requires a healthcheck).
+- service_completed_successfully (for one-off containers like migration scripts).
+
+The database service pulls the official MongoDB image from Docker Hub (no Dockerfile needed since we're using an existing image as-is). The environment block sets up the root credentials and tells MongoDB to create a database called test*database on first run. The MONGO_INITDB*\* variables are specific to the official MongoDB image and are documented on its [Docker Hub page](https://hub.docker.com/_/mongo).
+
+The [Security section](https://hub.docker.com/_/mongo/#security) of the docs explains why these environment variables are required
+
+> By default Mongo’s configuration requires no authentication for access, even for the administrative user. It is highly recommended to set a root user name and password if you plan on exposing your Mongo instance to the internet. See the “MONGO_INITDB_ROOT_USERNAME, MONGO_INITDB_ROOT_PASSWORD" section below for instructions and the [MongoDB Security documentation](https://www.mongodb.com/docs/manual/security/) for a more complete treatment.
+
+And the [MONGO_INITDB_DATABASE section](https://hub.docker.com/_/mongo/#mongo_initdb_database) explains the purpose of including that config.
+
+> This variable allows you to specify the name of a database to be used for creation scripts in /docker-entrypoint-initdb.d/*.js (see *Initializing a fresh instance\* below). MongoDB is fundamentally designed for "create on first use", so if you do not insert data with your JavaScript files, then no database is created.
+
+One more thing worth noting about the ports. The mapping 3456:27017 means port 3456 on your **host machine** maps to port 27017 inside the **container**. MongoDB always listens on 27017 inside the container regardless of what host port you map it to. This is why the connection string in the MONGO_URL uses 27017 and not 3456 — services talking to each other inside compose always use the container's internal port. The 3456 host port is only useful if you want to connect to MongoDB from outside Docker, like from a database GUI tool such as MongoDB Compass running on your machine.
+
+For instance, to connect to the database via MongoDB Compass, you use the URL: mongodb://the_username:the_password@**localhost:3456**/the_database
+
+To start both services together:
+
+```bash
+docker compose -f compose.dev.yaml up
+```
+
+The -f flag lets you specify which compose file to use. This is useful when you have separate docker-compose files for development and production environments, which is a common pattern in real projects.
+
+To stop and clean up:
+
+```bash
+docker compose -f compose.dev.yaml down
+```
+
+With a single command, both containers launch, connect, and configure automatically. This is the ultimate payoff of our setup: a reproducible, multi-service development environment that any team member can spin up instantly after cloning the repository.
+
+## Bind Mounts and Initializing the Database
+
+Our MongoDB container is up and running, but there’s still a problem. The database is empty. In a real project you’d typically want some initial data or at least a proper user set up when the database first starts — not the root superuser we’ve been using to connect, but a dedicated user with just enough permissions for the application.
+
+The official MongoDB Docker image has a neat trick for this. Any JavaScript files placed in a special directory called /docker-entrypoint-initdb.d/ inside the container will be executed automatically when MongoDB starts for the first time. So if we can get an initialization/seed script into that directory, we can have MongoDB set everything up for us.
+
+The question is: how do we get a file from our host machine into a container without baking it into the image? This is where **bind mounts** come in.
+
+A bind mount is a way of linking a file or directory on your host machine directly to a file or directory inside a container. Any changes to either side are immediately reflected on the other. Think of it as sharing a folder between your machine and the container rather than copying files into it.
+
+In docker-compose, bind mounts are declared under the volumes key of a service using the format host-path:container-path.
+
+Refactoring just the database service to become:
+
+```
+database:
+  image: mongo
+  ports:
+    - 3456:27017
+  environment:
+    MONGO_INITDB_ROOT_USERNAME: ${MONGO_USERNAME}
+    MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
+    MONGO_INITDB_DATABASE: the_database
+  volumes:
+    - ./mongo/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js
+  healthcheck:
+    test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+    interval: 10s
+    timeout: 5s
+    retries: 5
+```
+
+The ./mongo/mongo-init.js on the left is the path to the script on your host machine, and /docker-entrypoint-initdb.d/mongo-init.js on the right is where it will appear inside the container.
+
+The initialization script itself might look something like this:
+
+```
+db.createUser({
+  user: 'the_username',
+  pwd: 'the_password',
+  roles: [
+    {
+      role: 'dbOwner',
+      db: 'the_database',
+    },
+  ],
+});
+
+db.createCollection('todos');
+
+db.todos.insert({ text: 'Write code', done: true });
+db.todos.insert({ text: 'Learn about containers', done: false });
+```
+
+This creates a dedicated database user with ownership of the_database, creates a collection, and seeds it with a couple of records. Now when the container starts for the first time, MongoDB runs this script automatically and your database is ready to go.
+
+> One important thing to keep in mind — the MONGO*INITDB*\* initialization only runs on a **fresh** container with no existing data. If you've already started the mongo container before adding this script, you'll need to tear everything down first with docker compose -f docker-compose.dev.yml down --volumes to wipe the existing data, then bring it back up. The --volumes flag ensures any previously created volumes are also removed.
+
+## Volumes & Data Persistence
+
+![Docker volumes](https://cdn-images-1.medium.com/max/1024/0*DuLGj5CpuAejazxn.png)
+
+_Docker volumes_
+
+The compose.dev.yml setup is coming up nicely but there’s a frustrating issue you’ll encounter, which is: **your data disappears every time you restart the containers**. Your todos, your users, everything. The database starts completely fresh each time.
+
+This is because containers are ephemeral by nature. When a container is removed, its filesystem goes with it. For stateless services like a Node.js API this is fine — the application itself doesn’t store anything locally. But for a database, losing all your data every time you restart is obviously a problem.
+
+This is what **volumes** are for. A volume gives a container a place to store data that lives outside the container’s own filesystem, so it survives restarts and removals.
+
+Docker gives you two ways to do this.
+
+### Bind Mount as a Volume
+
+We already used bind mounts to pass the initialization script into MongoDB. The same approach works for persisting data — you just point a bind mount at the directory where MongoDB stores its data files (/data/db inside the container) and map it to a folder on your host machine:
+
+```yaml
+volumes:
+  - ./mongo/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js
+  - ./mongo_data:/data/db
+```
+
+Docker will create a mongo_data folder in your project directory and MongoDB will write all its data there. Because the data lives on your host machine, it survives the container being stopped or removed.
+
+Just remember to add mongo_data to your .gitignore — you don't want database files committed to your repository.
+
+### Named Volumes
+
+The second option is to let Docker manage the storage location itself using a **named volume**
+
+```yaml
+services:
+  database:
+    image: mongo
+    #...other config
+    volumes:
+      - ./mongo/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js
+      - mongo_data:/data/db
+
+volumes:
+  mongo_data:
+```
+
+There are two key points to note here. First, the absence of a ./ prefix for mongo_data tells Docker it is a named volume rather than a host path. Second, named volumes must be declared under a top-level volumes key, which is why it is defined outside the services scope.
+
+Docker stores named volumes in its own managed location on your system. You can inspect them with:
+
+```bash
+docker volume ls
+docker volume inspect <volume-name>
+```
+
+The tradeoff between the two approaches comes down to control. Bind mounts give you a specific, predictable location on your filesystem that you can browse and back up easily. Named volumes are managed by Docker, so the exact storage location is less obvious, but Docker handles the lifecycle for you.
+
+For most development setups, either works fine. The general recommendation is to **use bind mounts when you need direct access to the files**, and named volumes when you just **want the data to persist and don’t need to touch it directly**.
+
+### Side Notes About Named Volumes
+
+You might be wondering whether other services in the same compose file like the backend service can access the named volume too. **They could if you mounted it**, but there's no reason to here. The backend service talks to MongoDB through the network connection, not by accessing the data files directly. Named volumes are just a storage mechanism, only services that explicitly declare them under their own volumes key get access.
+
+You may also notice that when you run docker volume ls, the volume isn't called mongo_data — it's called something like todo-project_mongo_data. Docker automatically prefixes named volumes with the project name to avoid naming collisions between different compose projects running on the same machine. By default the project name is derived from the directory your compose file lives in, so if your folder is called my-todo-app, that becomes the prefix.
+
+If you want to control the name, you can set the project name explicitly at the top of your compose file:
+
+```yaml
+name: myapp
+
+services: ...
+
+volumes:
+  mongo_data:
+```
+
+## Debugging Containers
+
+At some point things will break. A container won’t start, a service can’t connect to another, or the application behaves differently inside Docker than it does on your local machine. When that happens, the usual instinct — sprinkling console.log everywhere and refreshing the browser doesn't quite cut it. You need different tools.
+
+Here are the most useful ones.
+
+### Following Container Logs
+
+The first thing to reach for when something goes wrong is the logs. Docker captures everything a container writes to _stdout_ and _stderr_, and you can access it with:
+
+```bash
+docker logs <container_name>
+```
+
+If you want to follow the logs in real time as they come in, add the -f flag:
+
+```bash
+docker logs -f <container_name>
+```
+
+With docker-compose you can tail the logs of all services at once:
+
+```bash
+docker compose logs -f
+```
+
+Or just a specific service:
+
+```bash
+docker compose logs -f backend
+```
+
+A good habit is to avoid running containers in detached mode (-d) while you're actively developing or debugging. When containers run in the foreground, logs stream directly to your terminal without any extra steps.
+
+As the course puts it in the editor’s notes:
+
+> _When doing development, it is_ **_essential_** _to constantly follow the container logs. I’m usually not running containers in a detached mode (that is with_ _-d) since it requires a bit of an extra effort to open the logs._
+
+> _When I’m 100% sure that everything works… no, when I’m 200% sure, then I might relax a bit and start the containers in detached mode. Until everything again falls apart and it is time to open the logs again._
+
+### Getting Inside a Container with docker exec
+
+Sometimes logs aren’t enough and you need to poke around inside a running container directly. docker exec lets you run any command inside a running container without stopping it:
+
+```bash
+docker exec -it <container_name> bash
+```
+
+The -it flags work the same way as with docker run — -i keeps stdin open and -t gives you a terminal, so together they drop you into an interactive shell inside the container.
+
+From there you can inspect the filesystem, check environment variables, test network connectivity to other services, or run the database CLI. For example, to open the MongoDB shell inside the mongo container:
+
+```bash
+docker exec -it <mongo_container_name> mongosh -u root -p <password>
+```
+
+Once inside mongosh you can inspect the database directly:
+
+```
+> show dbs
+> use the_database
+> show collections
+> db.todos.find({})
+```
+
+This is useful for verifying that your initialization script ran correctly, checking whether data is actually being written, or diagnosing connection issues between services.
+
+> Keep in mind that any changes you make inside a container with docker exec are not permanent. They exist only for the lifetime of that container. If you want changes to persist, they need to go into your Dockerfile, your compose file, or your initialization scripts.
+
+## Redis
+
+![redis](https://cdn-images-1.medium.com/max/1024/0*PYMT6ot2X0Tmu_wL)
+
+_redis_
+
+We now have a multi-service application with a Node.js backend and a MongoDB database. We’re on a row now so why don’t we just add one more service to the mix — **Redis**.
+
+Redis is a key-value store, meaning it stores data as simple pairs: a key and the value associated with it. Unlike MongoDB which organises data into collections of documents, Redis holds individual pieces of data that you retrieve directly by their key. Think of it like a giant JavaScript object that lives on a server.
+
+```
+key: “todo_count”
+value: “42”
+```
+
+By default, Redis works entirely in memory, which makes it extremely fast but also means data doesn’t survive a restart. This might sound like a problem, but it’s actually what makes Redis well suited for certain use cases like **caching**.
+
+A cache is a place to store data that is expensive or slow to fetch, so you can serve it quickly without hitting the original source every time. When the cached data becomes stale or invalid, you fetch it fresh again from the database and store the new version. Redis’s in-memory nature makes it perfect for this — reads and writes are nearly instant.
+
+Beyond caching, Redis is also commonly used for things like session storage, rate limiting, and real-time counters. In our case we’ll use it to track a simple statistic (the total number of todos created) as a practical introduction to working with Redis in a containerized environment.
+
+> **Note:** Adding Redis to your application is entirely optional and depends on your project’s requirements. Not every application needs it. We’re introducing it here purely as a practical exercise to demonstrate how easy it is to connect additional services in a docker-compose setup.
+
+### Adding Redis to docker-compose
+
+Redis has an official image on Docker Hub, and adding it to our compose file is straightforward:
+
+```
+services:
+  backend:
+    build: .
+    ports:
+      - 3000:3000
+    environment:
+      - MONGO_URL=mongodb://${MONGO_USERNAME}:${MONGO_PASSWORD}@mongo:27017/the_database
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  database:
+    image: mongo
+    ports:
+      - 3456:27017
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
+      MONGO_INITDB_DATABASE: the_database
+    volumes:
+      - ./mongo/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis
+    ports:
+      - 6379:6379
+    command: ['redis-server', '--appendonly', 'yes']
+    volumes:
+      - redis_data:/data
+
+volumes:
+  mongo_data:
+  redis_data:
+```
+
+Redis runs on port 6379 by default — that's its internal container port as well as the host port we're exposing. Just like with MongoDB, the REDIS_URL in the backend service uses the service name redis and the internal container port 6379 to connect from within the compose network.
+
+Just like with MongoDB, we persist redis data by attaching a named volume redis_data. We could easily have use Bind Mount here also.
+
+Notice that depends_on for Redis in the backend service uses service_started rather than service_healthy. Redis starts up almost instantly and doesn't need a health check the way MongoDB does — it's ready to accept connections almost as soon as the container is running.
+
+The --appendonly yes flag tells Redis to write every operation to a log file on disk, so it can reconstruct the dataset on startup.
+
+### Debugging Redis with redis-cli
+
+Just like we used mongosh to inspect MongoDB from inside its container, Redis ships with its own CLI called redis-cli. You can access it with docker exec:
+
+```bash
+docker exec -it <redis_container_name> redis-cli
+```
+
+From there you can inspect and manipulate data directly. Some useful commands:
+
+```bash
+> KEYS *               # list all keys
+> GET todo_count       # get the value of a key
+> SET todo_count 9001  # set a value manually
+> DEL todo_count       # delete a key
+```
+
+This is handy for verifying that your application is writing to Redis correctly, or for manually resetting values during development without restarting everything.
+
+## Conclusion
+
+That was a lot of ground to cover but look at how far we’ve come from where we started.
+
+We began by replacing the manual docker commit approach from [**Part 2**](https://medium.com/stackademic/docker-fundamentals-part-2-images-and-containers-fcb5f0e56217) with Dockerfiles — a structured, repeatable way to define exactly how an image should be built. From there we looked at how to write a production-grade Dockerfile by choosing a slimmer base image, using npm ci for deterministic installs, ordering layers for cache efficiency, and running the application as a non-root user. We then took that a step further with multi-stage builds, which let us keep build-time tools and source files completely out of the final image.
+
+On the compose side, we went from a single-service example to a real multi-container setup with a Node.js backend, a MongoDB database, and a Redis instance — all connected, configured, and managed with a single command. Along the way we covered bind mounts for initializing the database and persisting data, named volumes, health checks, and how services discover each other by name within the compose network.
+
+We also picked up some practical debugging skills — following container logs and using docker exec to get inside a running container and inspect things directly.
+
+The concepts in this part form the foundation of how Docker is actually used in real projects. Everything from here builds on top of what we’ve covered — so if some of it still feels a little fuzzy, it’s worth revisiting before moving on.
+
+In the next part, we are going to get our hands even dirtier. I’ll be putting together a repository you can fork so we can put everything covered in this series into practice — writing real Dockerfiles, wiring up services with compose, and seeing all of these concepts work together in an actual project. See you there.
+
+As always, thank you for reading and I hope to see you again.

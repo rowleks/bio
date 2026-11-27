@@ -1,0 +1,304 @@
+---
+title: 'How AI Evolved from LLMs to Agents'
+description: 'Large Language Models (LLMs) have come a long way. Transitioning from simple statistical predictors to sophisticated neural architectures, they have fundamentally…'
+pubDate: 2026-05-02
+tags: ['Agents', 'Software Engineering', 'Claude']
+readingTime: '13 min read'
+featured: false
+source: 'local'
+canonicalUrl: 'https://medium.com/@rowleks/how-ai-evolved-from-llms-to-agents-58de81979383'
+---
+
+![](https://cdn-images-1.medium.com/max/1024/0*I0nSW1IMTIbIjBWW)
+
+Large Language Models (LLMs) have come a long way. Transitioning from simple statistical predictors to sophisticated neural architectures, they have fundamentally reshaped how we interact with technology. Today, these models demonstrate an unprecedented ability to understand context, generate creative content, and solve complex reasoning tasks that were once thought to be the exclusive domain of human intelligence.
+
+About six years ago, the idea of a single model that could write code, explain physics, debug your JavaScript, and translate poetry all without being specifically trained for any of those things was basically science fiction. Then GPT-3 dropped and suddenly it wasn’t.
+
+But LLMs were just the beginning. They solved one problem — how to get a system that actually understands language and context. But they left a bunch of other problems unsolved. And over the past few years, each new layer of the AI stack was built to solve the gaps the previous one left behind. To truly grasp the current landscape, one must first understand this progression.
+
+The AI landscape shifted dramatically between 2020 and 2025. It didn’t happen all at once nor did it happen randomly. Each new layer solved a concrete problem that the previous layer left unsolved. By understanding this journey, we can see how the focus moved from simple pattern recognition to sophisticated reasoning and autonomous action. In the early years, the challenge was scale—building models that could ingest the vastness of human knowledge. Once that was achieved, the industry pivoted toward reliability, grounding these systems in real-world data and verifiable logic. Today, we are witnessing the culmination of these efforts: AI that no longer just predicts the next word, but understands intent, navigates complex workflows, and acts as a collaborative partner in human ingenuity.
+
+If you’re a ready, let’s take a trip down memory lane to when it all began.
+
+## Large Language Models — The Knowledge Base (2020–2023)
+
+Before 2020, if you wanted an AI system to do something useful, you had to teach it. Hand-label thousands of examples. Engineer features. Build a model specific to your task. You’d end up with something that was good at _one thing_ and useless at everything else.
+
+Then GPT-3 dropped in 2020 and changed everything.
+
+The core idea was simple: **if you train a model on enough text like hundreds of billions of tokens — it starts to learn patterns about how language works. Not just grammar, but reasoning, problem-solving and context**. It’s like the model absorbed every textbook, Wikipedia article, and Stack Overflow post ever written, and now it can remix that knowledge to answer questions it’s never seen before.
+
+What truly sets LLMs apart is their versatility. Instead of building separate models for conversation, translation, and coding, you develop a single model that masters all three. This shift transformed AI from a collection of task-specific tools into a powerful, general-purpose reasoning engine.
+
+As awesome as LLMs were, it had one limitation — all it could do was think. It was like hiring the smartest person you know and asking them to solve problems — except they can only talk or write. They can’t actually _do_ anything. They can’t query your database. They can’t send an email. They can’t fetch real-time data. They’re trapped in a conversation.
+
+That was the ceiling LLMs hit by 2023. And it became obvious pretty fast that we needed something more.
+
+## Function Calling — The Toolkit (2023–2024)
+
+So, someone had an idea: what if the model could autonomously identify and request the specific tools it needs to complete a task?
+
+Instead of the model just generating text, you give it a list of available functions. It can return structured output saying, “I want to call the database with this query” or “I want to search the web for this term.” Then _your code_ actually runs that function and feeds the result back to the model. The model reads that result, decides what to do next, and repeats.
+
+Now it’s not only thinking anymore. It’s thinking _and acting_.
+
+Here’s what that looks like in practice:
+
+```js
+# 1. Define what tools are available
+tools = [
+    {
+        "name": "search_web",
+        "description": "Search the web for current information",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string"}
+            }
+        }
+    }
+]
+
+# The actual implementation (this is code you write)
+def search_web(query):
+    import requests
+    # Call a real search API
+    response = requests.get(
+        "https://api.search.example.com/search",
+        params={"q": query},
+        headers={"Authorization": "Bearer API_KEY"}
+    )
+    results = response.json()
+
+    # Return structured data the model can read
+    return {
+        "results": [
+            {"title": r["title"], "url": r["url"], "snippet": r["snippet"]}
+            for r in results[:5]
+        ]
+    }
+
+# 2. Ask the model a question
+response = client.messages.create(
+    model="claude-3-5-sonnet-20241022",
+    tools=tools,
+    messages=[
+        {"role": "user", "content": "What are the latest AI developments?"}
+    ]
+)
+
+# 3. The model says "I want to use search_web"
+# 4. You execute that function
+if response.content[0].type == "tool_use":
+    result = search_web(response.content[0].input["query"])
+
+    # 5. Send the result back to the model
+    # 6. The model now has real data and can give you a real answer
+```
+
+This was game-changing because now the model could reason about _what to do_ instead of just generating guesses. It could look at a problem, decide “I need to fetch this data first,” do that, analyze the result, and adapt.
+
+But things soon got messy: every application implemented this differently. Your API for web search looked nothing like someone else’s. Your database query tool had a completely different interface than another team’s file uploader. There was no standard.
+
+And that incompatibility became the next bottleneck.
+
+## Model Context Protocol — The Universal Language (2024–2025)
+
+MCP is the least flashy piece of this puzzle, but honestly, it might be the most important.
+
+Here’s the problem it solves: imagine you’re building a tool that integrates with GitHub, Google Drive, and Slack. You write custom code to handle each one. Now you want to integrate it with Claude. You rewrite it for Claude’s tool format. Now someone else wants to use your GitHub integration in their own app. They can’t, because it’s tied to your specific implementation.
+
+MCP (Model Context Protocol) says: _what if we just standardize how tools talk to LLMs?_
+
+Instead of everyone inventing their own format, MCP is like TCP/IP for AI. It’s an open protocol that defines how a tool server and a model client communicate. You write one GitHub MCP server, and it works with Claude, ChatGPT and other LLMs and AI systems.
+
+Here’s the idea in rough form:
+
+```
+MCP Server (GitHub)
+├── Implements the MCP protocol
+├── Exposes tools: list_repos, create_issue, search_code, check_pr_status
+└── Follows standard JSON-RPC communication
+
+MCP Client (Claude, ChatGPT or Your App)
+├── Connects to the MCP server
+├── Discovers available tools
+├── Sends requests, receives results
+└── Doesn't care who runs the server
+```
+
+What makes this powerful is _composability_. You can connect multiple MCP servers to the same client. GitHub + Slack + Google Drive all plugged in together. The model has access to all their tools. And crucially: you didn’t write any glue code. They all speak the same language.
+
+This is happening right now. Anthropic released MCP in late 2024 as an open standard. Companies are building MCP servers for everything — GitHub, Salesforce, Notion, databases, APIs. It’s becoming the de facto way tools integrate with AI systems.
+
+![Source: [MCPcat](https://mcpcat.io/blog/mcp-server-client-host/)](https://cdn-images-1.medium.com/max/1024/0*JffCMNExoAJs_Eb3.png)
+
+_Source: [MCPcat](https://mcpcat.io/blog/mcp-server-client-host/)_
+
+> To learn more about MCP servers checkout: [MCP Server vs Client vs Host Explained | MCPcat](https://mcpcat.io/blog/mcp-server-client-host/)
+
+> To learn how to build an MCP server checkout: [Building and hosting MCP servers: a complete guide](https://render.com/articles/building-and-hosting-mcp-servers-a-complete-guide)
+
+The landscape shifted from “everyone implements tools their own way” to “everyone implements tools once, following a standard, and it works everywhere.”
+
+But there’s still a gap. You’ve got understanding, you’ve got tools, you’ve got interoperability. But every time you want to do something, you’re basically starting from scratch. You’re rewriting the same prompts. You’re reconfiguring the same tools. You’re redoing the same guardrails.
+
+For example: say you want Copilot to help create pull requests. You’d have to:
+
+1. Prompt it to: “Use the GitHub MCP server to create a PR from my recent commits"
+2. Explain how you want it to work: “Only create a PR if the code is tested, add a specific label, write the description in this format etc.”
+3. Set up constraints: “Don’t use emojis, don’t create PRs to the main branch. Always run a linter check first.”
+4. Repeat this setup every time you want to use it, or for every team member who needs it.
+
+Every team that wants this PR creation workflow has to do this setup themselves. It’s working, but it’s redundant. That’s where the next layer comes in.
+
+## Skills — The Specialization Layer (2024–2025)
+
+A “Skill” in the AI context is basically: a bundle of instructions, tools, and best practices packaged as a reusable unit.
+
+Imagine engineering the perfect Claude configuration for code reviews — optimizing prompts, selecting MCP servers, and establishing clear constraints. Instead of requiring every developer to replicate this setup manually, you can package it as a “Skill.” Your team simply integrates it to instantly deploy a standardized code reviewer that functions exactly as intended. Claude then automatically applies your standards whenever a review is needed, seamlessly executing complex workflows without the need for repetitive manual prompting.
+
+A Skill is like a Docker image, but for AI behavior. As an aside, I have written a comprehensive series on Docker that you might find helpful. You can check it out [here](https://medium.com/stackademic/docker-fundamentals-part-2-images-and-containers-fcb5f0e56217)
+
+### Differences between claude.md, rules.md and skills.md
+
+Now, you’ll also come across files like claude.md, agent.md, and rules.md in AI projects. These aren't the same as a Skill — they're configuration files that the AI system reads automatically to understand its environment. claude.md tells the model things like "this is a TypeScript project, we use pnpm, don't touch the config folder." agent.md similar to claude.md but for other LLMs and AI Agents (More on agents soon). rules.md sets hard constraints like “Never delete any file without explicit permissions first”.
+
+Think of them as environment variables for your AI. They’re always there in the background, quietly shaping how the model behaves in a given context.
+
+A skills.md file is different. It's something you intentionally _author and package_ as a reusable capability. It contains everything needed for a specific workflow: the instructions, procedures, the tools, the rules, the behavior. The distinction is intent — claude.md describes your project, skills.md defines a shareable, portable workflow even for other developers who are not part of your team.
+
+Another key difference is that claude.md or agent.md are always injected into the context window (the LLM’s short-term memory of the conversation) with every prompt, which can cause the limits to be reached faster. In contrast, skills.md is only accessed when the LLM wants to perform a specific action already described in the skills.
+
+### The Era of AI Skills
+
+![Source: [The Agent Skills Directory](https://skills.sh/)](https://cdn-images-1.medium.com/max/1024/1*5_zPZyYegXj3LxoOPvxOug.png)
+
+_Source: [The Agent Skills Directory](https://skills.sh/)_
+
+Recently, “skills” have seen widespread adoption among developers, leading Vercel to establish a package registry featuring diverse AI capabilities. This ecosystem includes contributions such as _next-best-practices_ by vercel-labs, _shadcn_ by shadcn, _frontend-design_ by Anthropic, _grill-me_ by Matt Pocock and many others that anyone can install in their projects with the command npx skills add &lt;owner/repo>. Checkout [The Agent Skills Directory](https://skills.sh/) for a comprehensive list of available skills.
+
+Here’s what a Skill looks like:
+
+```markdown
+---
+name: pr-creation
+description: Help developers create well-formed pull requests with proper testing and descriptions.
+---
+
+## System Instructions
+
+You are a PR creation assistant. Your job is to:
+
+- Review code changes
+- Verify tests pass
+- Create descriptive PR titles and descriptions
+- Apply appropriate labels based on changes
+- Comment with suggestions if issues are found
+  Always be constructive and explain your reasoning.
+
+## Required Tools
+
+- GitHub MCP (create_pr, comment_on_pr, check_tests)
+- Slack MCP (notify_user)
+
+## Rules
+
+- NEVER create PRs to main or master branches
+- ALWAYS verify that tests have passed before creating
+- ALWAYS require code review if changes affect critical paths
+- REQUIRE user confirmation before final submission
+
+## How It Works
+
+1. Fetch latest code changes
+2. Run linters and tests
+3. If tests fail: report and ask for help
+4. If tests pass: draft PR description
+5. Ask user: "Should I create this PR?"
+6. On confirmation: create the PR and notify Slack
+```
+
+Now whenever you or your team members want to create a PR you just tell the agent to do so without specifying the how and it follows the instructions from this skill.
+
+The name and description fields are required. The agent evaluates these during each prompt to determine when to invoke the specific skill’s functionality.
+
+### Where skills are located in a project
+
+Skills are usually placed in a /skills folder at the root of your project. Each skill is often a Markdown file that defines what the agent should do, making them easy to read, edit, and share on GitHub.
+
+In some setups (like when installing from Vercel’s skills registry), skills can also be stored inside a tool-specific directory such as .cursor/skills/&lt;skill-name>/SKILL.md.
+
+For instance:
+
+Root level skills folder
+
+```
+project/
+│
+├── skills/
+│   ├── code-review.md
+│   ├── pr-creation.md
+│   ├── bug-fix.md
+│   └── documentation.md
+│
+├── index.js
+├── README.md
+└── .env
+```
+
+Tool managed skills folder
+
+```
+project/
+│
+├── .cursor/
+│   └── skills/
+│       ├── code-review/
+│       │   └── SKILL.md
+│       │
+│       ├── pr-creation/
+│       │   └── SKILL.md
+│       │
+│       └── frontend-design/
+│           └── SKILL.md
+│
+├── index.js
+├── README.md
+└── .env
+```
+
+This is still emerging, but the ecosystem is forming. Teams are publishing Skills. Best practices are solidifying. Soon this may become the standard way people define and share AI workflows.
+
+> This IBMs think series Youtube video on agent skills may help in understanding more about skills: [What Agent Skills Are and How They Work](https://youtu.be/Lg-meK5IU8Q?si=k-HvnrVVSCfiClme)
+
+## Agents — The Autonomy Layer (2025+)
+
+AI agents are semi- or fully autonomous software systems capable of performing tasks on behalf of users or organizations. they can can **plan, reason, and execute multi-step workflows independently**, often using external tools, APIs, or other agents to achieve complex objectives. They operate in a continuous loop of **perceive → reason → act → learn**, allowing them to adapt to dynamic environments and improve over time.
+
+Until now, the model needed a human in the loop. You ask it something. It uses some tools. It returns an answer. You ask it the next thing. That works fine for a lot of scenarios, but there’s a whole category of problems where that’s friction.
+
+Imagine you’re running a data migration. You’ve got thousands of records to move, transform, and validate. You _could_ ask Claude to do step 1, then ask it to do step 2, then ask it to verify the results. Or the model could just… do all of that on its own. Make decisions. Realize something went wrong. Adjust. Report back when it’s done.
+
+That’s an agent.
+
+An agent is basically: LLM + tools + a loop that says, “keep going until you’ve solved the problem.”
+
+This is where productivity jumps. A well-built agent can handle multi-step workflows that would normally require constant human supervision.
+
+There are different types of agents like simple reflect agents, goal-based agents, learning agents and multi-agents' systems and others.
+
+The real-world applications are wild: code generation agents that write tests, run them, fix failures, and iterate; data engineering agents that design pipelines, validate data quality, and handle edge cases; customer support agents that troubleshoot problems, escalate when needed, and close tickets.
+
+Modern AI coding agents like Devin, Copilot or Claude can autonomously work through structured development tasks such as reviewing GitHub issues, generating code changes, and creating pull requests. While they can operate with minimal supervision for extended periods, they typically run within controlled workflows that include validation steps and human oversight to ensure quality and safety.
+
+The challenge lies in the fact that this is the most difficult layer to master. It demands robust error handling, precise stopping conditions, and stringent guardrails to keep the model on track. However, when executed correctly, the results are truly transformative.
+
+> To learn more about AI agents, checkout this blog: [What Are AI Agents? | IBM](https://www.ibm.com/think/topics/ai-agents)
+
+## Summary
+
+The journey from LLMs to agents demonstrates that AI’s progress is not about a single breakthrough but about layered innovation. Each stage — knowledge, action, interoperability, specialization, and autonomy — built upon the last to create systems that are increasingly capable, flexible, and independent.
+
+We are now entering the era of AI agents, where models don’t just assist but actively collaborate and execute complex tasks with minimal human intervention. This shift signals a future where AI is not merely a tool but a partner in problem-solving, reshaping how individuals and organizations approach work, creativity, and decision-making.

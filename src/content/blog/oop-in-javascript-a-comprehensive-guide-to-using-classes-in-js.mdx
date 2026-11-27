@@ -1,0 +1,389 @@
+---
+title: 'OOP in JavaScript: A Comprehensive Guide to Using Classes in JS'
+description: 'Object-Oriented Programming, or OOP, is a style of coding often compared to functional programming. In OOP, the focus is on the data itself, organized into object…'
+pubDate: 2026-08-30
+tags: ['Guides And Tutorials', 'Programming', 'Oops Concepts']
+readingTime: '8 min read'
+featured: false
+source: 'local'
+canonicalUrl: 'https://blog.stackademic.com/oop-in-javascript-a-comprehensive-guide-to-using-classes-in-js-7f1bdf37def2'
+---
+
+![](https://cdn-images-1.medium.com/max/1024/0*K-nUhlqSOQ5pn0oX.jpeg)
+
+## Introduction
+
+Object-Oriented Programming, or OOP, is a style of coding often compared to functional programming. In OOP, the focus is on the data itself, organized into objects rather than just logic and functions. These objects are created from classes, which act as blueprints describing both the data they hold and the actions (methods) they can perform. This approach promotes modularity and reusability through four main ideas: _encapsulation_, which keeps internal states protected; _inheritance_, which allows for hierarchical code sharing; _polymorphism_, which allows one interface to work with different forms; and _abstraction_, which hides unnecessary details to simplify complexity. OOP is especially used for managing large, complex projects where keeping code maintainable and scalable is crucial.
+
+JavaScript started out with a functional programming focus, embracing first-class functions, closures, and higher-order operations. Over time, it picked up more object-oriented features, starting with prototypes that let developers imitate classical inheritance, and later ES6 classes, which offered a syntax familiar to those from languages like Java or C++. Now, it’s a true hybrid language, giving developers the freedom to work in either functional or object-oriented styles depending on the task. This versatility is a big strength, allowing for concise, predictable code through functional purity, while also making it possible to organize larger projects with OOP principles for better readability, maintainability, and scalability.
+
+While you can build JavaScript applications solely with functional programming, knowing OOP can greatly expand your toolkit and deepen your understanding of programming concepts. It also helps you write and read code across a wide range of codebases. This concise guide is designed to help you learn or refresh your OOP skills using classes in JavaScript.
+
+## How Classes Work in JavaScript
+
+JavaScript classes can feel a bit intimidating at first, but once you understand how they work, they’re surprisingly straightforward. Think of a class as a blueprint — you create it once, and from it, you can make as many objects as you like, each with its own data but sharing the same behaviors.
+
+## The Basics
+
+Here’s the simplest class you can write:
+
+```js
+class User {
+  constructor(name) {
+    this.name = name
+  }
+
+  greet() {
+    console.log(`Hello, ${this.name}`)
+  }
+}
+
+const user = new User('Rowland')
+user.greet() // Hello, Rowland
+```
+
+The constructor runs every time you create a new instance with new. It's where you set up the object's initial state. By convention, class names and constructor functions begin with a capital letter, so it’s User, not user.
+
+### Public Fields
+
+Instead of setting properties only inside the constructor, you can declare them directly in the class body:
+
+```js
+class User {
+  name = 'Anonymous'
+  isActive = true
+}
+
+const user = new User()
+console.log(user.name) // Anonymous
+```
+
+This is simply another way of writing this.name = “Anonymous” within the constructor, which is especially handy for values meant to stay consistent across all object instances.
+
+### Methods
+
+Methods are functions that belong to a class, and most importantly, they’re stored on the prototype, so every instance shares the same method rather than having its own copy.
+
+```js
+const a = new User()
+const b = new User()
+console.log(a.greet === b.greet) // true — same function, shared reference
+```
+
+This makes prototype methods efficient in memory usage, especially when working with many instances.
+
+### Private Fields and Methods (#)
+
+Sometimes you need data that’s completely inaccessible from outside the class, much like the private keyword in other OOP languages such as C#.
+
+That’s what the # prefix is for:
+
+```js
+class User {
+  #name
+  constructor(name) {
+    this.#name = name
+  }
+
+  getName() {
+    return this.#name
+  }
+}
+
+const user = new User('Rowland')
+console.log(user.getName()) // Rowland
+console.log(user.#name) // SyntaxError
+```
+
+This is true runtime privacy — the JavaScript engine enforces it directly. You need to declare the private field at the top of the class (without the let, const or var keyword) before using it in the constructor.
+
+The same # syntax works for methods:
+
+```js
+class User {
+  #validateEmail(email) {
+    return email.includes('@')
+  }
+
+  setEmail(email) {
+    if (!this.#validateEmail(email)) {
+      throw new Error('Invalid email')
+    }
+  }
+}
+```
+
+#validateEmail is an internal detail — callers can only interact with setEmail.
+
+### Getters and Setters
+
+Getters and setters let you treat computed values like regular properties by adding the keywords get or set before defining a method.
+
+```js
+class Temperature {
+  constructor(celsius) {
+    this.celsius = celsius
+  }
+
+  get fahrenheit() {
+    return (this.celsius * 9) / 5 + 32
+  }
+
+  set fahrenheit(value) {
+    this.celsius = ((value - 32) * 5) / 9
+  }
+}
+
+const temp = new Temperature(0)
+console.log(temp.fahrenheit) // 32 - accessed like a property, not a method
+temp.fahrenheit = 212
+console.log(temp.celsius) // 100
+```
+
+No parentheses are needed to retrieve the computed value; to the caller, it simply appears as a property.
+
+### Static Properties and Methods
+
+Static members belong to the class itself, not to any instance, which means you don’t need to create an object of the class to access static properties and methods.
+
+```js
+class MathUtils {
+  static PI = 3.14159
+
+  static square(x) {
+    return x * x
+  }
+}
+
+console.log(MathUtils.PI) // 3.14159
+console.log(MathUtils.square(5)) // 25
+
+const math = new MathUtils()
+math.square(5) // Error - not available on instances
+```
+
+Use static members for utility functions or shared constants that aren’t tied to instance data.
+
+### Static Private Fields
+
+You can combine static with # for class-level private state:
+
+```js
+class Database {
+  static #connections = 0
+
+  static connect() {
+    Database.#connections++
+  }
+  static getConnections() {
+    return Database.#connections
+  }
+}
+```
+
+## More Advanced Concepts
+
+Now that you’re more comfortable with the basics of OOP in JavaScript, let’s move to some advanced concepts that make writing OOP in JavaScript more idiomatic and structured.
+
+### Inheritance
+
+Classes can extend other classes using the extends keyword, inheriting their properties and methods.
+
+```js
+class Animal {
+  speak() {
+    console.log('Some sound')
+  }
+}
+
+class Dog extends Animal {
+  bark() {
+    console.log('Woof!')
+  }
+}
+const dog = new Dog()
+dog.speak() // Some sound
+dog.bark() // Woof!
+```
+
+### Polymorphism
+
+Subclasses can override methods from their parent classes, allowing the same method call to produce different results.
+
+```js
+class Animal {
+  speak() {
+    console.log('This animal makes a sound.')
+  }
+}
+
+class Dog extends Animal {
+  speak() {
+    console.log('Woof!')
+  }
+}
+
+class Cat extends Animal {
+  speak() {
+    console.log('Meow!')
+  }
+}
+
+const animals = [new Dog(), new Cat()]
+animals.forEach((a) => a.speak())
+// Woof!
+// Meow!
+```
+
+Here, the same speak() method behaves differently depending on the object type.
+
+### The super Keyword
+
+When a child class has its own constructor, you must call super() before you can use this:
+
+```js
+class Animal {
+  constructor(name) {
+    this.name = name
+  }
+}
+
+class Dog extends Animal {
+  constructor(name, breed) {
+    super(name) // calls Animal's constructor
+    this.breed = breed
+  }
+}
+```
+
+You can also use super.methodName() to call a parent method that you've overridden:
+
+```js
+class Dog extends Animal {
+  speak() {
+    super.speak() // Animal sound
+    console.log('Woof!')
+  }
+}
+```
+
+### Prototype Methods vs. Arrow Function Fields
+
+This is a subtle but important distinction.
+
+**Prototype method** — shared across all instances:
+
+```js
+class User {
+  greet() {
+    console.log('Hello')
+  }
+}
+
+const a = new User()
+const b = new User()
+console.log(a.greet === b.greet) // true
+```
+
+**Arrow function field** — each instance gets its own copy:
+
+```js
+class User {
+  greet = () => {
+    console.log('Hello')
+  }
+}
+
+const a = new User()
+const b = new User()
+console.log(a.greet === b.greet) // false
+```
+
+Arrow function fields are useful when you need this to be auto-bound (common in React event handlers). But for general methods, prototype methods are more memory efficient.
+
+### TypeScript private vs. JavaScript
+
+If you’ve worked with TypeScript, you’re probably familiar with the private keyword, but it’s different from using # in JavaScript.
+
+```ts
+// TypeScript
+class User {
+  private name: string
+  constructor(name: string) {
+    this.name = name
+  }
+}
+
+user.name // TypeScript error - but only at compile time
+```
+
+After TypeScript compiles to JavaScript, name is just a regular property. You can still access it at runtime if you want to.
+
+JavaScript’s # is enforced by the engine itself — there's no way around it, even at runtime:
+
+```
+user.#name;      // SyntaxError
+user["#name"];   // undefined
+```
+
+**Use** **private (TypeScript)** when you want compile-time safety and don't need runtime enforcement.
+**Use** **# (JavaScript)** when the data is genuinely sensitive and must be inaccessible from outside the class.
+
+## Putting It All Together
+
+Here’s a practical example that combines everything:
+
+```js
+class ShoppingCart {
+  #items = []
+  static taxRate = 0.075
+
+  addItem(name, price) {
+    this.#items.push({ name, price })
+  }
+  get total() {
+    const subtotal = this.#items.reduce((sum, item) => sum + item.price, 0)
+    return subtotal * (1 + ShoppingCart.taxRate)
+  }
+}
+const cart = new ShoppingCart()
+cart.addItem('Keyboard', 100)
+cart.addItem('Mouse', 50)
+console.log(cart.total) // 161.25
+```
+
+It uses private fields to protect the items list, a static property to manage the shared tax rate, a getter to display the calculated total, and a simple public method to add items — all working seamlessly together.
+
+## Quick Reference
+
+**constructor** — Runs when a new instance is created.
+
+**Public fields** — Declare properties directly in the class body.
+
+**Methods** — Define shared behavior, stored on the prototype.
+
+**Private fields (\*\***#)\*\* — True runtime privacy, enforced by the engine.
+
+**Private methods** — Internal helpers, inaccessible from outside.
+
+**Getters** — Access computed values like properties.
+
+**Setters** — Control how properties are updated.
+
+**Static properties** — Data on the class itself, not on instances.
+
+**Static methods** — Utility functions called directly on the class.
+
+**Inheritance (\*\***extends)\*\* — Reuse and extend another class.
+
+**super** — Call the parent constructor or its methods.
+
+**instanceof** — Check if an object was created from a class.
+
+**Arrow function fields** — Per-instance functions with auto-bound this.
+
+## Conclusion
+
+JavaScript has grown into a hybrid language that’s incredibly powerful for developers. Blending functional programming features with solid object-oriented capabilities, it gives you the flexibility to handle everything from quick, simple tasks to large, complex applications. Knowing concepts like classes, inheritance, encapsulation, polymorphism, and abstraction helps you write cleaner, more maintainable code, while using modern features like private fields, static members, and auto-bound arrow functions.
+
+Whether you prefer functional style or an OOP approach, mastering these ideas makes it easier to adapt to different projects and work well with various codebases.

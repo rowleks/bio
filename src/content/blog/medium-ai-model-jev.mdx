@@ -3,8 +3,250 @@ title: 'Everything You Need to Know About the Latest AI Model "Jev"'
 description: 'A closer look at the capabilities, positioning, and practical developer takeaways around the latest AI model release.'
 pubDate: 2026-10-05
 tags: ['AI', 'Developer Tools']
-readingTime: '5 min read'
+readingTime: '9 min read'
 featured: false
-source: 'medium'
-externalUrl: 'https://medium.com/@rowleks/everything-you-need-to-know-about-the-latest-ai-model-jev-4f25166db804'
+source: 'local'
+canonicalUrl: 'https://medium.com/@rowleks/everything-you-need-to-know-about-the-latest-ai-model-jev-4f25166db804'
 ---
+
+![](https://cdn-images-1.medium.com/max/1024/0*fN4I-OpEoVYOTTe8.jpg)
+
+## Introduction
+
+If you’ve been active on social media platforms like X in the past week, you’ve probably come across the latest buzzword “Jev” popping up everywhere. It’s generated so much buzz that you can’t help but wonder what it actually is — could it be the next big LLM, like Opus or a GPT rival? Am I missing out on the future of AI, or maybe it’s the model that brings us closer to AGI?
+
+TypeSafe, the creators of Jev, describe it as the first _System One model_ designed to make fast, structured decisions that software can use directly. We’ll get into what that means in a moment, we’ll also explore the origins of Jev, look at its use cases, and discuss why you might choose it over conventional LLMs that can do similar tasks and more.
+
+## What is Jev
+
+To understand what Jev is, let’s first look at what a System One model is. The term comes from Daniel Kahneman’s book _“Thinking, Fast and Slow”,_ where he describes two main thinking processes involved in decision-making. System One thinking is fast and intuitive, while System Two thinking is slower and more deliberate. For example, if you see _“2 + 2 =?”_ you can answer almost instantly without much effort, but to attempt “_17 24 =?”_ you’d likely need to pause and calculate.
+
+An interesting bit of trivia is the origin of the name Jev, which comes from the British economist _William Stanley Jevons_. In 1865, he studied steam engines and noticed something counterintuitive: as they became more efficient and cheaper, one might expect coal consumption to decrease, but instead it actually increased. This phenomenon is known as the _Jevons Paradox_, which highlights the surprising effect where efficiency gains can drive higher demand rather than conserve resources. TypeSafe sees a parallel with AI, predicting that as AI decisions become much cheaper, they’ll be in more places, even in situations where the cost once didn’t make sense.
+
+## How Jev Works
+
+Jev takes an unstructured state such as text string, customer support email, or JSON object alongside a set of typed questions which it evaluates in parallel using three core primitives:
+
+1. **Noul:** Evaluates yes/no statements and outputs a probability score from 0 to 1.
+2. **Score:** Ranks state on an explicit rubric or numerical scale.
+3. **Choice:** Selects one categorical option from a predefined list.
+
+![](https://cdn-images-1.medium.com/max/1024/1*153YD_J52tQ3n5dRfTIntg.png)
+
+To put this in perspective, imagine building an Automated Customer Support Routing and Escalation app. In a typical setup, using an LLM like GPT-6 or Claude Opus to sort and analyze each incoming ticket might take 5–10 seconds or more and cost several cents per request. Jev, on the other hand, works as a sub-second semantic router built right into your software code and costs way less.
+
+To get started with Jev, you can use the [playground](https://console.typesafe.ai/playground), sign in to get a feel for it and check its responses.
+
+![TypeSafe Jev Playground](https://cdn-images-1.medium.com/max/1024/1*xN5nc0abFMOtILILsW2khw.png)
+
+_TypeSafe Jev Playground_
+
+In the input box for state, we can pass in a typical customer query such as:
+
+```json
+{
+  "message": "I was charged twice. Please fix this ASAP."
+}
+```
+
+In the questions section, select Noul and enter the question _“Is this message urgent?”_ for the instructions field. Keep the default values for all other fields.
+
+Finally, click run to view Jev’s output — a percentage score showing how likely it is that the message is urgent.
+
+Another interesting request to try on the playground is resume screening, which can help hiring managers make informed decisions based on a candidate’s years of experience, certifications, and other criteria. Try it [here](https://console.typesafe.ai/playground?share=shr_13a3de16b7061b24b6c8bcf95010952bc2d).
+
+> It’s worth mentioning that you’ll need to buy some AI credits to use Jev even in the playground. With a minimum amount of $5, it can process over 200,000 requests.
+
+## Jev vs Traditional LLMs
+
+Now that we’ve seen how Jev works, let’s do a quick comparison with conventional LLMs like Opus. Jev charges about $0.042 per 1M input tokens and offers free output tokens. Compared to most frontier models that charge around $4–$5 per 1M input tokens, that’s over 100 times cheaper.
+
+Since Jev doesn’t use compute to generate sentences token-by-token, its latency is often under 500ms. This is both a plus and a minus: it’s insanely fast, but it can’t explain its decisions or interact with users. Another big advantage is that Jev ensures a 0% rate of type errors or hallucinations, since outputs are mathematically bound to predefined schemas from the start.
+
+## Using Jev in Code
+
+The playground example is just to give you a sense of what Jev can do, but you’ll most likely use it in your application code to sort, categorize, or route users’ requests. Jev offers both Python and JavaScript SDKs, and in this example, we’ll be working with the latter.
+
+The first step is to install the TypeSafe AI SDK with the command:
+
+```bash
+npm install @typesafe-ai/sdk
+```
+
+Get your API key from the [console](https://console.typesafe.ai/keys) and assign it to the TYPESAFE_API_KEY environment variable.
+
+Finally, create and use the client in your code:
+
+```js
+import { noul, TypeSafeClient } from '@typesafe-ai/sdk'
+
+if (!process.env.TYPESAFE_API_KEY) {
+  console.error('Add your TypeSafe API key to .env before running the demo.')
+  process.exit(1)
+}
+
+const client = new TypeSafeClient()
+
+const state = {
+  message: 'I was charged twice. Please fix this ASAP.',
+}
+
+const response = await client.systemOne({
+  state,
+  questions: {
+    isUrgent: noul('Is this message urgent?'),
+  },
+})
+
+// For inspecting the full object from the response in the console
+console.dir(response, { depth: null, colors: true })
+```
+
+The response could look like:
+
+```json
+{
+  "model": "jev-1.13.0",
+  "answers": {
+    "isUrgent": {
+      "type": "noul",
+      "noul": 0.95
+    }
+  },
+  "usage": {
+    "input_tokens": 292,
+    "output_tokens": 23
+  }
+}
+```
+
+Where the value of the noul field (0.95) represents a 95% probability that the message is urgent.
+
+Now the example above is just like the one from the playground and isn’t very helpful, since it’s obvious the message is urgent. To get the most out of Jev, you can combine multiple questions of different types in a single request, doing so can save you time and cost as Jev will process each in parallel and return the response together.
+
+Let’s consider a customer's query with the message _“I’ve contacted you three times, and I’m still waiting”_ to determine whether the customer sound frustrated or not, what the request is about, and just how frustrated they might be.
+
+```js
+import { choice, noul, score, TypeSafeClient } from '@typesafe-ai/sdk'
+
+if (!process.env.TYPESAFE_API_KEY) {
+  console.error('Add your TypeSafe API key to .env before running the demo.')
+  process.exit(1)
+}
+
+const client = new TypeSafeClient()
+
+const state = {
+  message: "I've contacted you three times, and I'm still waiting.",
+}
+
+const response = await client.systemOne({
+  state,
+  questions: {
+    isFrustrated: noul('Does the message express frustration?'),
+    requestType: choice('What is the main request in the message?', {
+      update: 'Asks for an update or progress on an existing request.',
+      refund: 'Asks for money to be returned.',
+      replacement: 'Asks for a replacement product.',
+      other: 'The main request does not fit the other options.',
+    }),
+    frustrationLevel: score('How much frustration does the message express?', [
+      'Makes a request without expressing frustration.',
+      'Expresses dissatisfaction without strong anger.',
+      'Expresses strong anger.',
+    ]),
+  },
+})
+
+console.dir(response, { depth: null, color: true })
+```
+
+In the example above, we included the **choice** and **score** type in addition to the **noul** type.
+
+The choice question type is used for selecting one option from a defined set. The answer includes the selected option, a probability for each option, and confidence. In our example the options are _update_, _refund_, _replacement_ and _other_.
+
+The score question type is used for rating content against ordered descriptive levels. The answer includes a score, a probability for each level, and confidence. In our example we use it to rate the frustration level of the customer which is defined as an array of levels.
+
+In a single request, we get back answers to all three question types without any extra cost because they all use the same state to derive their answers.
+
+The response may look like:
+
+```json
+{
+  "model": "jev-1.13.0",
+  "answers": {
+    "isFrustrated": {
+      "type": "noul",
+      "noul": 0.94
+    },
+    "requestType": {
+      "type": "choice",
+      "choice": "update",
+      "confidence": 0.99,
+      "probabilities": {
+        "replacement": 0,
+        "update": 0.99,
+        "refund": 0,
+        "other": 0.01
+      }
+    },
+    "frustrationLevel": {
+      "type": "score",
+      "score": 1.02,
+      "confidence": 0.97,
+      "legend": {
+        "0": "Makes a request without expressing frustration.",
+        "1": "Expresses dissatisfaction without strong anger.",
+        "2": "Expresses strong anger."
+      },
+      "probabilities": {
+        "0": 0,
+        "1": 0.98,
+        "2": 0.02
+      }
+    }
+  },
+  "usage": {
+    "input_tokens": 458,
+    "output_tokens": 84
+  }
+}
+```
+
+Let’s break down what each field in the answers means. _“IsFrustrated”_ is of type **noul** (true/false) which we have covered previously. _“requestType”_ is of type **choice** and the selected option was ‘update’ with a confidence level of 0.99, Jev also returned the probabilities for the other choices. So, it’s clear that the customer is looking for an update and we can route them to the right channel in our code. Lastly, _“FrustrationLevel”_ is of type **score** with a value of 1.02 based on a range from 0 to the last index of the scores array (in our case, 0-2). Jev assigned a probability of 0.98 to the second option indicating that the customer ‘expressed dissatisfaction without strong anger’.
+
+Remember that Jev can’t take actions or respond, so it’s up to us to make decisions in code based on the responses we get. For example, if we want to flag a message for support review instead of leaving it in the support queue when Jev is certain the message shows frustration, we can add this to our code:
+
+```js
+const reviewThreshold = 0.8 // Illustrative demo threshold.
+
+if (response.answers.isFrustrated.noul >= reviewThreshold) {
+  console.log('Flag this message for support review.')
+} else {
+  console.log('Leave this message in the normal support queue.')
+}
+```
+
+## Conclusion
+
+Based on the facts presented about Jev, I’m sure we can come to this conclusion; Jev **is not** a replacement for LLMs like Opus or GPT-6; rather, it can complement them. Use Jev for straightforward analysis, and route more complex tasks to more advanced models, especially those requiring deep analysis and intelligent responses.
+
+Some practical use cases for Jev include:
+
+### Customer Support & Operations
+
+**Ticket & Transcript Analysis**: Classifying incoming tickets by product area and intent, extracting action items from call transcripts, and detecting urgency, frustration, or refund requests to route cases instantly to the right queue.
+
+### LLM Model Routing
+
+**Cost-Efficient Routing**: Serving as a front-line router that evaluates incoming user prompts for domain, difficulty, and risk — escalating only complex queries to expensive frontier LLMs.
+
+### Recruiting & Sales Lead Scoring
+
+**Resume & Competency Matching**: Evaluating resumes against explicit criteria and scoring evidence for required candidate skills.
+
+**Lead Prioritization**: Matching company profiles and inbound sales messages against ideal customer profiles (ICPs) to detect purchase intent and urgency.
+
+These are just a few examples, and you can come up with even more creative ways to use Jev now that you know exactly what it can do. You can also check out the official Jev [documentation](https://docs.typesafe.ai/introduction) for more details.
+
+Thank you for reading, please do well to like, subscribe and share. Until next time.
