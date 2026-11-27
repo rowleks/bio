@@ -14,7 +14,7 @@ const allProjects = (await getCollection('projects')).sort(
   (a, b) => a.data.order - b.data.order
 )
 const featuredProjects = allProjects.slice(0, 4)
-const recentPosts = (await getAllPosts()).slice(0, 4)
+const recentPosts = (await getAllPosts()).slice(0, 5)
 const headlineWords = siteConfig.headline.trim().split(/\s+/)
 const homeSections = [
   { id: 'hero', label: 'Top' },
