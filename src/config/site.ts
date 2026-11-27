@@ -53,13 +53,13 @@ export const siteConfig = {
   avatarSketch: '/images/rowland-sketch.jpg',
   /** Headline statement shown in stark primary ink on the home page */
   headline:
-    "I'm a Software Developer & Writer turning complex workflows into fast, dependable web products.",
+    "I'm a Software Developer & Writer who enjoys breaking down complex ideas into simple, lasting solutions.",
   /** Brief about statement animated on scroll on the home page */
   aboutStatement:
-    'I build web products that stay fast, consistent, and easy to evolve as teams and users grow — pairing reusable TypeScript, React, Next.js, and SvelteKit interfaces with reliable Node.js APIs and automated testing so every release ships with confidence.',
+    'I use modern web technologies and AI workflows to solve real-world problems, without letting the tools do the thinking for me. I care deeply about what I build, detest slop, and bring the human touch and judgment a good product needs.',
   /** Short intro description for SEO metadata */
   description:
-    'Rowland Momoh — Software Developer & Technical Writer turning complex workflows into fast, maintainable web applications.',
+    'Rowland Momoh — Software Developer & Writer breaking down complex ideas into simple, lasting web solutions.',
   /** Primary contact email */
   email: 'momohrowland@gmail.com',
   /**
@@ -82,7 +82,7 @@ export const siteConfig = {
       role: 'Frontend Engineer · Abuja, Nigeria',
       period: 'Oct 2025 — May 2026',
       summary:
-        'Focused on helping product and internal teams move faster without trading away UI consistency, performance, or codebase reliability.',
+        'Worked on internal tools and product interfaces, keeping the UI consistent, data-heavy views fast, and the codebase reliable as it grew.',
       highlights: [
         'Accelerated feature delivery and kept the UI consistent across screens by building reusable React and Next.js components.',
         'Helped internal teams search and work through large datasets quickly by delivering responsive, paginated admin dashboards.',
@@ -96,7 +96,7 @@ export const siteConfig = {
       role: 'Web Developer Instructor · Abuja, Nigeria',
       period: 'Feb 2025 — Aug 2025',
       summary:
-        'Mentored interns and junior developers to move from core web fundamentals to writing clean, team-ready code.',
+        'Taught and mentored interns and junior developers, helping them go from web fundamentals to writing clean code they could collaborate on in real teams.',
       highlights: [
         'Guided trainees to write clearer, more maintainable frontend code through hands-on coaching in HTML, CSS, JavaScript, and React.',
         'Prepared junior developers to collaborate effectively on shared repositories by teaching practical Git workflows and code-quality habits.',

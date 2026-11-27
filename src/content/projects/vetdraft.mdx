@@ -1,6 +1,6 @@
 ---
 title: 'Vetdraft'
-summary: 'Helps writers go from rough draft to publish-ready article without breaking flow — combining inline AI rewrites, restorable versions, and clean export to Medium and Substack.'
+summary: 'A writing workspace for going from rough draft to published article in one place, with inline AI edits, version history, and clean export to Medium and Substack.'
 year: '2026'
 role: 'Creator & Full-Stack Developer'
 category: 'Full-Stack'
@@ -23,13 +23,13 @@ featured: true
 order: 1
 ---
 
-## The Problem & Value
+## Why I built it
 
-Writers often lose momentum bouncing between a drafting tool, a separate AI chat window, and platform-specific formatting fixes before hitting publish. **Vetdraft** keeps the entire journey in one calm workspace so writers can revise passages in place, experiment safely with version history, and publish cleanly to multiple platforms.
+Writing online usually means bouncing between a notes app, an AI chat tab, and a publishing editor — then fixing broken formatting right before hitting publish. I built **Vetdraft** to keep drafting, revising, and exporting in one quiet workspace without taking control away from the writer.
 
-## What It Delivers
+## Highlights
 
-- **Faster, lower-friction editing:** Writers highlight any passage to stream inline rewrites and inspect a calm accept/reject diff directly inside the document (powered by Vercel AI SDK with Anthropic and Groq), keeping full editorial control and an edit log of accepted changes.
-- **Confidence to iterate without losing work:** Automatic draft saving, focus mode, image uploads via Vercel Blob, and restorable version history on SvelteKit 5, Tiptap, and Neon PostgreSQL with Drizzle ORM.
-- **Safe publishing & effortless cross-posting:** Draft edits stay isolated from live published posts until explicitly updated, while rich-text export handles Medium and Substack formatting quirks with compatibility warnings, per-author RSS feeds, and clean canonical URLs.
-- **Frictionless, secure accounts:** Session and Google sign-in authentication built with Better Auth, paired with background cleanup jobs that keep storage lean as drafts evolve.
+- Highlight any passage to stream inline rewrites and accept or reject changes in a diff view (powered by Vercel AI SDK with Anthropic and Groq), with an edit log of what you kept.
+- Auto-saving drafts, focus mode, image uploads via Vercel Blob, and restorable version history built on SvelteKit 5, Tiptap, Neon PostgreSQL, and Drizzle ORM.
+- Draft changes stay separate from live published posts until you explicitly publish. Rich-text export handles Medium and Substack quirks, warns about unsupported formatting, and includes per-author RSS feeds and canonical URLs.
+- Email/session and Google sign-in with Better Auth, plus background cleanup jobs to keep storage tidy.
