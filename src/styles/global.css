@@ -158,6 +158,24 @@
   transform: rotate(180deg);
 }
 
+/* Interactive About portrait split-reveal (sketch <-> color) */
+.portrait-reveal-layer {
+  clip-path: inset(0 0 0 var(--split, 18%));
+  transition: clip-path 360ms var(--ease-calm);
+}
+
+.portrait-reveal-divider,
+.portrait-reveal-handle {
+  left: var(--split, 18%);
+  transition: left 360ms var(--ease-calm);
+}
+
+.portrait-reveal[data-dragging='true'] .portrait-reveal-layer,
+.portrait-reveal[data-dragging='true'] .portrait-reveal-divider,
+.portrait-reveal[data-dragging='true'] .portrait-reveal-handle {
+  transition: none;
+}
+
 /* Calm, restrained page entrance and view transitions */
 @media (prefers-reduced-motion: no-preference) {
   html.reveal-enabled [data-reveal] {
@@ -245,7 +263,10 @@
   .experience-impact-panel,
   .experience-impact-chevron,
   .project-group-panel,
-  .project-group-chevron {
+  .project-group-chevron,
+  .portrait-reveal-layer,
+  .portrait-reveal-divider,
+  .portrait-reveal-handle {
     transition: none !important;
   }
 

@@ -1,0 +1,199 @@
+---
+interface Props {
+  colorSrc: string
+  sketchSrc: string
+  alt: string
+  initialSplit?: number
+}
+
+const { colorSrc, sketchSrc, alt, initialSplit = 0 } = Astro.props
+const clampedInitial = Math.max(0, Math.min(100, initialSplit))
+---
+
+<div
+  data-portrait-reveal
+  data-dragging="false"
+  style={`--split: ${clampedInitial}%;`}
+  class="portrait-reveal relative aspect-4/5 w-full touch-pan-y border border-hairline bg-canvas-hover select-none"
+>
+  <div class="pointer-events-none absolute inset-0 overflow-hidden">
+    <!-- Bottom layer: full-color portrait -->
+    <img
+      src={colorSrc}
+      alt={alt}
+      width="500"
+      height="500"
+      loading="eager"
+      decoding="async"
+      draggable="false"
+      class="absolute inset-0 h-full w-full object-cover object-top"
+    />
+
+    <!-- Top layer: hand-drawn ink sketch clipped from the left as color is revealed -->
+    <div
+      data-portrait-sketch
+      aria-hidden="true"
+      class="portrait-reveal-layer absolute inset-0 bg-white"
+    >
+      <img
+        src={sketchSrc}
+        alt=""
+        width="500"
+        height="500"
+        loading="eager"
+        decoding="async"
+        draggable="false"
+        class="h-full w-full object-cover object-top"
+      />
+    </div>
+
+    <!-- Hairline divider -->
+    <div
+      data-portrait-divider
+      aria-hidden="true"
+      class="portrait-reveal-divider absolute inset-y-0 w-px -translate-x-1/2 bg-black/70 shadow-[0_0_0_1px_rgba(255,255,255,0.45)]"
+    ></div>
+  </div>
+
+  <!-- Diamond drag handle -->
+  <button
+    type="button"
+    role="slider"
+    data-portrait-handle
+    aria-label="Reveal color portrait"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    aria-valuenow={clampedInitial}
+    aria-valuetext={`${clampedInitial}% color revealed`}
+    class="portrait-reveal-handle group absolute top-1/2 z-10 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize touch-none items-center justify-center focus-visible:outline-none"
+  >
+    <span class="flex h-6 w-6 rotate-45 items-center justify-center border border-ink bg-canvas shadow-xs transition-transform duration-200 ease-calm group-hover:scale-110 group-focus-visible:ring-2 group-focus-visible:ring-ink group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-canvas">
+      <span class="h-1.5 w-1.5 bg-ink"></span>
+    </span>
+  </button>
+</div>
+
+<script>
+  let cleanupPortraits: (() => void) | null = null
+
+  function initPortraitReveal() {
+    cleanupPortraits?.()
+    cleanupPortraits = null
+
+    const containers = Array.from(
+      document.querySelectorAll<HTMLElement>('[data-portrait-reveal]')
+    )
+    if (containers.length === 0) return
+
+    const cleanups: Array<() => void> = []
+
+    for (const container of containers) {
+      const handle = container.querySelector<HTMLButtonElement>(
+        '[data-portrait-handle]'
+      )
+      if (!handle) continue
+
+      let current = 0
+      let activePointerId: number | null = null
+
+      const setSplit = (value: number) => {
+        current = Math.max(0, Math.min(100, Math.round(value * 10) / 10))
+        const rounded = Math.round(current)
+        container.style.setProperty('--split', `${current}%`)
+        handle.setAttribute('aria-valuenow', String(rounded))
+        handle.setAttribute('aria-valuetext', `${rounded}% color revealed`)
+      }
+
+      // Randomize initial split per visit across 0%, 50%, or 100%
+      const presets = [0, 50, 100] as const
+      const randomStart = presets[Math.floor(Math.random() * presets.length)]
+      container.dataset.dragging = 'true'
+      setSplit(randomStart)
+      window.requestAnimationFrame(() => {
+        if (activePointerId === null) {
+          container.dataset.dragging = 'false'
+        }
+      })
+
+      const updateFromClientX = (clientX: number) => {
+        const rect = container.getBoundingClientRect()
+        if (rect.width <= 0) return
+        const pct = ((clientX - rect.left) / rect.width) * 100
+        setSplit(pct)
+      }
+
+      const onPointerDown = (event: PointerEvent) => {
+        if (event.button !== 0 && event.pointerType === 'mouse') return
+        activePointerId = event.pointerId
+        container.dataset.dragging = 'true'
+        container.setPointerCapture(event.pointerId)
+        updateFromClientX(event.clientX)
+      }
+
+      const onPointerMove = (event: PointerEvent) => {
+        if (activePointerId !== event.pointerId) return
+        updateFromClientX(event.clientX)
+      }
+
+      const endDrag = (event: PointerEvent) => {
+        if (activePointerId !== event.pointerId) return
+        activePointerId = null
+        container.dataset.dragging = 'false'
+        if (container.hasPointerCapture(event.pointerId)) {
+          container.releasePointerCapture(event.pointerId)
+        }
+      }
+
+      const onDoubleClick = () => {
+        container.dataset.dragging = 'false'
+        setSplit(current < 50 ? 100 : 0)
+      }
+
+      const onKeyDown = (event: KeyboardEvent) => {
+        const step = event.shiftKey ? 15 : 5
+        if (event.key === 'ArrowLeft') {
+          event.preventDefault()
+          setSplit(current - step)
+        } else if (event.key === 'ArrowRight') {
+          event.preventDefault()
+          setSplit(current + step)
+        } else if (event.key === 'Home') {
+          event.preventDefault()
+          setSplit(0)
+        } else if (event.key === 'End') {
+          event.preventDefault()
+          setSplit(100)
+        } else if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          setSplit(current < 50 ? 100 : 0)
+        }
+      }
+
+      container.addEventListener('pointerdown', onPointerDown)
+      container.addEventListener('pointermove', onPointerMove)
+      container.addEventListener('pointerup', endDrag)
+      container.addEventListener('pointercancel', endDrag)
+      container.addEventListener('dblclick', onDoubleClick)
+      handle.addEventListener('keydown', onKeyDown)
+
+      cleanups.push(() => {
+        container.removeEventListener('pointerdown', onPointerDown)
+        container.removeEventListener('pointermove', onPointerMove)
+        container.removeEventListener('pointerup', endDrag)
+        container.removeEventListener('pointercancel', endDrag)
+        container.removeEventListener('dblclick', onDoubleClick)
+        handle.removeEventListener('keydown', onKeyDown)
+      })
+    }
+
+    cleanupPortraits = () => {
+      for (const fn of cleanups) fn()
+    }
+  }
+
+  document.addEventListener('astro:page-load', initPortraitReveal)
+  document.addEventListener('astro:before-swap', () => {
+    cleanupPortraits?.()
+    cleanupPortraits = null
+  })
+</script>
