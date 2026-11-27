@@ -25,13 +25,9 @@ const hasAnyHighlights = items.some(
     >
       {heading}
     </h2>
-    <div class="flex items-center gap-4">
-      <span class="font-mono text-xs text-ink-faint">
-        {items.length} {items.length === 1 ? 'role' : 'roles'}
-      </span>
-      {hasAnyHighlights && (
-        <>
-          <span aria-hidden="true" class="h-3 w-px bg-hairline"></span>
+    {(hasAnyHighlights || resumeUrl) && (
+      <div class="flex items-center gap-4">
+        {hasAnyHighlights && (
           <button
             type="button"
             data-toggle-all-impact
@@ -39,11 +35,11 @@ const hasAnyHighlights = items.some(
           >
             expand all
           </button>
-        </>
-      )}
-      {resumeUrl && (
-        <>
+        )}
+        {hasAnyHighlights && resumeUrl && (
           <span aria-hidden="true" class="h-3 w-px bg-hairline"></span>
+        )}
+        {resumeUrl && (
           <a
             href={resumeUrl}
             target="_blank"
@@ -52,9 +48,9 @@ const hasAnyHighlights = items.some(
           >
             resume ↗
           </a>
-        </>
-      )}
-    </div>
+        )}
+      </div>
+    )}
   </div>
 
   <div data-experience-timeline class="relative pl-9 sm:pl-12">
