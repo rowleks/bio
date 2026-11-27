@@ -28,16 +28,25 @@ import { siteConfig } from '@/config/site'
           class="mt-8 space-y-5 text-base leading-[1.8] font-medium text-ink-muted"
         >
           <p>
-            I’m <span class="text-ink">{siteConfig.name}</span> — a software
-            developer and technical writer based in {siteConfig.location}. I
-            help teams ship faster without sacrificing quality: building
-            reusable interfaces that keep products consistent, optimizing API
-            workflows so data-heavy views stay responsive, and writing automated
-            tests that catch regressions early — primarily with TypeScript,
-            React, Next.js, SvelteKit, Node.js, PostgreSQL, and MongoDB.
+            I’m <span class="text-ink">{siteConfig.name}</span>, a software
+            developer and writer living in {siteConfig.location}. I’ve always
+            loved computers, though for a long time I didn’t think I could learn
+            software development without a computer science degree. After
+            studying Mathematics Education at Kogi State University, I started
+            self-learning anyway and discovered the most important skill in this
+            field: knowing how to figure things out on my own. When the
+            opportunity came, I enrolled at Brigham Young University-Idaho for a
+            B.Sc. in Software Development to build an even stronger foundation.
           </p>
           <p>
-            I’m currently building{' '}
+            Since AI now handles more of the coding, I spend more time
+            strengthening my software fundamentals through practice and books
+            like <em>The Pragmatic Programmer</em>,{' '}
+            <em>A Philosophy of Software Design</em>, and{' '}
+            <em>Fundamentals of Software Architecture</em>. Understanding how
+            good software is designed is what lets me stay in control, steer AI
+            agents properly, and keep real taste and judgment in what I build.
+            Lately, I’ve been building{' '}
             <a
               href="https://vetdraft-orcin.vercel.app/"
               target="_blank"
@@ -46,18 +55,45 @@ import { siteConfig } from '@/config/site'
             >
               Vetdraft
             </a>{' '}
-            to help writers move from rough drafts to polished, publish-ready
-            articles without losing their flow. Alongside shipping products, I’m
-            pursuing a B.Sc. in Software Development at Brigham Young
-            University-Idaho (GPA 4.00) and hold a B.Ed. in Mathematics from
-            Kogi State University — a background that shapes how I break down
-            problems and mentor other developers.
+            to help writers take articles from rough draft to published post in
+            one place.
           </p>
           <p>
-            Outside of building software, I publish practical engineering guides
-            on Medium and Substack covering AI agents, production webhooks,
-            Docker, algorithms, and software craftsmanship. Away from the
-            keyboard, I enjoy reading, writing, chess, football, and puzzles.
+            Outside of tech, I read a lot (my favorite book is{' '}
+            <em>The Alchemist</em>, alongside books like <em>Mindset</em>,{' '}
+            <em>The Power of Habit</em>, and <em>Platonic</em> by Marisa
+            Franco). Reading naturally led me to writing on Medium and Substack,
+            where I break down complex ideas into simple, digestible guides.
+            Long-term, I want to be a well-rounded developer who is grounded in
+            the fundamentals, communicates clearly with teammates and
+            stakeholders, and mentors upcoming developers. Right now, I’m open
+            to software engineering roles, freelance projects, and technical
+            writing collaborations.
+          </p>
+          <p>
+            I’m a big football fan and a staunch Manchester United supporter
+            (unfortunately), which proves I know how to stay loyal even when
+            things get rough. I also play chess to unwind, though it often has
+            the opposite effect when I blunder a winning position. If you play
+            too, find me as <span class="text-ink">Rowleks</span> on{' '}
+            <a
+              href="https://lichess.org/@/Rowleks"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="link-underline text-ink"
+            >
+              Lichess
+            </a>{' '}
+            and{' '}
+            <a
+              href="https://www.chess.com/member/rowleks"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="link-underline text-ink"
+            >
+              Chess.com
+            </a>
+            .
           </p>
         </div>
 
@@ -66,7 +102,19 @@ import { siteConfig } from '@/config/site'
           style="--reveal-delay: 140ms;"
           class="mt-10 border-t border-hairline pt-7"
         >
-          <p class="mb-3 font-mono text-xs text-ink-faint">Connect</p>
+          <div class="mb-3 flex items-baseline justify-between gap-4">
+            <p class="font-mono text-xs text-ink-faint">Connect</p>
+            {siteConfig.resumeUrl && (
+              <a
+                href={siteConfig.resumeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="link-underline font-mono text-xs text-ink-muted transition-colors duration-200 hover:text-ink"
+              >
+                resume ↗
+              </a>
+            )}
+          </div>
           <SocialLinks class="-ml-2" />
         </div>
       </div>

@@ -11,29 +11,28 @@ const groupMeta = [
   {
     id: 'featured',
     label: 'Featured Products',
-    description:
-      'Full-stack products built to solve real workflow problems end to end.',
+    description: 'Full-stack apps I built to solve real problems from scratch.',
     defaultOpen: true,
   },
   {
     id: 'design-builds',
     label: 'UI & Design Builds',
     description:
-      'Pixel-accurate Next.js implementations inspired by Webflow templates, focused on responsive precision and motion.',
+      'Next.js builds inspired by Webflow templates, focused on clean layouts, responsiveness, and subtle motion.',
     defaultOpen: true,
   },
   {
     id: 'coursework',
     label: 'Coursework',
     description:
-      'Full-stack, backend, and collaborative frontend projects completed for Full Stack Open and BYU-Idaho.',
+      'Full-stack, backend, and team frontend projects from Full Stack Open and BYU-Idaho.',
     defaultOpen: false,
   },
   {
     id: 'frontend-mentor',
     label: 'Frontend Mentor',
     description:
-      'Focused UI and interaction challenges built with semantic HTML, CSS, and vanilla JavaScript to sharpen core frontend craft.',
+      'UI and interaction challenges built with HTML, CSS, and vanilla JavaScript to practice the fundamentals.',
     defaultOpen: false,
   },
 ] as const
@@ -48,7 +47,7 @@ const groupedProjects = groupMeta
 
 <BaseLayout
   title="Projects"
-  description="Featured products, pixel-accurate UI builds, coursework, and Frontend Mentor challenges."
+  description="Featured products, UI builds, coursework, and Frontend Mentor challenges."
 >
   <section class="mx-auto max-w-5xl px-6 pt-14 pb-10 sm:px-12 sm:pt-20">
     <div data-reveal class="max-w-2xl">
@@ -56,10 +55,9 @@ const groupedProjects = groupMeta
         Projects
       </h1>
       <p class="mt-4 text-base leading-relaxed font-medium text-ink-muted">
-        Products and tools built to solve real workflow problems — grouped by
-        featured builds, pixel-accurate UI work, coursework, and frontend
-        challenges. Open any project for the problem, key decisions, and
-        outcomes.
+        Things I've built, grouped into featured products, UI builds,
+        coursework, and Frontend Mentor challenges. Click any project to see
+        what it does and how it was built.
       </p>
     </div>
 

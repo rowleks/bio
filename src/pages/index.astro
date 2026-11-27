@@ -22,6 +22,7 @@ const homeSections = [
   { id: 'experience', label: 'Experience' },
   { id: 'selected-work', label: 'Work' },
   { id: 'writing', label: 'Writing' },
+  { id: 'contact', label: 'Contact' },
 ] as const
 ---
 
@@ -111,7 +112,10 @@ const homeSections = [
   <ScrollAbout statement={siteConfig.aboutStatement} />
 
   <!-- Dedicated Experience Section (Scroll-Connected Timeline) -->
-  <ExperienceTimeline items={siteConfig.experience} />
+  <ExperienceTimeline
+    items={siteConfig.experience}
+    resumeUrl={siteConfig.resumeUrl}
+  />
 
   <!-- Selected Projects -->
   <section
@@ -170,4 +174,82 @@ const homeSections = [
       ))}
     </div>
   </section>
+
+  <!-- Closing Contact CTA -->
+  <section
+    id="contact"
+    aria-labelledby="contact-heading"
+    class="mx-auto max-w-5xl scroll-mt-20 border-t border-hairline px-6 pt-20 pb-8 sm:px-12 sm:pt-24"
+  >
+    <div data-reveal class="max-w-2xl">
+      <h2
+        id="contact-heading"
+        class="text-xl font-bold tracking-tight text-ink sm:text-2xl"
+      >
+        Get in touch
+      </h2>
+      <p class="mt-4 text-base leading-relaxed font-medium text-ink-muted">
+        I’m open to software engineering roles, interesting freelance projects,
+        and technical writing collaborations. If you have a role or project that
+        might be a good fit, kindly reach out.
+      </p>
+
+      <div class="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <a
+          href={`mailto:${siteConfig.email}`}
+          class="link-underline text-base font-bold tracking-tight text-ink"
+        >
+          {siteConfig.email}
+        </a>
+
+        <button
+          type="button"
+          data-copy-email={siteConfig.email}
+          class="cursor-pointer border border-hairline px-3 py-1.5 font-mono text-xs text-ink-muted transition-colors duration-200 hover:border-ink hover:text-ink"
+        >
+          copy email
+        </button>
+
+        {siteConfig.resumeUrl && (
+          <a
+            href={siteConfig.resumeUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="link-underline font-mono text-xs text-ink-muted transition-colors duration-200 hover:text-ink"
+          >
+            resume ↗
+          </a>
+        )}
+      </div>
+    </div>
+  </section>
 </BaseLayout>
+
+<script>
+  function initCopyEmail() {
+    const buttons =
+      document.querySelectorAll<HTMLButtonElement>('[data-copy-email]')
+    buttons.forEach((btn) => {
+      if (btn.dataset.bound === 'true') return
+      btn.dataset.bound = 'true'
+
+      let resetTimer: number | undefined
+      btn.addEventListener('click', async () => {
+        const email = btn.dataset.copyEmail
+        if (!email) return
+        try {
+          await navigator.clipboard.writeText(email)
+          btn.textContent = 'copied'
+          window.clearTimeout(resetTimer)
+          resetTimer = window.setTimeout(() => {
+            btn.textContent = 'copy email'
+          }, 2000)
+        } catch {
+          window.location.href = `mailto:${email}`
+        }
+      })
+    })
+  }
+
+  document.addEventListener('astro:page-load', initCopyEmail)
+</script>

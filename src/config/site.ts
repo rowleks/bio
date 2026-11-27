@@ -45,7 +45,7 @@ export const siteConfig = {
   /** Greeting line above name on the home page */
   greeting: 'Hello!',
   /** Role / concise identity line */
-  role: 'Software Developer & Technical Writer',
+  role: 'Software Developer & Writer',
   /** Location shown on the about page */
   location: 'Abuja, Nigeria',
   /** Portrait images shown on the about page */
@@ -53,15 +53,21 @@ export const siteConfig = {
   avatarSketch: '/images/rowland-sketch.jpg',
   /** Headline statement shown in stark primary ink on the home page */
   headline:
-    "I'm a Software Developer & Writer who enjoys breaking down complex ideas into simple, lasting solutions.",
+    "I'm a Full-Stack Developer & Writer. I build clean web apps and write about how things work.",
   /** Brief about statement animated on scroll on the home page */
   aboutStatement:
-    'I use modern web technologies and AI workflows to solve real-world problems, without letting the tools do the thinking for me. I care deeply about what I build, detest slop, and bring the human touch and judgment a good product needs.',
+    'I build web apps with TypeScript, React, Next.js, SvelteKit, and Node.js, using modern AI workflows without letting the tools do the thinking for me. I care deeply about what I build, detest slop, and bring the human touch and judgment a good product needs.',
   /** Short intro description for SEO metadata */
   description:
     'Rowland Momoh — Software Developer & Writer breaking down complex ideas into simple, lasting web solutions.',
   /** Primary contact email */
   email: 'momohrowland@gmail.com',
+  /**
+   * Optional link to your resume PDF (e.g. '/resume.pdf' once added to public/,
+   * or an external URL). When set, a Resume link appears in Experience, About,
+   * and the Home contact section.
+   */
+  resumeUrl: '/Rowland_Momoh_Resume_Software_Developer.pdf',
   /**
    * Optional Medium username (without '@').
    * When set, build-time RSS sync pulls your latest Medium stories from
@@ -71,6 +77,7 @@ export const siteConfig = {
   mediumUsername: 'rowleks',
   /** Primary site navigation */
   nav: [
+    { label: 'home', href: '/' },
     { label: 'projects', href: '/projects' },
     { label: 'blog', href: '/blog' },
     { label: 'about', href: '/about' },
