@@ -70,7 +70,7 @@ Read files, check against rules below. Output concise but comprehensive—sacrif
 
 ### Content Handling
 
-- Text containers handle long content: `truncate`, `line-clamp-*`, or `break-words`
+- Text containers handle long content: `truncate`, `line-clamp-*`, or `wrap-break-word`
 - Flex children need `min-w-0` to allow text truncation
 - Handle empty states—don't render broken UI for empty strings/arrays
 - User-generated content: anticipate short, average, and very long inputs

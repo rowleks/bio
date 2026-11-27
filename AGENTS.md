@@ -24,7 +24,7 @@ Before creating a git commit, complete all of the following steps in order:
    - Resolve all TypeScript and Astro diagnostic errors or warnings before committing.
 
 3. **Verify Tailwind Canonical Classes & Production Build**
-   - Run `pnpm check:tailwind` and ensure there are **no Tailwind CSS canonical class suggestions** (e.g., `ease-[var(--ease-calm)]` → `ease-calm`, `aspect-[16/10]` → `aspect-16/10`, `tracking-[-0.025em]` → `tracking-tight`).
+   - Run `pnpm fix:tailwind` to ensure all Tailwind CSS classes use their canonical forms (e.g., `ease-calm`, `aspect-16/10`, `tracking-tight`).
    - Run `pnpm build` (`astro build`).
    - Inspect the build logs carefully and ensure there are **no Tailwind CSS warnings** (such as unknown/invalid utility classes, unresolved `@theme` tokens, or CSS/LightningCSS warnings) and no Astro/Vite build errors or warnings.
 

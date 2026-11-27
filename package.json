@@ -8,7 +8,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "check:tailwind": "node scripts/check-tailwind-canonical.mjs",
+    "fix:tailwind": "tailwind-suggest-canonical-classes \"src/**/*.{astro,tsx,html,md,mdx,css}\" --css ./src/styles/global.css",
     "astro": "astro",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -35,6 +35,7 @@
     "typescript": "^6.0.3"
   },
   "devDependencies": {
+    "@laststance/tailwind-suggest-canonical-classes": "^0.1.2",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.2",
     "prettier": "^3.10.1",
