@@ -1,0 +1,24 @@
+---
+title: 'Tgramcleaner'
+summary: 'Turns hours of manual Telegram cleanup into a transparent, auditable bulk workflow with live progress updates and secure two-factor sign-in.'
+year: '2026'
+role: 'Full-Stack Developer'
+category: 'Full-Stack'
+stack: ['React', 'TypeScript', 'Node.js', 'Express', 'SQLite', 'Socket.IO']
+coverImage: '/images/projects/tgramcleaner.svg'
+coverAlt: 'Minimalist interface mockup of Tgramcleaner bulk Telegram cleanup progress'
+liveUrl: 'https://tgramcleaner.onrender.com'
+featured: true
+order: 2
+---
+
+## The Problem & Value
+
+Active Telegram users accumulate dozens or hundreds of dormant groups and noisy channels that are tedious to leave one by one — and risky to automate blindly. **Tgramcleaner** turns that chore into a fast, transparent bulk cleanup workflow where every action is visible in real time and logged for review.
+
+## What It Delivers
+
+- **Zero guesswork during bulk operations:** Live progress streams directly to the interface over WebSockets (Express + Socket.IO) so users see every group or channel processed as it happens instead of waiting on opaque background jobs.
+- **Account safety by default:** Supports native Telegram login, two-factor authentication (2FA), and encrypted session handling so credentials stay protected throughout cleanup.
+- **Clear accountability:** Records every action in a SQLite audit log so users can verify exactly what was removed during a session.
+- **Responsive control:** Pairs a typed React + TypeScript interface with a lightweight Node.js backend that keeps long-running account operations smooth and non-blocking.

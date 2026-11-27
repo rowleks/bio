@@ -6,7 +6,7 @@ import { siteConfig } from '@/config/site'
 
 <BaseLayout
   title="About"
-  description={`Background, tech stack, and contact links for ${siteConfig.name}.`}
+  description={`Background, education, tech stack, and contact links for ${siteConfig.name}.`}
 >
   <section class="mx-auto max-w-5xl px-6 pt-14 pb-20 sm:px-12 sm:pt-20 sm:pb-24">
     <div class="grid gap-12 md:grid-cols-12 md:items-start md:gap-16">
@@ -17,8 +17,7 @@ import { siteConfig } from '@/config/site'
             About
           </p>
           <h1 class="mt-2.5 text-3xl leading-[1.12] font-bold tracking-[-0.035em] text-ink sm:text-[42px]">
-            Building responsive web interfaces and writing clearly about how the
-            web works.
+            Turning complex workflows into fast, maintainable web applications.
           </h1>
         </div>
 
@@ -28,17 +27,37 @@ import { siteConfig } from '@/config/site'
           class="mt-8 space-y-5 text-base leading-[1.8] font-medium text-ink-muted"
         >
           <p>
-            I’m <span class="text-ink">{siteConfig.name}</span> — a software
-            developer and technical writer based in {siteConfig.location}. I
-            focus on translating product ideas and UI systems into fast,
-            accessible, mobile-responsive web applications.
+            I’m <span class="text-ink">{siteConfig.name}</span> — a full-stack
+            software developer and technical writer based in{' '}
+            {siteConfig.location}. I help teams ship faster without sacrificing
+            quality: building reusable interfaces that keep products consistent,
+            optimizing API workflows so data-heavy views stay responsive, and
+            writing automated tests that catch regressions early — primarily
+            with TypeScript, React, Next.js, SvelteKit, Node.js, PostgreSQL, and
+            MongoDB.
           </p>
           <p>
-            Most of my day-to-day work lives at the intersection of frontend
-            architecture, interaction polish, and dependable state management.
-            Outside of shipping interfaces, I write technical deep dives
-            breaking down JavaScript fundamentals, webhooks, CI/CD workflows,
-            and continuous learning across Medium and Substack.
+            I’m currently building{' '}
+            <a
+              href="https://vetdraft-orcin.vercel.app/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="link-underline text-ink"
+            >
+              Vetdraft
+            </a>{' '}
+            to help writers move from rough drafts to polished, publish-ready
+            articles without losing their flow. Alongside shipping products, I’m
+            pursuing a B.Sc. in Software Development at Brigham Young
+            University-Idaho (GPA 4.00) and hold a B.Sc. in Mathematics
+            Education from Kogi State University — a background that shapes how
+            I break down problems and mentor other developers.
+          </p>
+          <p>
+            Outside of building software, I publish practical engineering guides
+            on Medium and Substack covering AI agents, production webhooks,
+            Docker, algorithms, and software craftsmanship. Away from the
+            keyboard, I enjoy reading, writing, chess, football, and puzzles.
           </p>
         </div>
 
@@ -72,6 +91,79 @@ import { siteConfig } from '@/config/site'
     </div>
   </section>
 
+  <!-- Education & Certifications -->
+  <section
+    aria-labelledby="education-heading"
+    class="mx-auto max-w-5xl border-t border-hairline px-6 py-20 sm:px-12 sm:py-24"
+  >
+    <div class="grid gap-14 md:grid-cols-12 md:gap-16">
+      <div class="md:col-span-7">
+        <div data-reveal class="mb-8 flex items-baseline justify-between gap-4">
+          <h2
+            id="education-heading"
+            class="text-xl font-bold tracking-tight text-ink sm:text-2xl"
+          >
+            Education
+          </h2>
+          <span class="font-mono text-xs text-ink-faint">degrees</span>
+        </div>
+
+        <ol class="divide-y divide-hairline">
+          {siteConfig.education.map((edu, index) => (
+            <li
+              data-reveal
+              style={`--reveal-delay: ${index * 70}ms;`}
+              class="py-5 first:pt-0 last:pb-0"
+            >
+              <div class="flex flex-col justify-between gap-1 sm:flex-row sm:items-baseline sm:gap-6">
+                <h3 class="text-base font-bold tracking-tight text-ink">
+                  {edu.degree}
+                </h3>
+                <span class="shrink-0 font-mono text-xs text-ink-faint">
+                  {edu.period}
+                </span>
+              </div>
+              <p class="mt-1 text-sm font-medium text-ink-muted">
+                {edu.institution}
+                {edu.note && (
+                  <span class="ml-2 font-mono text-xs text-ink-faint">
+                    · {edu.note}
+                  </span>
+                )}
+              </p>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <div class="md:col-span-5">
+        <div data-reveal class="mb-8 flex items-baseline justify-between gap-4">
+          <h2 class="text-xl font-bold tracking-tight text-ink sm:text-2xl">
+            Certifications
+          </h2>
+          <span class="font-mono text-xs text-ink-faint">credentials</span>
+        </div>
+
+        <ul class="divide-y divide-hairline">
+          {siteConfig.certifications.map((cert, index) => (
+            <li
+              data-reveal
+              style={`--reveal-delay: ${index * 70}ms;`}
+              class="py-4 first:pt-0 last:pb-0"
+            >
+              <p class="text-sm font-bold tracking-tight text-ink">
+                {cert.title}
+              </p>
+              <p class="mt-0.5 font-mono text-xs text-ink-faint">
+                {cert.issuer}
+              </p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </section>
+
   <!-- Tech Stack -->
   <section
     aria-labelledby="tech-stack-heading"
@@ -89,7 +181,7 @@ import { siteConfig } from '@/config/site'
       </span>
     </div>
 
-    <div class="grid gap-10 sm:grid-cols-3 sm:gap-12">
+    <div class="grid gap-10 sm:grid-cols-2 sm:gap-12">
       {siteConfig.techStack.map((group, index) => (
         <div data-reveal style={`--reveal-delay: ${index * 70}ms;`}>
           <h3 class="text-sm font-bold tracking-[-0.01em] text-ink">

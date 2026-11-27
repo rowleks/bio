@@ -18,6 +18,19 @@ export interface ExperienceItem {
   role: string
   period: string
   summary?: string
+  highlights?: readonly string[]
+}
+
+export interface EducationItem {
+  institution: string
+  degree: string
+  period: string
+  note?: string
+}
+
+export interface CertificationItem {
+  title: string
+  issuer: string
 }
 
 export interface TechStackGroup {
@@ -38,13 +51,13 @@ export const siteConfig = {
   avatar: '/images/avatar.svg',
   /** Headline statement shown in stark primary ink on the home page */
   headline:
-    "I'm a Software Developer & Writer crafting calm, resilient web products.",
+    "I'm a Full-Stack Developer & Writer turning complex workflows into fast, dependable web products.",
   /** Brief about statement animated on scroll on the home page */
   aboutStatement:
-    'Interested in crafting more cohesive product experiences for humans and working holistically across systems and code. That means architecture, interfaces, and writing — turning complex ideas into software that feels quiet, fast, and dependable.',
+    'I build web products that stay fast, consistent, and easy to evolve as teams and users grow — pairing reusable TypeScript, React, Next.js, and SvelteKit interfaces with reliable Node.js APIs and automated testing so every release ships with confidence.',
   /** Short intro description for SEO metadata */
   description:
-    'Rowland Momoh — Software Developer & Technical Writer crafting responsive web products, developer tools, and essays on JavaScript, systems, and design.',
+    'Rowland Momoh — Full-Stack Software Developer & Technical Writer turning complex workflows into fast, maintainable web applications.',
   /** Primary contact email */
   email: 'momohrowland@gmail.com',
   /**
@@ -53,50 +66,125 @@ export const siteConfig = {
    * https://medium.com/feed/@<username> and merges them with local MDX posts.
    * Leave empty ('') to use local/curated entries in src/content/blog/ only.
    */
-  mediumUsername: '',
+  mediumUsername: 'rowleks',
   /** Primary site navigation */
   nav: [
     { label: 'projects', href: '/projects' },
     { label: 'blog', href: '/blog' },
     { label: 'about', href: '/about' },
   ] satisfies NavItem[],
-  /** Experience shown on the Home page timeline (update with your real history) */
+  /** Professional experience shown on the Home page timeline */
   experience: [
     {
-      company: 'Studio Placeholder',
-      role: 'Senior Product Engineer',
-      period: '2024 — Present',
+      company: 'DLHO Solutions',
+      role: 'Frontend Engineer · Abuja, Nigeria',
+      period: 'Oct 2025 — May 2026',
       summary:
-        'Leading frontend architecture and design-system foundations for collaborative web tools.',
+        'Focused on helping product and internal teams move faster without trading away UI consistency, performance, or codebase reliability.',
+      highlights: [
+        'Accelerated feature delivery and kept the UI consistent across screens by building reusable React and Next.js components.',
+        'Helped internal teams search and work through large datasets quickly by delivering responsive, paginated admin dashboards.',
+        'Cut redundant network requests and kept data-heavy views snappy by adding caching across REST and GraphQL APIs with TanStack Query and Apollo Client.',
+        'Caught regressions earlier and made the codebase safer to change by raising automated test coverage from 70% to 90%.',
+        'Supported dependable releases through code reviews and close collaboration with backend and DevOps teams on CI pipelines and AWS deployments.',
+      ],
     },
     {
-      company: 'Northstar Systems',
-      role: 'Frontend Architect',
-      period: '2022 — 2024',
+      company: 'HiiT PLC',
+      role: 'Web Developer Instructor · Abuja, Nigeria',
+      period: 'Feb 2025 — Aug 2025',
       summary:
-        'Built resilient client state patterns, performance budgets, and shared UI primitives across product teams.',
-    },
-    {
-      company: 'Draftworks Inc',
-      role: 'Software Engineer',
-      period: '2020 — 2022',
-      summary:
-        'Shipped content-first publishing workflows, developer documentation, and accessible interface components.',
+        'Mentored interns and junior developers to move from core web fundamentals to writing clean, team-ready code.',
+      highlights: [
+        'Guided trainees to write clearer, more maintainable frontend code through hands-on coaching in HTML, CSS, JavaScript, and React.',
+        'Prepared junior developers to collaborate effectively on shared repositories by teaching practical Git workflows and code-quality habits.',
+      ],
     },
   ] satisfies ExperienceItem[],
+  /** Education shown on the About page */
+  education: [
+    {
+      institution: 'Brigham Young University-Idaho',
+      degree: 'B.Sc., Software Development',
+      period: '2025 — 2027 (in progress)',
+      note: 'GPA 4.00',
+    },
+    {
+      institution: 'Kogi State University, Anyingba',
+      degree: 'B.Sc., Mathematics Education',
+      period: '2016 — 2020',
+    },
+  ] satisfies EducationItem[],
+  /** Certifications shown on the About page */
+  certifications: [
+    {
+      title: 'Full Stack Open',
+      issuer: 'University of Helsinki',
+    },
+    {
+      title: 'Web & Computer Programming Certificate',
+      issuer: 'BYU-Idaho',
+    },
+    {
+      title: 'Google IT Support Professional Certificate',
+      issuer: 'Coursera',
+    },
+  ] satisfies CertificationItem[],
   /** Tech stack displayed on the About page */
   techStack: [
     {
-      category: 'Languages',
-      items: ['TypeScript', 'JavaScript', 'HTML5', 'CSS3 / Sass'],
+      category: 'Frontend',
+      items: [
+        'TypeScript',
+        'JavaScript (ES6+)',
+        'React',
+        'Next.js',
+        'SvelteKit',
+        'Tailwind CSS',
+        'HTML5',
+        'CSS3',
+      ],
     },
     {
-      category: 'Frameworks & UI',
-      items: ['React', 'Next.js', 'Vue.js', 'Astro', 'Tailwind CSS', 'GSAP'],
+      category: 'Backend & Data',
+      items: [
+        'Node.js',
+        'Express.js',
+        'REST & GraphQL',
+        'PostgreSQL',
+        'MongoDB',
+        'SQLite',
+        'Redis',
+        'Prisma',
+        'Drizzle ORM',
+        'C#',
+        'Python',
+      ],
     },
     {
-      category: 'State & Tooling',
-      items: ['TanStack Query', 'Zustand', 'Node.js', 'Git', 'GitHub Actions'],
+      category: 'Testing & Tooling',
+      items: [
+        'Jest',
+        'React Testing Library',
+        'Playwright',
+        'Pytest',
+        'TanStack Query',
+        'Redux Toolkit',
+        'Git',
+        'GitHub Actions',
+        'Docker',
+        'AWS',
+      ],
+    },
+    {
+      category: 'AI Workflow',
+      items: [
+        'Vercel AI SDK',
+        'Claude Code',
+        'Antigravity',
+        'Codex',
+        'OpenCode',
+      ],
     },
   ] satisfies TechStackGroup[],
   /** Contact & social profiles rendered as monochrome icons */
@@ -122,8 +210,8 @@ export const siteConfig = {
     {
       id: 'x',
       label: 'X (Twitter)',
-      href: 'https://x.com/Rolexks',
-      handle: '@Rolexks',
+      href: 'https://x.com/rolex_devv',
+      handle: '@rolex_devv',
     },
     {
       id: 'medium',

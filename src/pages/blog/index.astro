@@ -19,9 +19,26 @@ const mediumCount = posts.filter((p) => p.source === 'medium').length
         Writing
       </h1>
       <p class="mt-4 text-base leading-relaxed font-medium text-ink-muted">
-        Essays on software design, frontend architecture, and engineering
-        habits. Articles hosted here open directly; pieces published on Medium
-        open in a new tab.
+        Technical articles on AI agents, webhooks, Docker, algorithms, and
+        software craftsmanship. I also publish regularly on{' '}
+        <a
+          href="https://medium.com/@rowleks"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="link-underline text-ink"
+        >
+          Medium
+        </a>{' '}
+        and{' '}
+        <a
+          href="https://substack.com/@rowleks"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="link-underline text-ink"
+        >
+          Substack
+        </a>
+        .
       </p>
     </div>
 
@@ -32,36 +49,42 @@ const mediumCount = posts.filter((p) => p.source === 'medium').length
       class="mt-10 space-y-4 border-b border-hairline pb-5"
     >
       <div class="flex flex-wrap items-baseline justify-between gap-4">
-        <div
-          class="flex flex-wrap items-center gap-x-6 gap-y-2"
-          role="group"
-          aria-label="Filter by source"
-        >
-          <button
-            type="button"
-            data-source-filter="all"
-            aria-pressed="true"
-            class="cursor-pointer py-1.5 text-sm font-semibold tracking-tight text-ink underline decoration-[1.5px] underline-offset-[6px] transition-colors duration-200"
+        {localCount > 0 && mediumCount > 0 ? (
+          <div
+            class="flex flex-wrap items-center gap-x-6 gap-y-2"
+            role="group"
+            aria-label="Filter by source"
           >
+            <button
+              type="button"
+              data-source-filter="all"
+              aria-pressed="true"
+              class="cursor-pointer py-1.5 text-sm font-semibold tracking-tight text-ink underline decoration-[1.5px] underline-offset-[6px] transition-colors duration-200"
+            >
+              All ({posts.length})
+            </button>
+            <button
+              type="button"
+              data-source-filter="local"
+              aria-pressed="false"
+              class="cursor-pointer py-1.5 text-sm font-semibold tracking-tight text-ink-muted transition-colors duration-200 hover:text-ink"
+            >
+              On Site ({localCount})
+            </button>
+            <button
+              type="button"
+              data-source-filter="medium"
+              aria-pressed="false"
+              class="cursor-pointer py-1.5 text-sm font-semibold tracking-tight text-ink-muted transition-colors duration-200 hover:text-ink"
+            >
+              Medium ({mediumCount})
+            </button>
+          </div>
+        ) : (
+          <p class="text-sm font-semibold tracking-tight text-ink">
             All ({posts.length})
-          </button>
-          <button
-            type="button"
-            data-source-filter="local"
-            aria-pressed="false"
-            class="cursor-pointer py-1.5 text-sm font-semibold tracking-tight text-ink-muted transition-colors duration-200 hover:text-ink"
-          >
-            On Site ({localCount})
-          </button>
-          <button
-            type="button"
-            data-source-filter="medium"
-            aria-pressed="false"
-            class="cursor-pointer py-1.5 text-sm font-semibold tracking-tight text-ink-muted transition-colors duration-200 hover:text-ink"
-          >
-            Medium ({mediumCount})
-          </button>
-        </div>
+          </p>
+        )}
 
         <p data-post-count class="text-xs font-medium text-ink-faint">
           Showing {posts.length} {posts.length === 1 ? 'article' : 'articles'}
@@ -136,7 +159,7 @@ const mediumCount = posts.filter((p) => p.source === 'medium').length
       '[data-reset-filters]'
     )
 
-    if (items.length === 0 || sourceButtons.length === 0) return
+    if (items.length === 0) return
 
     let activeSource = 'all'
     let activeTag = 'all'

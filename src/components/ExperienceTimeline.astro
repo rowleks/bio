@@ -72,6 +72,22 @@ const { items, heading = 'Experience' } = Astro.props
               {item.summary}
             </p>
           )}
+
+          {item.highlights && item.highlights.length > 0 && (
+            <ul class="mt-3.5 max-w-2xl space-y-2 text-sm leading-relaxed text-ink-muted">
+              {item.highlights.map((highlight) => (
+                <li class="flex gap-2.5">
+                  <span
+                    aria-hidden="true"
+                    class="mt-0.5 shrink-0 font-mono text-xs text-ink-faint"
+                  >
+                    —
+                  </span>
+                  <span>{highlight}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </li>
       ))}
     </ol>
