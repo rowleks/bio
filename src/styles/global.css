@@ -144,6 +144,25 @@
   scale: 1.1;
 }
 
+/* Collapsible experience impact panels */
+.experience-impact-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 320ms var(--ease-calm),
+    opacity 260ms var(--ease-calm);
+}
+
+.experience-impact-panel[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.experience-impact-toggle[aria-expanded='true'] .experience-impact-chevron {
+  transform: rotate(180deg);
+}
+
 /* Calm, restrained page entrance and view transitions */
 @media (prefers-reduced-motion: no-preference) {
   html.reveal-enabled [data-reveal] {
@@ -225,6 +244,11 @@
 
   .experience-item {
     opacity: 1 !important;
+    transition: none !important;
+  }
+
+  .experience-impact-panel,
+  .experience-impact-chevron {
     transition: none !important;
   }
 

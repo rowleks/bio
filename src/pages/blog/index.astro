@@ -5,6 +5,9 @@ import { getAllPosts } from '@/lib/blog'
 
 const posts = await getAllPosts()
 const allTags = Array.from(new Set(posts.flatMap((p) => p.tags))).sort()
+const VISIBLE_TAG_LIMIT = 10
+const hasExtraTags = allTags.length > VISIBLE_TAG_LIMIT
+const extraTagCount = Math.max(0, allTags.length - VISIBLE_TAG_LIMIT)
 const localCount = posts.filter((p) => p.source === 'local').length
 const mediumCount = posts.filter((p) => p.source === 'medium').length
 ---
@@ -105,16 +108,31 @@ const mediumCount = posts.filter((p) => p.source === 'medium').length
           >
             All topics
           </button>
-          {allTags.map((tag) => (
+          {allTags.map((tag, index) => (
             <button
               type="button"
               data-tag-filter={tag.toLowerCase()}
+              data-extra-tag={index >= VISIBLE_TAG_LIMIT ? 'true' : undefined}
               aria-pressed="false"
-              class="cursor-pointer py-1 text-xs font-medium text-ink-faint transition-colors duration-200 hover:text-ink"
+              class:list={[
+                'cursor-pointer py-1 text-xs font-medium text-ink-faint transition-colors duration-200 hover:text-ink',
+                index >= VISIBLE_TAG_LIMIT && 'hidden',
+              ]}
             >
               {tag}
             </button>
           ))}
+          {hasExtraTags && (
+            <button
+              type="button"
+              data-toggle-tags
+              data-extra-count={String(extraTagCount)}
+              aria-expanded="false"
+              class="link-underline cursor-pointer py-1 font-mono text-xs text-ink-muted transition-colors duration-200 hover:text-ink"
+            >
+              see more (+{extraTagCount})
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -157,6 +175,11 @@ const mediumCount = posts.filter((p) => p.source === 'medium').length
     const emptyState = document.querySelector<HTMLElement>('[data-empty-state]')
     const resetBtn = document.querySelector<HTMLButtonElement>(
       '[data-reset-filters]'
+    )
+    const toggleTagsBtn =
+      document.querySelector<HTMLButtonElement>('[data-toggle-tags]')
+    const extraTagButtons = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[data-extra-tag="true"]')
     )
 
     if (items.length === 0) return
@@ -232,6 +255,28 @@ const mediumCount = posts.filter((p) => p.source === 'medium').length
         activeSource = 'all'
         activeTag = 'all'
         applyFilters()
+      })
+    }
+
+    if (
+      toggleTagsBtn &&
+      extraTagButtons.length > 0 &&
+      toggleTagsBtn.dataset.bound !== 'true'
+    ) {
+      toggleTagsBtn.dataset.bound = 'true'
+      let tagsExpanded = false
+      const extraCount =
+        toggleTagsBtn.dataset.extraCount ?? String(extraTagButtons.length)
+
+      toggleTagsBtn.addEventListener('click', () => {
+        tagsExpanded = !tagsExpanded
+        extraTagButtons.forEach((btn) => {
+          btn.classList.toggle('hidden', !tagsExpanded)
+        })
+        toggleTagsBtn.setAttribute('aria-expanded', String(tagsExpanded))
+        toggleTagsBtn.textContent = tagsExpanded
+          ? 'see less'
+          : `see more (+${extraCount})`
       })
     }
   }

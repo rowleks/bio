@@ -7,6 +7,9 @@ interface Props {
 }
 
 const { items, heading = 'Experience' } = Astro.props
+const hasAnyHighlights = items.some(
+  (item) => item.highlights && item.highlights.length > 0
+)
 ---
 
 <section
@@ -21,7 +24,23 @@ const { items, heading = 'Experience' } = Astro.props
     >
       {heading}
     </h2>
-    <span class="font-mono text-xs text-ink-faint">{items.length} roles</span>
+    <div class="flex items-center gap-4">
+      <span class="font-mono text-xs text-ink-faint">
+        {items.length} {items.length === 1 ? 'role' : 'roles'}
+      </span>
+      {hasAnyHighlights && (
+        <>
+          <span aria-hidden="true" class="h-3 w-px bg-hairline"></span>
+          <button
+            type="button"
+            data-toggle-all-impact
+            class="link-underline cursor-pointer font-mono text-xs text-ink-faint transition-colors duration-200 hover:text-ink"
+          >
+            expand all
+          </button>
+        </>
+      )}
+    </div>
   </div>
 
   <div data-experience-timeline class="relative pl-9 sm:pl-12">
@@ -39,57 +58,94 @@ const { items, heading = 'Experience' } = Astro.props
     ></div>
 
     <ol class="space-y-12 sm:space-y-14">
-      {items.map((item) => (
-        <li
-          data-timeline-item
-          data-active="false"
-          class="experience-item relative"
-        >
-          <!-- Diamond connector node aligned dead-center on the vertical rail -->
-          <span
-            aria-hidden="true"
-            data-timeline-node
-            class="experience-node absolute top-2 -left-9 h-3 w-3 rotate-45 border border-hairline-strong bg-canvas transition-all duration-350 ease-calm sm:-left-12"
-          />
+      {items.map((item, index) => {
+        const panelId = `experience-impact-${index}`
+        return (
+          <li
+            data-timeline-item
+            data-active="false"
+            class="experience-item relative"
+          >
+            <!-- Diamond connector node aligned dead-center on the vertical rail -->
+            <span
+              aria-hidden="true"
+              data-timeline-node
+              class="experience-node absolute top-2 -left-9 h-3 w-3 rotate-45 border border-hairline-strong bg-canvas transition-all duration-350 ease-calm sm:-left-12"
+            />
 
-          <div class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
-            <div>
-              <h3 class="experience-company text-lg font-bold tracking-tight text-ink transition-colors duration-350 ease-calm sm:text-xl">
-                {item.company}
-              </h3>
-              <p class="mt-0.5 text-sm font-medium text-ink-muted">
-                {item.role}
-              </p>
+            <div class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+              <div>
+                <h3 class="experience-company text-lg font-bold tracking-tight text-ink transition-colors duration-350 ease-calm sm:text-xl">
+                  {item.company}
+                </h3>
+                <p class="mt-0.5 text-sm font-medium text-ink-muted">
+                  {item.role}
+                </p>
+              </div>
+
+              <span class="shrink-0 font-mono text-xs text-ink-faint">
+                {item.period}
+              </span>
             </div>
 
-            <span class="shrink-0 font-mono text-xs text-ink-faint">
-              {item.period}
-            </span>
-          </div>
+            {item.summary && (
+              <p class="mt-3 max-w-2xl text-sm leading-relaxed text-ink-muted">
+                {item.summary}
+              </p>
+            )}
 
-          {item.summary && (
-            <p class="mt-3 max-w-2xl text-sm leading-relaxed text-ink-muted">
-              {item.summary}
-            </p>
-          )}
-
-          {item.highlights && item.highlights.length > 0 && (
-            <ul class="mt-3.5 max-w-2xl space-y-2 text-sm leading-relaxed text-ink-muted">
-              {item.highlights.map((highlight) => (
-                <li class="flex gap-2.5">
-                  <span
+            {item.highlights && item.highlights.length > 0 && (
+              <div class="mt-3 max-w-2xl">
+                <button
+                  type="button"
+                  data-impact-toggle
+                  aria-expanded="false"
+                  aria-controls={panelId}
+                  class="experience-impact-toggle group inline-flex cursor-pointer items-center gap-2 py-1.5 font-mono text-xs text-ink-muted transition-colors duration-200 hover:text-ink"
+                >
+                  <span>Key impact</span>
+                  <span class="text-ink-faint">({item.highlights.length})</span>
+                  <svg
+                    class="experience-impact-chevron h-3.5 w-3.5 text-ink-faint transition-transform duration-300 ease-calm group-hover:text-ink"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="square"
                     aria-hidden="true"
-                    class="mt-0.5 shrink-0 font-mono text-xs text-ink-faint"
                   >
-                    —
-                  </span>
-                  <span>{highlight}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </li>
-      ))}
+                    <path d="M4 6l4 4 4-4"></path>
+                  </svg>
+                </button>
+
+                <div
+                  id={panelId}
+                  data-impact-panel
+                  data-open="false"
+                  inert
+                  class="experience-impact-panel"
+                >
+                  <div class="overflow-hidden">
+                    <ul class="space-y-2 pt-2.5 text-sm leading-relaxed text-ink-muted">
+                      {item.highlights.map((highlight) => (
+                        <li class="flex gap-2.5">
+                          <span
+                            aria-hidden="true"
+                            class="mt-0.5 shrink-0 font-mono text-xs text-ink-faint"
+                          >
+                            —
+                          </span>
+                          <span>{highlight}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            )}
+          </li>
+        )
+      })}
     </ol>
   </div>
 </section>
@@ -109,6 +165,65 @@ const { items, heading = 'Experience' } = Astro.props
     const prefersReducedMotion = window.matchMedia(
       '(prefers-reduced-motion: reduce)'
     ).matches
+
+    // Bind expandable/collapsible "Key impact" disclosures
+    const sectionCleanups: Array<() => void> = []
+    for (const timeline of timelines) {
+      const section = timeline.closest('section')
+      const toggles = Array.from(
+        timeline.querySelectorAll<HTMLButtonElement>('[data-impact-toggle]')
+      )
+      const toggleAllBtn = section?.querySelector<HTMLButtonElement>(
+        '[data-toggle-all-impact]'
+      )
+
+      const setPanelOpen = (btn: HTMLButtonElement, open: boolean) => {
+        const panelId = btn.getAttribute('aria-controls')
+        const panel = panelId ? document.getElementById(panelId) : null
+        btn.setAttribute('aria-expanded', String(open))
+        if (panel) {
+          panel.dataset.open = String(open)
+          panel.inert = !open
+        }
+      }
+
+      const syncToggleAllLabel = () => {
+        if (!toggleAllBtn) return
+        const allOpen =
+          toggles.length > 0 &&
+          toggles.every((btn) => btn.getAttribute('aria-expanded') === 'true')
+        toggleAllBtn.textContent = allOpen ? 'collapse all' : 'expand all'
+      }
+
+      for (const btn of toggles) {
+        const onToggle = () => {
+          const isOpen = btn.getAttribute('aria-expanded') === 'true'
+          setPanelOpen(btn, !isOpen)
+          syncToggleAllLabel()
+        }
+        btn.addEventListener('click', onToggle)
+        sectionCleanups.push(() => btn.removeEventListener('click', onToggle))
+      }
+
+      if (toggleAllBtn) {
+        const onToggleAll = () => {
+          const shouldOpen = !toggles.every(
+            (btn) => btn.getAttribute('aria-expanded') === 'true'
+          )
+          for (const btn of toggles) {
+            setPanelOpen(btn, shouldOpen)
+          }
+          syncToggleAllLabel()
+        }
+        toggleAllBtn.addEventListener('click', onToggleAll)
+        sectionCleanups.push(() =>
+          toggleAllBtn.removeEventListener('click', onToggleAll)
+        )
+      }
+
+      syncToggleAllLabel()
+    }
+
     if (prefersReducedMotion) {
       for (const timeline of timelines) {
         const line = timeline.querySelector<HTMLElement>('[data-timeline-line]')
@@ -119,6 +234,9 @@ const { items, heading = 'Experience' } = Astro.props
         for (const item of items) {
           item.dataset.active = 'true'
         }
+      }
+      cleanupTimeline = () => {
+        for (const fn of sectionCleanups) fn()
       }
       return
     }
@@ -174,6 +292,14 @@ const { items, heading = 'Experience' } = Astro.props
       rafId = window.requestAnimationFrame(update)
     }
 
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(scheduleUpdate)
+        : null
+    for (const { timeline } of entries) {
+      resizeObserver?.observe(timeline)
+    }
+
     update()
     window.addEventListener('scroll', scheduleUpdate, { passive: true })
     window.addEventListener('resize', scheduleUpdate, { passive: true })
@@ -183,8 +309,10 @@ const { items, heading = 'Experience' } = Astro.props
         window.cancelAnimationFrame(rafId)
         rafId = 0
       }
+      resizeObserver?.disconnect()
       window.removeEventListener('scroll', scheduleUpdate)
       window.removeEventListener('resize', scheduleUpdate)
+      for (const fn of sectionCleanups) fn()
     }
   }
 
