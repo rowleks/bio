@@ -7,77 +7,213 @@ const projects = (await getCollection('projects')).sort(
   (a, b) => a.data.order - b.data.order
 )
 
-const categories = ['All', ...new Set(projects.map((p) => p.data.category))]
+const groupMeta = [
+  {
+    id: 'featured',
+    label: 'Featured Products',
+    description:
+      'Full-stack products built to solve real workflow problems end to end.',
+    defaultOpen: true,
+  },
+  {
+    id: 'design-builds',
+    label: 'UI & Design Builds',
+    description:
+      'Pixel-accurate Next.js implementations inspired by Webflow templates, focused on responsive precision and motion.',
+    defaultOpen: true,
+  },
+  {
+    id: 'coursework',
+    label: 'Coursework',
+    description:
+      'Full-stack, backend, and collaborative frontend projects completed for Full Stack Open and BYU-Idaho.',
+    defaultOpen: false,
+  },
+  {
+    id: 'frontend-mentor',
+    label: 'Frontend Mentor',
+    description:
+      'Focused UI and interaction challenges built with semantic HTML, CSS, and vanilla JavaScript to sharpen core frontend craft.',
+    defaultOpen: false,
+  },
+] as const
+
+const groupedProjects = groupMeta
+  .map((group) => ({
+    ...group,
+    items: projects.filter((project) => project.data.group === group.id),
+  }))
+  .filter((group) => group.items.length > 0)
 ---
 
 <BaseLayout
   title="Projects"
-  description="Selected software projects, design systems, and developer tools."
+  description="Featured products, pixel-accurate UI builds, coursework, and Frontend Mentor challenges."
 >
-  <section class="mx-auto max-w-5xl px-6 pt-14 pb-12 sm:px-12 sm:pt-20">
+  <section class="mx-auto max-w-5xl px-6 pt-14 pb-10 sm:px-12 sm:pt-20">
     <div data-reveal class="max-w-2xl">
       <h1 class="text-3xl font-bold tracking-[-0.035em] text-ink sm:text-[42px]">
         Projects
       </h1>
       <p class="mt-4 text-base leading-relaxed font-medium text-ink-muted">
-        Products and tools built to solve real workflow problems — from
-        AI-assisted writing and bulk account management to documented APIs and
-        responsive storefronts. Open any project for the problem, key decisions,
-        and outcomes.
+        Products and tools built to solve real workflow problems — grouped by
+        featured builds, pixel-accurate UI work, coursework, and frontend
+        challenges. Open any project for the problem, key decisions, and
+        outcomes.
       </p>
     </div>
 
-    <!-- Minimal text filter bar -->
+    <!-- Minimal group filter bar + expand/collapse all -->
     <div
       data-reveal
       style="--reveal-delay: 80ms;"
-      class="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-hairline pb-4"
-      role="group"
-      aria-label="Filter projects by category"
+      class="mt-10 flex flex-wrap items-baseline justify-between gap-4 border-b border-hairline pb-4"
     >
-      {categories.map((category, idx) => (
+      <div
+        class="flex flex-wrap items-center gap-x-6 gap-y-2"
+        role="group"
+        aria-label="Filter projects by group"
+      >
         <button
           type="button"
-          data-project-filter={category.toLowerCase()}
-          aria-pressed={idx === 0 ? 'true' : 'false'}
-          class:list={[
-            'cursor-pointer py-1.5 text-sm font-semibold tracking-tight transition-colors duration-200',
-            idx === 0
-              ? 'text-ink underline decoration-[1.5px] underline-offset-[6px]'
-              : 'text-ink-muted hover:text-ink',
-          ]}
+          data-group-filter="all"
+          aria-pressed="true"
+          class="cursor-pointer py-1.5 text-sm font-semibold tracking-tight text-ink underline decoration-[1.5px] underline-offset-[6px] transition-colors duration-200"
         >
-          {category}
+          All ({projects.length})
         </button>
-      ))}
+        {groupedProjects.map((group) => (
+          <button
+            type="button"
+            data-group-filter={group.id}
+            aria-pressed="false"
+            class="cursor-pointer py-1.5 text-sm font-semibold tracking-tight text-ink-muted transition-colors duration-200 hover:text-ink"
+          >
+            {group.label} ({group.items.length})
+          </button>
+        ))}
+      </div>
+
+      <button
+        type="button"
+        data-toggle-all-groups
+        class="link-underline cursor-pointer font-mono text-xs text-ink-faint transition-colors duration-200 hover:text-ink"
+      >
+        expand all
+      </button>
     </div>
   </section>
 
-  <section class="mx-auto max-w-5xl px-6 pb-8 sm:px-12">
-    <div class="grid gap-x-10 gap-y-14 sm:grid-cols-2">
-      {projects.map((project, index) => (
-        <ProjectCard project={project} index={index} headingLevel="h2" />
-      ))}
-    </div>
-  </section>
+  <div class="mx-auto max-w-5xl px-6 pb-12 sm:px-12">
+    {groupedProjects.map((group, groupIndex) => (
+      <section
+        data-project-group={group.id}
+        aria-labelledby={`group-${group.id}`}
+        class:list={[
+          'py-10 first:pt-4 last:pb-0',
+          groupIndex > 0 && 'border-t border-hairline',
+        ]}
+      >
+        <details
+          data-group-details
+          open={group.defaultOpen}
+          class="group/section"
+        >
+          <summary class="flex cursor-pointer list-none items-start justify-between gap-6 py-2 transition-opacity duration-200 hover:opacity-80 [&::-webkit-details-marker]:hidden">
+            <div class="max-w-xl">
+              <h2
+                id={`group-${group.id}`}
+                class="text-xl font-bold tracking-tight text-ink sm:text-2xl"
+              >
+                {group.label}
+              </h2>
+              <p class="mt-1.5 text-sm leading-relaxed text-ink-muted">
+                {group.description}
+              </p>
+            </div>
+
+            <div class="mt-1 flex shrink-0 items-center gap-3 font-mono text-xs text-ink-faint">
+              <span>
+                {group.items.length}{' '}
+                {group.items.length === 1 ? 'project' : 'projects'}
+              </span>
+              <svg
+                class="h-4 w-4 text-ink-muted transition-transform duration-300 ease-calm group-open/section:rotate-180"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="square"
+                aria-hidden="true"
+              >
+                <path d="M4 6l4 4 4-4"></path>
+              </svg>
+            </div>
+          </summary>
+
+          <div class="grid gap-x-10 gap-y-14 pt-10 sm:grid-cols-2">
+            {group.items.map((project, index) => (
+              <ProjectCard project={project} index={index} headingLevel="h3" />
+            ))}
+          </div>
+        </details>
+      </section>
+    ))}
+  </div>
 </BaseLayout>
 
 <script>
-  function initProjectFilters() {
+  function initProjectGroups() {
     const buttons = Array.from(
-      document.querySelectorAll<HTMLButtonElement>('[data-project-filter]')
+      document.querySelectorAll<HTMLButtonElement>('[data-group-filter]')
     )
-    const cards = Array.from(
-      document.querySelectorAll<HTMLElement>('[data-project-card]')
+    const sections = Array.from(
+      document.querySelectorAll<HTMLElement>('[data-project-group]')
     )
-    if (buttons.length === 0 || cards.length === 0) return
+    const toggleAllBtn = document.querySelector<HTMLButtonElement>(
+      '[data-toggle-all-groups]'
+    )
+    if (buttons.length === 0 || sections.length === 0) return
+
+    const revealInside = (details: HTMLDetailsElement) => {
+      if (!details.open) return
+      const hiddenCards = details.querySelectorAll<HTMLElement>('[data-reveal]')
+      hiddenCards.forEach((el) => {
+        el.dataset.revealed = 'true'
+      })
+    }
+
+    const syncToggleAllLabel = () => {
+      if (!toggleAllBtn) return
+      const visibleDetails = sections
+        .filter((s) => !s.classList.contains('hidden'))
+        .map((s) => s.querySelector<HTMLDetailsElement>('[data-group-details]'))
+        .filter((d): d is HTMLDetailsElement => d !== null)
+
+      const allOpen =
+        visibleDetails.length > 0 && visibleDetails.every((d) => d.open)
+      toggleAllBtn.textContent = allOpen ? 'collapse all' : 'expand all'
+    }
+
+    sections.forEach((section) => {
+      const details = section.querySelector<HTMLDetailsElement>(
+        '[data-group-details]'
+      )
+      if (!details || details.dataset.bound === 'true') return
+      details.dataset.bound = 'true'
+
+      details.addEventListener('toggle', () => {
+        revealInside(details)
+        syncToggleAllLabel()
+      })
+    })
 
     buttons.forEach((button) => {
       if (button.dataset.bound === 'true') return
       button.dataset.bound = 'true'
 
       button.addEventListener('click', () => {
-        const selected = button.dataset.projectFilter ?? 'all'
+        const selected = button.dataset.groupFilter ?? 'all'
 
         buttons.forEach((btn) => {
           const isCurrent = btn === button
@@ -89,13 +225,54 @@ const categories = ['All', ...new Set(projects.map((p) => p.data.category))]
           btn.classList.toggle('text-ink-muted', !isCurrent)
         })
 
-        cards.forEach((card) => {
-          const match = selected === 'all' || card.dataset.category === selected
-          card.classList.toggle('hidden', !match)
+        let firstVisible = true
+        sections.forEach((section) => {
+          const match =
+            selected === 'all' || section.dataset.projectGroup === selected
+          section.classList.toggle('hidden', !match)
+          if (match) {
+            section.classList.toggle('border-t', !firstVisible)
+            section.classList.toggle('border-hairline', !firstVisible)
+            section.classList.toggle('pt-4', firstVisible)
+            firstVisible = false
+
+            if (selected !== 'all') {
+              const details = section.querySelector<HTMLDetailsElement>(
+                '[data-group-details]'
+              )
+              if (details) {
+                details.open = true
+                revealInside(details)
+              }
+            }
+          }
         })
+
+        syncToggleAllLabel()
       })
     })
+
+    if (toggleAllBtn && toggleAllBtn.dataset.bound !== 'true') {
+      toggleAllBtn.dataset.bound = 'true'
+      toggleAllBtn.addEventListener('click', () => {
+        const visibleDetails = sections
+          .filter((s) => !s.classList.contains('hidden'))
+          .map((s) =>
+            s.querySelector<HTMLDetailsElement>('[data-group-details]')
+          )
+          .filter((d): d is HTMLDetailsElement => d !== null)
+
+        const shouldOpen = !visibleDetails.every((d) => d.open)
+        visibleDetails.forEach((d) => {
+          d.open = shouldOpen
+          revealInside(d)
+        })
+        syncToggleAllLabel()
+      })
+    }
+
+    syncToggleAllLabel()
   }
 
-  document.addEventListener('astro:page-load', initProjectFilters)
+  document.addEventListener('astro:page-load', initProjectGroups)
 </script>

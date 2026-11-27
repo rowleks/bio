@@ -13,6 +13,9 @@ const projects = defineCollection({
     year: z.string(),
     role: z.string(),
     category: z.string(),
+    group: z
+      .enum(['featured', 'design-builds', 'coursework', 'frontend-mentor'])
+      .default('featured'),
     stack: z.array(z.string()),
     coverImage: z.string(),
     coverAlt: z.string(),
