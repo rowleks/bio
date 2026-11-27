@@ -31,6 +31,7 @@ export interface EducationItem {
 export interface CertificationItem {
   title: string
   issuer: string
+  verifyUrl?: string
 }
 
 export interface TechStackGroup {
@@ -51,13 +52,13 @@ export const siteConfig = {
   avatar: '/images/avatar.svg',
   /** Headline statement shown in stark primary ink on the home page */
   headline:
-    "I'm a Full-Stack Developer & Writer turning complex workflows into fast, dependable web products.",
+    "I'm a Software Developer & Writer turning complex workflows into fast, dependable web products.",
   /** Brief about statement animated on scroll on the home page */
   aboutStatement:
     'I build web products that stay fast, consistent, and easy to evolve as teams and users grow — pairing reusable TypeScript, React, Next.js, and SvelteKit interfaces with reliable Node.js APIs and automated testing so every release ships with confidence.',
   /** Short intro description for SEO metadata */
   description:
-    'Rowland Momoh — Full-Stack Software Developer & Technical Writer turning complex workflows into fast, maintainable web applications.',
+    'Rowland Momoh — Software Developer & Technical Writer turning complex workflows into fast, maintainable web applications.',
   /** Primary contact email */
   email: 'momohrowland@gmail.com',
   /**
@@ -111,7 +112,7 @@ export const siteConfig = {
     },
     {
       institution: 'Kogi State University, Anyingba',
-      degree: 'B.Sc., Mathematics Education',
+      degree: 'B.Ed., Mathematics',
       period: '2016 — 2020',
     },
   ] satisfies EducationItem[],
@@ -120,14 +121,19 @@ export const siteConfig = {
     {
       title: 'Full Stack Open',
       issuer: 'University of Helsinki',
+      verifyUrl:
+        'https://studies.cs.helsinki.fi/stats/api/certificate/fullstackopen/en/3cb119ff014ea01d66055fced398a879',
     },
     {
       title: 'Web & Computer Programming Certificate',
       issuer: 'BYU-Idaho',
+      verifyUrl:
+        'https://www.michaelsutter.com/ediploma?fn=diplomastatuscheck&key=02000000ba4a9eab2e51d9c69790cc1ea98b1b98539ca6d510169744fb8c069d475ff234463380aef96d37b0fff221e2060c2bc18ad7b725ec066069bab081ba65e0d987',
     },
     {
       title: 'Google IT Support Professional Certificate',
       issuer: 'Coursera',
+      verifyUrl: 'https://coursera.org/verify/professional-cert/LBZETFQTSW6K',
     },
   ] satisfies CertificationItem[],
   /** Tech stack displayed on the About page */
@@ -135,14 +141,13 @@ export const siteConfig = {
     {
       category: 'Frontend',
       items: [
+        'JavaScript',
         'TypeScript',
-        'JavaScript (ES6+)',
         'React',
+        'React Native',
         'Next.js',
         'SvelteKit',
         'Tailwind CSS',
-        'HTML5',
-        'CSS3',
       ],
     },
     {

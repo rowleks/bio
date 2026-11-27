@@ -11,7 +11,7 @@ import { siteConfig } from '@/config/site'
   <section class="mx-auto max-w-5xl px-6 pt-14 pb-20 sm:px-12 sm:pt-20 sm:pb-24">
     <div class="grid gap-12 md:grid-cols-12 md:items-start md:gap-16">
       <!-- Intro & Bio -->
-      <div class="md:col-span-7">
+      <div class="md:col-span-8">
         <div data-reveal>
           <p class="text-sm font-semibold tracking-[-0.01em] text-ink-faint">
             About
@@ -27,14 +27,13 @@ import { siteConfig } from '@/config/site'
           class="mt-8 space-y-5 text-base leading-[1.8] font-medium text-ink-muted"
         >
           <p>
-            I’m <span class="text-ink">{siteConfig.name}</span> — a full-stack
-            software developer and technical writer based in{' '}
-            {siteConfig.location}. I help teams ship faster without sacrificing
-            quality: building reusable interfaces that keep products consistent,
-            optimizing API workflows so data-heavy views stay responsive, and
-            writing automated tests that catch regressions early — primarily
-            with TypeScript, React, Next.js, SvelteKit, Node.js, PostgreSQL, and
-            MongoDB.
+            I’m <span class="text-ink">{siteConfig.name}</span> — a software
+            developer and technical writer based in {siteConfig.location}. I
+            help teams ship faster without sacrificing quality: building
+            reusable interfaces that keep products consistent, optimizing API
+            workflows so data-heavy views stay responsive, and writing automated
+            tests that catch regressions early — primarily with TypeScript,
+            React, Next.js, SvelteKit, Node.js, PostgreSQL, and MongoDB.
           </p>
           <p>
             I’m currently building{' '}
@@ -49,9 +48,9 @@ import { siteConfig } from '@/config/site'
             to help writers move from rough drafts to polished, publish-ready
             articles without losing their flow. Alongside shipping products, I’m
             pursuing a B.Sc. in Software Development at Brigham Young
-            University-Idaho (GPA 4.00) and hold a B.Sc. in Mathematics
-            Education from Kogi State University — a background that shapes how
-            I break down problems and mentor other developers.
+            University-Idaho (GPA 4.00) and hold a B.Ed. in Mathematics from
+            Kogi State University — a background that shapes how I break down
+            problems and mentor other developers.
           </p>
           <p>
             Outside of building software, I publish practical engineering guides
@@ -72,7 +71,11 @@ import { siteConfig } from '@/config/site'
       </div>
 
       <!-- Portrait Frame -->
-      <figure data-reveal style="--reveal-delay: 120ms;" class="md:col-span-5">
+      <figure
+        data-reveal
+        style="--reveal-delay: 120ms;"
+        class="order-first md:order-0 md:col-span-4"
+      >
         <div class="overflow-hidden border border-hairline bg-canvas-hover">
           <img
             src={siteConfig.avatar}
@@ -149,14 +152,26 @@ import { siteConfig } from '@/config/site'
             <li
               data-reveal
               style={`--reveal-delay: ${index * 70}ms;`}
-              class="py-4 first:pt-0 last:pb-0"
+              class="flex items-baseline justify-between gap-4 py-4 first:pt-0 last:pb-0"
             >
-              <p class="text-sm font-bold tracking-tight text-ink">
-                {cert.title}
-              </p>
-              <p class="mt-0.5 font-mono text-xs text-ink-faint">
-                {cert.issuer}
-              </p>
+              <div>
+                <p class="text-sm font-bold tracking-tight text-ink">
+                  {cert.title}
+                </p>
+                <p class="mt-0.5 font-mono text-xs text-ink-faint">
+                  {cert.issuer}
+                </p>
+              </div>
+              {cert.verifyUrl && (
+                <a
+                  href={cert.verifyUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="link-underline shrink-0 font-mono text-xs text-ink-muted hover:text-ink"
+                >
+                  verify ↗
+                </a>
+              )}
             </li>
           ))}
         </ul>
