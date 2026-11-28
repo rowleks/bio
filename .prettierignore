@@ -1,6 +1,40 @@
+# Dependencies
+node_modules/
+
+# Build output
 dist/
 .astro/
-node_modules/
+.output/
+.cache/
+coverage/
+
+# Lockfiles & generated manifests
 pnpm-lock.yaml
-.agents/
+package-lock.json
+yarn.lock
+bun.lock
+bun.lockb
 skills-lock.json
+
+# Agent / skill definitions (third-party markdown, do not reformat)
+.agents/
+.opencode/
+.claude/
+.cursor/
+
+# Static assets (binary/media/SVG)
+public/
+*.pdf
+*.min.*
+*.map
+
+# Tooling & environment
+.husky/
+.vscode/
+.env
+.env.*
+!.env.example
+
+# OS junk
+.DS_Store
+Thumbs.db

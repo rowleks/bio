@@ -497,16 +497,39 @@
   max-width: 100%;
   border: 1px solid var(--border);
   border-radius: 4px;
-  padding: 1.15rem 4.25rem 1.15rem 1.25rem;
+  padding: 1.15rem 3.25rem 1.15rem 1.25rem;
   font-size: 0.86rem;
   line-height: 1.65;
   overflow-x: auto;
+}
+
+.code-copy-icon,
+.code-check-icon {
+  position: absolute;
+  transition:
+    opacity 180ms var(--ease-calm),
+    transform 220ms var(--ease-calm);
+}
+
+.code-check-icon {
+  opacity: 0;
+  transform: scale(0.65);
 }
 
 .code-copy-btn[data-copied='true'] {
   border-color: var(--fg);
   background-color: var(--fg);
   color: var(--bg);
+}
+
+.code-copy-btn[data-copied='true'] .code-copy-icon {
+  opacity: 0;
+  transform: scale(0.65);
+}
+
+.code-copy-btn[data-copied='true'] .code-check-icon {
+  opacity: 1;
+  transform: scale(1);
 }
 
 .mono-prose :where(table) {

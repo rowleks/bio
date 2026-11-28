@@ -19,10 +19,19 @@ export function initCodeCopy(): void {
 
     const button = document.createElement('button')
     button.type = 'button'
-    button.textContent = 'copy'
+    button.title = 'Copy code'
     button.setAttribute('aria-label', 'Copy code to clipboard')
     button.className =
-      'code-copy-btn absolute top-2.5 right-2.5 z-10 cursor-pointer rounded-xs border border-hairline bg-surface/95 px-2 py-1 font-mono text-[11px] leading-none text-ink-muted backdrop-blur-xs transition-colors duration-200 hover:border-hairline-strong hover:bg-surface-hover hover:text-ink'
+      'code-copy-btn absolute top-2.5 right-2.5 z-10 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-xs border border-hairline bg-surface/95 text-ink-muted backdrop-blur-xs transition-colors duration-200 hover:border-hairline-strong hover:bg-surface-hover hover:text-ink'
+    button.innerHTML = `
+      <svg class="code-copy-icon h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" aria-hidden="true">
+        <rect x="5.5" y="5.5" width="7.5" height="7.5" rx="0.5"></rect>
+        <path d="M10.5 3H3.5a.5.5 0 0 0-.5.5v7"></path>
+      </svg>
+      <svg class="code-check-icon h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" aria-hidden="true">
+        <path d="M3.5 8.5L6.5 11.5L12.5 4.5"></path>
+      </svg>
+    `
 
     let resetTimer = 0
     button.addEventListener('click', async () => {
@@ -43,12 +52,14 @@ export function initCodeCopy(): void {
         textarea.remove()
       }
 
-      button.textContent = 'copied'
       button.dataset.copied = 'true'
+      button.title = 'Copied'
+      button.setAttribute('aria-label', 'Copied to clipboard')
       window.clearTimeout(resetTimer)
       resetTimer = window.setTimeout(() => {
-        button.textContent = 'copy'
         delete button.dataset.copied
+        button.title = 'Copy code'
+        button.setAttribute('aria-label', 'Copy code to clipboard')
       }, 1800)
     })
 
