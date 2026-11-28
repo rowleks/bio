@@ -1,0 +1,119 @@
+---
+import type { UnifiedPost } from '@/lib/blog'
+
+interface Props {
+  seriesName: string
+  currentId: string
+  posts: UnifiedPost[]
+}
+
+const { seriesName, currentId, posts } = Astro.props
+const currentIndex = posts.findIndex((p) => p.id === currentId)
+const partLabel = currentIndex >= 0 ? `${currentIndex + 1}/${posts.length}` : ''
+---
+
+{posts.length > 1 && (
+  <aside
+    aria-label={`Series: ${seriesName}`}
+    data-series-box
+    class="mt-8 rounded-xs border border-hairline bg-surface"
+  >
+    <button
+      type="button"
+      data-series-toggle
+      aria-expanded="false"
+      aria-controls="article-series-list"
+      class="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left transition-colors duration-200 hover:bg-surface-hover"
+    >
+      <span class="font-mono text-xs font-medium tracking-tight text-ink">
+        Series · {seriesName}
+      </span>
+      <span class="flex shrink-0 items-center gap-2 font-mono text-xs text-ink-faint">
+        {partLabel && <span>{partLabel}</span>}
+        <svg
+          data-series-chevron
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="square"
+          class="h-3.5 w-3.5 transition-transform duration-200 ease-calm"
+        >
+          <path d="M4 6l4 4 4-4"></path>
+        </svg>
+      </span>
+    </button>
+
+    <ol
+      id="article-series-list"
+      data-series-panel
+      class="hidden space-y-2 border-t border-hairline px-4 py-3"
+    >
+      {posts.map((item) => {
+        const isCurrent = item.id === currentId
+        return (
+          <li class="text-sm leading-snug">
+            {isCurrent ? (
+              <span aria-current="page" class="font-semibold text-ink">
+                {item.title}
+                <span class="ml-2 font-mono text-[11px] font-normal text-ink-faint">
+                  (reading)
+                </span>
+              </span>
+            ) : (
+              <a
+                href={item.href}
+                target={item.isExternal ? '_blank' : undefined}
+                rel={item.isExternal ? 'noopener noreferrer' : undefined}
+                class="text-ink-muted transition-colors duration-200 hover:text-ink"
+              >
+                {item.title}
+                {item.isExternal && (
+                  <span aria-hidden="true" class="ml-1 font-mono text-xs">
+                    ↗
+                  </span>
+                )}
+              </a>
+            )}
+          </li>
+        )
+      })}
+    </ol>
+  </aside>
+)}
+
+<script>
+  let cleanupSeries: (() => void) | null = null
+
+  function initSeriesToggle() {
+    cleanupSeries?.()
+    cleanupSeries = null
+
+    const toggle = document.querySelector<HTMLButtonElement>(
+      '[data-series-toggle]'
+    )
+    const panel = document.querySelector<HTMLElement>('[data-series-panel]')
+    const chevron = document.querySelector<SVGElement>('[data-series-chevron]')
+    if (!toggle || !panel) return
+
+    const onToggle = () => {
+      const isOpen = toggle.getAttribute('aria-expanded') === 'true'
+      const next = !isOpen
+      toggle.setAttribute('aria-expanded', String(next))
+      panel.classList.toggle('hidden', !next)
+      chevron?.classList.toggle('rotate-180', next)
+    }
+
+    toggle.addEventListener('click', onToggle)
+    cleanupSeries = () => {
+      toggle.removeEventListener('click', onToggle)
+    }
+  }
+
+  document.addEventListener('astro:page-load', initSeriesToggle)
+  document.addEventListener('astro:before-swap', () => {
+    cleanupSeries?.()
+    cleanupSeries = null
+  })
+</script>

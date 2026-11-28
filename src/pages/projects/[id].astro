@@ -34,7 +34,11 @@ const {
 } = project.data
 ---
 
-<BaseLayout title={title} description={summary}>
+<BaseLayout
+  title={title}
+  description={summary}
+  ogImage={`/og/projects/${project.id}.png`}
+>
   <article class="mx-auto max-w-3xl px-6 pt-12 pb-8 sm:px-12 sm:pt-16">
     <PageNav
       fallbackHref="/projects"

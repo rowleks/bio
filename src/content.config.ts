@@ -42,6 +42,12 @@ const blog = defineCollection({
     canonicalUrl: z.url().optional(),
     audioUrl: z.url().optional(),
     audioDuration: z.string().optional(),
+    series: z
+      .object({
+        name: z.string(),
+        order: z.number(),
+      })
+      .optional(),
     draft: z.boolean().default(false),
   }),
 })

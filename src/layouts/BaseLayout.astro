@@ -11,20 +11,26 @@ interface Props {
   title?: string
   description?: string
   canonicalUrl?: string
+  ogImage?: string
+  ogType?: 'website' | 'article'
 }
 
 const {
   title,
   description = siteConfig.description,
   canonicalUrl,
+  ogImage = '/og/default.png',
+  ogType = 'website',
 } = Astro.props
 
+const siteOrigin = Astro.site ?? 'https://example.com'
 const pageTitle = title
   ? `${title} — ${siteConfig.name}`
   : `${siteConfig.name} — ${siteConfig.role}`
 const resolvedCanonical =
-  canonicalUrl ??
-  new URL(Astro.url.pathname, Astro.site ?? 'https://example.com').toString()
+  canonicalUrl ?? new URL(Astro.url.pathname, siteOrigin).toString()
+const resolvedOgImage = new URL(ogImage, siteOrigin).toString()
+const resolvedPageUrl = new URL(Astro.url.pathname, siteOrigin).toString()
 ---
 
 <!doctype html>
@@ -44,7 +50,15 @@ const resolvedCanonical =
     />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:url" content={resolvedPageUrl} />
+    <meta property="og:image" content={resolvedOgImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={resolvedOgImage} />
     <title>{pageTitle}</title>
 
     <ClientRouter />

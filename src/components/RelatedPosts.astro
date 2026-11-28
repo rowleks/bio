@@ -1,0 +1,58 @@
+---
+import { formatDate, type UnifiedPost } from '@/lib/blog'
+
+interface Props {
+  posts: UnifiedPost[]
+}
+
+const { posts } = Astro.props
+---
+
+{posts.length > 0 && (
+  <section
+    aria-label="Related articles"
+    class="mt-16 border-t border-hairline pt-10"
+  >
+    <h2 class="font-mono text-xs font-semibold tracking-tight text-ink-faint">
+      Related articles
+    </h2>
+
+    <div class="mt-5 grid gap-4 sm:grid-cols-3">
+      {posts.map((post) => (
+        <a
+          href={post.href}
+          target={post.isExternal ? '_blank' : undefined}
+          rel={post.isExternal ? 'noopener noreferrer' : undefined}
+          class="group flex h-full flex-col justify-between rounded-xs border border-hairline bg-surface p-4 transition-colors duration-200 hover:border-hairline-strong hover:bg-surface-hover"
+        >
+          <div>
+            <div class="flex items-center justify-between gap-2 font-mono text-[11px] text-ink-faint">
+              <time datetime={post.pubDate.toISOString()}>
+                {formatDate(post.pubDate, 'short')}
+              </time>
+              <span>{post.readingTime}</span>
+            </div>
+            <h3 class="mt-2.5 text-sm leading-snug font-bold tracking-tight text-ink">
+              {post.title}
+              {post.isExternal && (
+                <span aria-hidden="true" class="ml-1 font-mono text-xs">
+                  ↗
+                </span>
+              )}
+            </h3>
+          </div>
+
+          {post.tags.length > 0 && (
+            <div class="mt-4 flex flex-wrap gap-1.5">
+              {post.tags.slice(0, 2).map((tag) => (
+                <span class="rounded-xs border border-hairline px-1.5 py-0.5 font-mono text-[10px] text-ink-faint">
+                  {tag}
+                </span>
+              ))}
+            </div>
+          )}
+        </a>
+      ))}
+    </div>
+  </section>
+)}

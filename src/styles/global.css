@@ -542,6 +542,14 @@
   max-width: 100%;
 }
 
+.toc-rail {
+  scrollbar-width: none;
+}
+
+.toc-rail::-webkit-scrollbar {
+  display: none;
+}
+
 .dark .astro-code,
 .dark .astro-code span {
   color: var(--shiki-dark) !important;

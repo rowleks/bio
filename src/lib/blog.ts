@@ -15,6 +15,10 @@ export interface UnifiedPost {
   href: string
   isExternal: boolean
   canonicalUrl?: string
+  series?: {
+    name: string
+    order: number
+  }
 }
 
 interface RawMediumItem {
@@ -183,6 +187,7 @@ export async function getAllPosts(): Promise<UnifiedPost[]> {
       href: isExternalMedium ? entry.data.externalUrl! : `/blog/${entry.id}`,
       isExternal: isExternalMedium,
       canonicalUrl: entry.data.canonicalUrl,
+      series: entry.data.series,
     }
   })
 
@@ -221,6 +226,41 @@ export async function getAllPosts(): Promise<UnifiedPost[]> {
   return [...localPosts, ...uniqueMediumPosts].sort(
     (a, b) => b.pubDate.getTime() - a.pubDate.getTime()
   )
+}
+
+export function getSeriesPosts(
+  seriesName: string,
+  allPosts: UnifiedPost[]
+): UnifiedPost[] {
+  return allPosts
+    .filter((post) => post.series?.name === seriesName)
+    .sort((a, b) => (a.series?.order ?? 0) - (b.series?.order ?? 0))
+}
+
+export function getRelatedPosts(
+  currentId: string,
+  currentTags: string[],
+  allPosts: UnifiedPost[],
+  limit = 3
+): UnifiedPost[] {
+  const tagSet = new Set(currentTags.map((t) => t.toLowerCase()))
+
+  return allPosts
+    .filter((post) => post.id !== currentId)
+    .map((post) => {
+      const sharedTags = post.tags.reduce(
+        (count, tag) => count + (tagSet.has(tag.toLowerCase()) ? 1 : 0),
+        0
+      )
+      return { post, sharedTags }
+    })
+    .filter((entry) => entry.sharedTags > 0)
+    .sort((a, b) => {
+      if (b.sharedTags !== a.sharedTags) return b.sharedTags - a.sharedTags
+      return b.post.pubDate.getTime() - a.post.pubDate.getTime()
+    })
+    .slice(0, limit)
+    .map((entry) => entry.post)
 }
 
 export function formatDate(

@@ -2,9 +2,17 @@
 import { getCollection, render } from 'astro:content'
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import ArticleAudioPlayer from '@/components/ArticleAudioPlayer.astro'
+import ArticleSeries from '@/components/ArticleSeries.astro'
 import BlogImage from '@/components/BlogImage.astro'
 import PageNav from '@/components/PageNav.astro'
-import { formatDate } from '@/lib/blog'
+import RelatedPosts from '@/components/RelatedPosts.astro'
+import TableOfContents from '@/components/TableOfContents.astro'
+import {
+  formatDate,
+  getAllPosts,
+  getRelatedPosts,
+  getSeriesPosts,
+} from '@/lib/blog'
 
 export async function getStaticPaths() {
   const localPosts = (
@@ -15,31 +23,41 @@ export async function getStaticPaths() {
     )
   ).sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime())
 
-  return localPosts.map((post, index) => ({
+  return localPosts.map((post) => ({
     params: { id: post.id },
     props: {
       post,
-      newerPost: index > 0 ? localPosts[index - 1] : null,
-      olderPost: index < localPosts.length - 1 ? localPosts[index + 1] : null,
     },
   }))
 }
 
-const { post, newerPost, olderPost } = Astro.props
-const { Content } = await render(post)
+const { post } = Astro.props
+const { Content, headings } = await render(post)
 const {
   title,
   description,
   pubDate,
   updatedDate,
+  tags,
   readingTime,
   canonicalUrl,
   audioUrl,
   audioDuration,
+  series,
 } = post.data
+
+const allPosts = await getAllPosts()
+const seriesPosts = series ? getSeriesPosts(series.name, allPosts) : []
+const relatedPosts = getRelatedPosts(post.id, tags, allPosts, 3)
 ---
 
-<BaseLayout title={title} description={description} canonicalUrl={canonicalUrl}>
+<BaseLayout
+  title={title}
+  description={description}
+  canonicalUrl={canonicalUrl}
+  ogImage={`/og/blog/${post.id}.png`}
+  ogType="article"
+>
   <!-- Minimal 1px reading progress indicator -->
   <div
     aria-hidden="true"
@@ -101,47 +119,21 @@ const {
       title={title}
     />
 
+    {series && (
+      <ArticleSeries
+        seriesName={series.name}
+        currentId={post.id}
+        posts={seriesPosts}
+      />
+    )}
+
+    <TableOfContents headings={headings} />
+
     <div class="mono-prose prose mt-12 max-w-none">
       <Content components={{ img: BlogImage }} />
     </div>
 
-    {(newerPost || olderPost) && (
-      <nav
-        aria-label="More articles"
-        class="mt-20 grid gap-4 border-t border-hairline pt-10 sm:grid-cols-2"
-      >
-        <div>
-          {newerPost && (
-            <a
-              href={`/blog/${newerPost.id}`}
-              class="group block h-full rounded-xs border border-hairline bg-surface p-4 transition-colors duration-200 hover:border-hairline-strong hover:bg-surface-hover"
-            >
-              <span class="block font-mono text-xs text-ink-faint">
-                ← Newer
-              </span>
-              <span class="mt-1.5 block text-base font-bold tracking-tight text-ink">
-                {newerPost.data.title}
-              </span>
-            </a>
-          )}
-        </div>
-        <div>
-          {olderPost && (
-            <a
-              href={`/blog/${olderPost.id}`}
-              class="group block h-full rounded-xs border border-hairline bg-surface p-4 transition-colors duration-200 hover:border-hairline-strong hover:bg-surface-hover sm:text-right"
-            >
-              <span class="block font-mono text-xs text-ink-faint">
-                Older →
-              </span>
-              <span class="mt-1.5 block text-base font-bold tracking-tight text-ink">
-                {olderPost.data.title}
-              </span>
-            </a>
-          )}
-        </div>
-      </nav>
-    )}
+    <RelatedPosts posts={relatedPosts} />
   </article>
 
   <!-- Subtle circular back-to-top button (bottom-left to stay clear of the audio dock) -->
