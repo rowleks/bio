@@ -1,0 +1,4 @@
+# Copy to .dev.vars for local `wrangler dev` testing (never commit .dev.vars)
+ALLOW_LOCALHOST=true
+TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+ADMIN_SECRET=dev-local-secret

@@ -775,161 +775,29 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       document.removeEventListener('keydown', onKeyDownGlobal)
     }
 
-    // Mode 1: Pre-generated R2 MP3 audio
-    if (audioUrl) {
-      const audio = root.querySelector<HTMLAudioElement>('[data-audio-el]')
-      if (!audio) {
-        cleanupAudioPlayer = cleanupShared
-        return
-      }
+    const audio = audioUrl
+      ? root.querySelector<HTMLAudioElement>('[data-audio-el]')
+      : null
+    const hasTts = 'speechSynthesis' in window
+    const synth = hasTts ? window.speechSynthesis : null
 
-      let rafId = 0
-
-      const syncAudioProgress = () => {
-        if (Number.isFinite(audio.duration) && audio.duration > 0) {
-          renderProgress(audio.currentTime / audio.duration)
-        }
-      }
-
-      const tick = () => {
-        syncAudioProgress()
-        if (!audio.paused && !audio.ended) {
-          rafId = window.requestAnimationFrame(tick)
-        }
-      }
-
-      const onToggle = () => {
-        if (audio.paused) {
-          void audio.play()
-        } else {
-          audio.pause()
-        }
-      }
-
-      const skipBy = (delta: number) => {
-        const max = Number.isFinite(audio.duration) ? audio.duration : Infinity
-        audio.currentTime = Math.min(
-          max,
-          Math.max(0, audio.currentTime + delta)
-        )
-        syncAudioProgress()
-      }
-
-      const seekToRatio = (ratio: number) => {
-        if (!Number.isFinite(audio.duration) || audio.duration <= 0) return
-        audio.currentTime = ratio * audio.duration
-        syncAudioProgress()
-      }
-
-      const onBack = () => skipBy(-10)
-      const onForward = () => skipBy(30)
-      const onSpeed = () => {
-        speedIndex = (speedIndex + 1) % speeds.length
-        audio.playbackRate = speeds[speedIndex]
-        syncSpeedUi()
-      }
-
-      const onPlay = () => {
-        setPlayingUi(true)
-        window.cancelAnimationFrame(rafId)
-        rafId = window.requestAnimationFrame(tick)
-        if ('mediaSession' in navigator) {
-          navigator.mediaSession.metadata = new MediaMetadata({
-            title: articleTitle,
-          })
-          navigator.mediaSession.playbackState = 'playing'
-        }
-      }
-
-      const onPause = () => {
-        setPlayingUi(false)
-        window.cancelAnimationFrame(rafId)
-        syncAudioProgress()
-        if ('mediaSession' in navigator) {
-          navigator.mediaSession.playbackState = 'paused'
-        }
-      }
-
-      const onEnded = () => {
-        setPlayingUi(false)
-        window.cancelAnimationFrame(rafId)
-        renderProgress(1)
-      }
-
-      if ('mediaSession' in navigator) {
-        try {
-          navigator.mediaSession.setActionHandler('play', () => {
-            void audio.play()
-          })
-          navigator.mediaSession.setActionHandler('pause', () => {
-            audio.pause()
-          })
-          navigator.mediaSession.setActionHandler('seekbackward', () => {
-            skipBy(-10)
-          })
-          navigator.mediaSession.setActionHandler('seekforward', () => {
-            skipBy(30)
-          })
-        } catch {
-          // Ignore unsupported MediaSession actions
-        }
-      }
-
-      for (const btn of toggleBtns) btn.addEventListener('click', onToggle)
-      for (const btn of backBtns) btn.addEventListener('click', onBack)
-      for (const btn of forwardBtns) btn.addEventListener('click', onForward)
-      for (const btn of speedBtns) btn.addEventListener('click', onSpeed)
-
-      const unbindWave = bindScrubber(
-        waveEl,
-        seekToRatio,
-        skipBy,
-        onToggle,
-        true
-      )
-      const unbindRail = bindScrubber(
-        railEl,
-        seekToRatio,
-        skipBy,
-        onToggle,
-        false
-      )
-
-      audio.addEventListener('loadedmetadata', syncAudioProgress)
-      audio.addEventListener('timeupdate', syncAudioProgress)
-      audio.addEventListener('play', onPlay)
-      audio.addEventListener('pause', onPause)
-      audio.addEventListener('ended', onEnded)
-
-      cleanupAudioPlayer = () => {
-        window.cancelAnimationFrame(rafId)
-        audio.pause()
-        cleanupShared()
-        unbindWave()
-        unbindRail()
-        for (const btn of toggleBtns) btn.removeEventListener('click', onToggle)
-        for (const btn of backBtns) btn.removeEventListener('click', onBack)
-        for (const btn of forwardBtns)
-          btn.removeEventListener('click', onForward)
-        for (const btn of speedBtns) btn.removeEventListener('click', onSpeed)
-        audio.removeEventListener('loadedmetadata', syncAudioProgress)
-        audio.removeEventListener('timeupdate', syncAudioProgress)
-        audio.removeEventListener('play', onPlay)
-        audio.removeEventListener('pause', onPause)
-        audio.removeEventListener('ended', onEnded)
-      }
-      return
-    }
-
-    // Mode 2: Browser speechSynthesis fallback with estimated timeline & scrubbing
-    if (!('speechSynthesis' in window)) {
+    if (!audio && !synth) {
       root.classList.add('hidden')
       dock.classList.add('hidden')
       cleanupAudioPlayer = cleanupShared
       return
     }
 
-    const synth = window.speechSynthesis
+    let activeMode: 'r2' | 'tts' = audio ? 'r2' : 'tts'
+    let wantsR2Play = false
+    let r2Retries = 0
+    let retryTimer: number | undefined
+    let probeTimer: number | undefined
+    let recoveryArmed = false
+    let r2ReadyForHandoff = false
+    let r2RafId = 0
+
+    // TTS state
     let isSpeaking = false
     let isPaused = false
     let segments: string[] = []
@@ -940,7 +808,18 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
     let segmentStartedAt = 0
     let segmentElapsedBeforePause = 0
     let speakToken = 0
-    let rafId = 0
+    let ttsRafId = 0
+
+    const clearTimers = () => {
+      if (retryTimer !== undefined) {
+        window.clearTimeout(retryTimer)
+        retryTimer = undefined
+      }
+      if (probeTimer !== undefined) {
+        window.clearTimeout(probeTimer)
+        probeTimer = undefined
+      }
+    }
 
     const ensureSegments = () => {
       if (segments.length > 0) return true
@@ -995,11 +874,12 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
     const tickTts = () => {
       syncTtsProgress()
       if (isSpeaking && !isPaused) {
-        rafId = window.requestAnimationFrame(tickTts)
+        ttsRafId = window.requestAnimationFrame(tickTts)
       }
     }
 
     const pickVoice = (): SpeechSynthesisVoice | null => {
+      if (!synth) return null
       const voices = synth.getVoices()
       return (
         voices.find((v) => /brian/i.test(v.name)) ??
@@ -1013,8 +893,8 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
 
     const stopSpeech = (completed = false) => {
       speakToken += 1
-      window.cancelAnimationFrame(rafId)
-      synth.cancel()
+      window.cancelAnimationFrame(ttsRafId)
+      synth?.cancel()
       isSpeaking = false
       isPaused = false
       segmentElapsedBeforePause = 0
@@ -1025,8 +905,72 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       }
     }
 
+    const scheduleBackgroundProbe = (delayMs: number) => {
+      if (!audio || !recoveryArmed || activeMode !== 'tts') return
+      if (probeTimer !== undefined) window.clearTimeout(probeTimer)
+      probeTimer = window.setTimeout(() => {
+        probeTimer = undefined
+        if (!recoveryArmed || activeMode !== 'tts' || r2ReadyForHandoff) return
+        if (navigator.onLine) {
+          audio.load()
+        }
+      }, delayMs)
+    }
+
+    const armR2Recovery = () => {
+      if (!audio || recoveryArmed) return
+      recoveryArmed = true
+      r2ReadyForHandoff = false
+      if (navigator.onLine) {
+        scheduleBackgroundProbe(8000)
+      }
+    }
+
+    const syncAudioProgress = () => {
+      if (!audio) return
+      if (Number.isFinite(audio.duration) && audio.duration > 0) {
+        renderProgress(audio.currentTime / audio.duration)
+      }
+    }
+
+    const tickR2 = () => {
+      syncAudioProgress()
+      if (audio && !audio.paused && !audio.ended) {
+        r2RafId = window.requestAnimationFrame(tickR2)
+      }
+    }
+
+    const handoffToR2 = (ratio: number, autoPlay: boolean) => {
+      if (!audio || !Number.isFinite(audio.duration) || audio.duration <= 0) {
+        return
+      }
+      speakToken += 1
+      window.cancelAnimationFrame(ttsRafId)
+      synth?.cancel()
+      isSpeaking = false
+      isPaused = false
+      segmentElapsedBeforePause = 0
+
+      clearTimers()
+      recoveryArmed = false
+      r2ReadyForHandoff = false
+      r2Retries = 0
+      activeMode = 'r2'
+
+      const clampedRatio = Math.min(1, Math.max(0, ratio))
+      audio.currentTime = clampedRatio * audio.duration
+      audio.playbackRate = speeds[speedIndex]
+      renderProgress(clampedRatio)
+
+      if (autoPlay) {
+        void playR2()
+      } else {
+        setPlayingUi(false)
+      }
+    }
+
     const speakFromCurrent = () => {
-      if (!isSpeaking || segmentIndex >= segments.length) {
+      if (!synth || !isSpeaking || segmentIndex >= segments.length) {
         stopSpeech(true)
         return
       }
@@ -1042,6 +986,24 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
         if (token !== speakToken || !isSpeaking) return
         segmentIndex += 1
         segmentElapsedBeforePause = 0
+        if (segmentIndex >= segments.length) {
+          stopSpeech(true)
+          return
+        }
+        // Hand back to R2 audio cleanly at paragraph boundary if recovered
+        if (
+          r2ReadyForHandoff &&
+          audio &&
+          Number.isFinite(audio.duration) &&
+          audio.duration > 0
+        ) {
+          const handoffRatio =
+            totalDuration > 0
+              ? (segmentStarts[segmentIndex] ?? 0) / totalDuration
+              : currentProgress
+          handoffToR2(handoffRatio, true)
+          return
+        }
         speakFromCurrent()
       }
       utterance.onerror = () => {
@@ -1050,13 +1012,13 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       }
 
       synth.speak(utterance)
-      window.cancelAnimationFrame(rafId)
-      rafId = window.requestAnimationFrame(tickTts)
+      window.cancelAnimationFrame(ttsRafId)
+      ttsRafId = window.requestAnimationFrame(tickTts)
     }
 
-    const jumpToTime = (targetTime: number) => {
-      if (!ensureSegments() || totalDuration <= 0) return
-      const clamped = Math.min(totalDuration, Math.max(0, targetTime))
+    const setTtsPositionFromRatio = (ratio: number) => {
+      if (!ensureSegments() || totalDuration <= 0) return false
+      const clamped = Math.min(1, Math.max(0, ratio)) * totalDuration
       let nextIdx = segments.length - 1
       for (let i = 0; i < segmentStarts.length; i += 1) {
         if (clamped < segmentStarts[i] + segmentDurations[i]) {
@@ -1071,46 +1033,155 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
           ? (segmentStarts[segmentIndex] ?? 0) / totalDuration
           : 0
       )
+      return true
+    }
+
+    const switchToTtsFallback = (autoPlay: boolean, resumeRatio: number) => {
+      if (!synth) {
+        wantsR2Play = false
+        setPlayingUi(false)
+        return
+      }
+      if (audio) {
+        window.cancelAnimationFrame(r2RafId)
+        audio.pause()
+      }
+      wantsR2Play = false
+      activeMode = 'tts'
+      armR2Recovery()
+
+      if (!setTtsPositionFromRatio(resumeRatio)) {
+        setPlayingUi(false)
+        return
+      }
+
+      if (autoPlay) {
+        synth.cancel()
+        isSpeaking = true
+        isPaused = false
+        setPlayingUi(true)
+        speakFromCurrent()
+      } else {
+        setPlayingUi(false)
+      }
+    }
+
+    const handleR2Failure = () => {
+      if (!audio || activeMode !== 'r2') return
+      if (retryTimer !== undefined) return
+
+      if (navigator.onLine && r2Retries < 1) {
+        r2Retries += 1
+        const savedTime = Number.isFinite(audio.currentTime)
+          ? audio.currentTime
+          : 0
+        const resumeAfterRetry = wantsR2Play
+        retryTimer = window.setTimeout(() => {
+          retryTimer = undefined
+          if (activeMode !== 'r2') return
+          audio.load()
+          if (savedTime > 0) {
+            const restoreTime = () => {
+              if (Number.isFinite(audio.duration) && audio.duration > 0) {
+                audio.currentTime = Math.min(audio.duration, savedTime)
+              }
+            }
+            audio.addEventListener('loadedmetadata', restoreTime, {
+              once: true,
+            })
+          }
+          if (resumeAfterRetry) {
+            void playR2()
+          }
+        }, 1000)
+        return
+      }
+
+      switchToTtsFallback(wantsR2Play, currentProgress)
+    }
+
+    const playR2 = async () => {
+      if (!audio) return
+      wantsR2Play = true
+      if (!navigator.onLine && audio.readyState < 2) {
+        switchToTtsFallback(true, currentProgress)
+        return
+      }
+      try {
+        await audio.play()
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return
+        handleR2Failure()
+      }
+    }
+
+    const jumpTtsToTime = (targetTime: number) => {
+      if (!ensureSegments() || totalDuration <= 0) return
+      const clamped = Math.min(totalDuration, Math.max(0, targetTime))
+      setTtsPositionFromRatio(clamped / totalDuration)
 
       if (isSpeaking && !isPaused) {
         speakToken += 1
-        synth.cancel()
+        synth?.cancel()
         speakFromCurrent()
       } else if (isSpeaking && isPaused) {
         speakToken += 1
-        synth.cancel()
+        synth?.cancel()
         isSpeaking = false
         isPaused = false
         setPlayingUi(false)
       }
     }
 
-    const skipBy = (delta: number) => {
-      if (!ensureSegments()) return
-      jumpToTime(getCurrentEstimatedTime() + delta)
-    }
-
-    const seekToRatio = (ratio: number) => {
-      if (!ensureSegments()) return
-      jumpToTime(ratio * totalDuration)
-    }
-
     const onToggle = () => {
+      if (activeMode === 'r2' && audio) {
+        if (audio.paused) {
+          void playR2()
+        } else {
+          wantsR2Play = false
+          audio.pause()
+        }
+        return
+      }
+
+      if (!synth) return
       if (isSpeaking && !isPaused) {
         segmentElapsedBeforePause +=
           ((performance.now() - segmentStartedAt) / 1000) * speeds[speedIndex]
         synth.pause()
         isPaused = true
-        window.cancelAnimationFrame(rafId)
+        window.cancelAnimationFrame(ttsRafId)
         setPlayingUi(false)
         return
       }
       if (isSpeaking && isPaused) {
+        if (
+          r2ReadyForHandoff &&
+          audio &&
+          Number.isFinite(audio.duration) &&
+          audio.duration > 0
+        ) {
+          const ratio =
+            totalDuration > 0
+              ? getCurrentEstimatedTime() / totalDuration
+              : currentProgress
+          handoffToR2(ratio, true)
+          return
+        }
         synth.resume()
         isPaused = false
         segmentStartedAt = performance.now()
         setPlayingUi(true)
-        rafId = window.requestAnimationFrame(tickTts)
+        ttsRafId = window.requestAnimationFrame(tickTts)
+        return
+      }
+      if (
+        r2ReadyForHandoff &&
+        audio &&
+        Number.isFinite(audio.duration) &&
+        audio.duration > 0
+      ) {
+        handoffToR2(currentProgress, true)
         return
       }
       if (!ensureSegments()) return
@@ -1125,15 +1196,127 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       speakFromCurrent()
     }
 
+    const skipBy = (delta: number) => {
+      if (activeMode === 'r2' && audio) {
+        const max = Number.isFinite(audio.duration) ? audio.duration : Infinity
+        audio.currentTime = Math.min(
+          max,
+          Math.max(0, audio.currentTime + delta)
+        )
+        syncAudioProgress()
+        return
+      }
+      if (!ensureSegments()) return
+      jumpTtsToTime(getCurrentEstimatedTime() + delta)
+    }
+
+    const seekToRatio = (ratio: number) => {
+      if (activeMode === 'r2' && audio) {
+        if (!Number.isFinite(audio.duration) || audio.duration <= 0) return
+        audio.currentTime = ratio * audio.duration
+        syncAudioProgress()
+        return
+      }
+      if (!ensureSegments()) return
+      jumpTtsToTime(ratio * totalDuration)
+    }
+
     const onBack = () => skipBy(-10)
     const onForward = () => skipBy(30)
     const onSpeed = () => {
       speedIndex = (speedIndex + 1) % speeds.length
       syncSpeedUi()
-      if (isSpeaking && !isPaused) {
+      if (activeMode === 'r2' && audio) {
+        audio.playbackRate = speeds[speedIndex]
+        return
+      }
+      if (synth && isSpeaking && !isPaused) {
         speakToken += 1
         synth.cancel()
         speakFromCurrent()
+      }
+    }
+
+    const onR2Play = () => {
+      if (activeMode !== 'r2') return
+      r2Retries = 0
+      setPlayingUi(true)
+      window.cancelAnimationFrame(r2RafId)
+      r2RafId = window.requestAnimationFrame(tickR2)
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: articleTitle,
+        })
+        navigator.mediaSession.playbackState = 'playing'
+      }
+    }
+
+    const onR2Pause = () => {
+      if (activeMode !== 'r2') return
+      setPlayingUi(false)
+      window.cancelAnimationFrame(r2RafId)
+      syncAudioProgress()
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.playbackState = 'paused'
+      }
+    }
+
+    const onR2Ended = () => {
+      if (activeMode !== 'r2') return
+      wantsR2Play = false
+      setPlayingUi(false)
+      window.cancelAnimationFrame(r2RafId)
+      renderProgress(1)
+    }
+
+    const onR2CanPlay = () => {
+      if (activeMode === 'tts' && recoveryArmed && audio) {
+        r2ReadyForHandoff = true
+        if (!isSpeaking) {
+          handoffToR2(currentProgress, false)
+        }
+      }
+    }
+
+    const onR2Error = () => {
+      if (activeMode === 'r2') {
+        handleR2Failure()
+      } else if (activeMode === 'tts' && recoveryArmed && navigator.onLine) {
+        scheduleBackgroundProbe(10000)
+      }
+    }
+
+    const onOnline = () => {
+      if (activeMode === 'tts' && recoveryArmed && !r2ReadyForHandoff) {
+        audio?.load()
+      }
+    }
+
+    if (audio && 'mediaSession' in navigator) {
+      try {
+        navigator.mediaSession.setActionHandler('play', () => {
+          if (activeMode === 'r2') {
+            void playR2()
+          } else {
+            onToggle()
+          }
+        })
+        navigator.mediaSession.setActionHandler('pause', () => {
+          if (activeMode === 'r2') {
+            wantsR2Play = false
+            audio.pause()
+          } else if (isSpeaking && !isPaused) {
+            onToggle()
+          }
+        })
+        navigator.mediaSession.setActionHandler('seekbackward', () => {
+          skipBy(-10)
+        })
+        navigator.mediaSession.setActionHandler('seekforward', () => {
+          skipBy(30)
+        })
+      } catch {
+        // Ignore unsupported MediaSession actions
       }
     }
 
@@ -1151,17 +1334,37 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       false
     )
 
+    audio?.addEventListener('loadedmetadata', syncAudioProgress)
+    audio?.addEventListener('timeupdate', syncAudioProgress)
+    audio?.addEventListener('play', onR2Play)
+    audio?.addEventListener('pause', onR2Pause)
+    audio?.addEventListener('ended', onR2Ended)
+    audio?.addEventListener('canplay', onR2CanPlay)
+    audio?.addEventListener('error', onR2Error)
+    window.addEventListener('online', onOnline)
+
     cleanupAudioPlayer = () => {
       speakToken += 1
-      window.cancelAnimationFrame(rafId)
-      synth.cancel()
+      clearTimers()
+      window.cancelAnimationFrame(r2RafId)
+      window.cancelAnimationFrame(ttsRafId)
+      audio?.pause()
+      synth?.cancel()
       cleanupShared()
       unbindWave()
       unbindRail()
+      window.removeEventListener('online', onOnline)
       for (const btn of toggleBtns) btn.removeEventListener('click', onToggle)
       for (const btn of backBtns) btn.removeEventListener('click', onBack)
       for (const btn of forwardBtns) btn.removeEventListener('click', onForward)
       for (const btn of speedBtns) btn.removeEventListener('click', onSpeed)
+      audio?.removeEventListener('loadedmetadata', syncAudioProgress)
+      audio?.removeEventListener('timeupdate', syncAudioProgress)
+      audio?.removeEventListener('play', onR2Play)
+      audio?.removeEventListener('pause', onR2Pause)
+      audio?.removeEventListener('ended', onR2Ended)
+      audio?.removeEventListener('canplay', onR2CanPlay)
+      audio?.removeEventListener('error', onR2Error)
     }
   }
 

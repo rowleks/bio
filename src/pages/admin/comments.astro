@@ -96,7 +96,8 @@ const apiUrl = siteConfig.comments.apiUrl
     created_at: string
   }
 
-  const STORAGE_KEY = 'bio_comments_admin_secret'
+  const STORAGE_KEY = 'bio_comments_admin_token'
+  const LEGACY_STORAGE_KEY = 'bio_comments_admin_secret'
   let cleanupAdmin: (() => void) | null = null
 
   function formatDate(iso: string): string {
@@ -138,6 +139,7 @@ const apiUrl = siteConfig.comments.apiUrl
 
     if (!unlockForm || !listEl || !apiUrl) return
 
+    sessionStorage.removeItem(LEGACY_STORAGE_KEY)
     let token = sessionStorage.getItem(STORAGE_KEY) || ''
     let comments: AdminComment[] = []
 
@@ -210,7 +212,7 @@ const apiUrl = siteConfig.comments.apiUrl
         }
 
         const slugLink = document.createElement('a')
-        slugLink.href = `/blog/${item.post_slug}`
+        slugLink.href = `/blog/${encodeURIComponent(item.post_slug)}`
         slugLink.className =
           'mt-1 block truncate font-mono text-[11px] text-ink-faint transition-colors duration-200 hover:text-ink'
         slugLink.textContent = `/blog/${item.post_slug}`
@@ -241,6 +243,12 @@ const apiUrl = siteConfig.comments.apiUrl
               token = ''
               setLockedUi(true)
               setStatus('Session expired. Please unlock again.')
+              return
+            }
+            if (res.status === 429) {
+              deleteBtn.disabled = false
+              deleteBtn.textContent = 'delete'
+              setStatus('Too many attempts. Please wait before trying again.')
               return
             }
             if (!res.ok) throw new Error('Delete failed')
@@ -279,7 +287,11 @@ const apiUrl = siteConfig.comments.apiUrl
           sessionStorage.removeItem(STORAGE_KEY)
           token = ''
           setLockedUi(true)
-          setStatus('Invalid admin secret.')
+          setStatus('Session expired. Please unlock again.')
+          return
+        }
+        if (res.status === 429) {
+          setStatus('Too many attempts. Please wait before trying again.')
           return
         }
         if (!res.ok) throw new Error('Failed to load comments')
@@ -294,13 +306,38 @@ const apiUrl = siteConfig.comments.apiUrl
       }
     }
 
-    const onUnlock = (event: SubmitEvent) => {
+    const onUnlock = async (event: SubmitEvent) => {
       event.preventDefault()
       const val = (secretInput?.value ?? '').trim()
       if (!val) return
-      token = val
       if (secretInput) secretInput.value = ''
-      void loadComments()
+      setStatus('Unlocking…')
+
+      try {
+        const res = await fetch(`${apiUrl}/admin/session`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ secret: val }),
+        })
+        if (res.status === 401) {
+          setLockedUi(true)
+          setStatus('Invalid admin secret.')
+          return
+        }
+        if (res.status === 429) {
+          setLockedUi(true)
+          setStatus('Too many failed attempts. Please try again later.')
+          return
+        }
+        if (!res.ok) throw new Error('Failed to create session')
+        const data = (await res.json()) as { token?: string }
+        if (!data.token) throw new Error('Missing session token')
+        token = data.token
+        sessionStorage.setItem(STORAGE_KEY, token)
+        await loadComments()
+      } catch {
+        setStatus('Could not reach comments API.')
+      }
     }
 
     const onRefresh = () => {
