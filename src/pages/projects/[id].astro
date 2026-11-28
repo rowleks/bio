@@ -57,15 +57,16 @@ const {
       </p>
 
       {(liveUrl || repoUrl) && (
-        <div class="mt-7 flex flex-wrap items-center gap-6 text-sm font-bold">
+        <div class="mt-7 flex flex-wrap items-center gap-3 font-mono text-xs font-medium">
           {liveUrl && (
             <a
               href={liveUrl}
               target="_blank"
               rel="noopener noreferrer"
-              class="link-underline text-ink"
+              class="inline-flex items-center gap-1.5 rounded-xs border border-ink bg-ink px-3.5 py-2 text-canvas transition-opacity duration-200 hover:opacity-85"
             >
-              live preview ↗
+              <span>live preview</span>
+              <span aria-hidden="true">↗</span>
             </a>
           )}
           {repoUrl && (
@@ -73,9 +74,10 @@ const {
               href={repoUrl}
               target="_blank"
               rel="noopener noreferrer"
-              class="link-underline text-ink-muted hover:text-ink"
+              class="inline-flex items-center gap-1.5 rounded-xs border border-hairline bg-surface px-3.5 py-2 text-ink-muted transition-colors duration-200 hover:border-hairline-strong hover:bg-surface-hover hover:text-ink"
             >
-              source code ↗
+              <span>source code</span>
+              <span aria-hidden="true">↗</span>
             </a>
           )}
         </div>
@@ -120,25 +122,31 @@ const {
     {(prevProject || nextProject) && (
       <nav
         aria-label="More projects"
-        class="mt-20 flex flex-col justify-between gap-6 border-t border-hairline pt-10 sm:flex-row sm:items-baseline"
+        class="mt-20 grid gap-4 border-t border-hairline pt-10 sm:grid-cols-2"
       >
         <div>
           {prevProject && (
-            <a href={`/projects/${prevProject.id}`} class="group block">
-              <span class="block text-xs font-medium text-ink-faint">
-                Previous
+            <a
+              href={`/projects/${prevProject.id}`}
+              class="group block h-full rounded-xs border border-hairline bg-surface p-4 transition-colors duration-200 hover:border-hairline-strong hover:bg-surface-hover"
+            >
+              <span class="block font-mono text-xs text-ink-faint">
+                ← Previous
               </span>
-              <span class="mt-1 inline-block text-base font-bold tracking-tight text-ink transition-opacity duration-200 group-hover:opacity-70">
+              <span class="mt-1.5 block text-base font-bold tracking-tight text-ink">
                 {prevProject.data.title}
               </span>
             </a>
           )}
         </div>
-        <div class="sm:text-right">
+        <div>
           {nextProject && (
-            <a href={`/projects/${nextProject.id}`} class="group block">
-              <span class="block text-xs font-medium text-ink-faint">Next</span>
-              <span class="mt-1 inline-block text-base font-bold tracking-tight text-ink transition-opacity duration-200 group-hover:opacity-70">
+            <a
+              href={`/projects/${nextProject.id}`}
+              class="group block h-full rounded-xs border border-hairline bg-surface p-4 transition-colors duration-200 hover:border-hairline-strong hover:bg-surface-hover sm:text-right"
+            >
+              <span class="block font-mono text-xs text-ink-faint">Next →</span>
+              <span class="mt-1.5 block text-base font-bold tracking-tight text-ink">
                 {nextProject.data.title}
               </span>
             </a>

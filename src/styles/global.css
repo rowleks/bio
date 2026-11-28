@@ -14,10 +14,13 @@
 
   --color-canvas: var(--bg);
   --color-canvas-hover: var(--bg-hover);
+  --color-surface: var(--surface);
+  --color-surface-hover: var(--surface-hover);
   --color-ink: var(--fg);
   --color-ink-muted: var(--fg-muted);
   --color-ink-faint: var(--fg-faint);
   --color-hairline: var(--border);
+  --color-hairline-subtle: var(--border-subtle);
   --color-hairline-strong: var(--border-strong);
 }
 
@@ -25,10 +28,13 @@
 :root {
   --bg: oklch(100% 0 0);
   --bg-hover: oklch(97.02% 0 0);
+  --surface: oklch(98.2% 0 0);
+  --surface-hover: oklch(95.2% 0 0);
   --fg: oklch(0% 0 0);
   --fg-muted: oklch(43.86% 0 0);
   --fg-faint: oklch(52.78% 0 0);
-  --border: oklch(92.19% 0 0);
+  --border: oklch(90.5% 0 0);
+  --border-subtle: oklch(94.5% 0 0);
   --border-strong: oklch(56.58% 0 0);
   color-scheme: light;
 }
@@ -37,10 +43,13 @@
 .dark {
   --bg: oklch(0% 0 0);
   --bg-hover: oklch(15.43% 0 0);
+  --surface: oklch(8.8% 0 0);
+  --surface-hover: oklch(14.2% 0 0);
   --fg: oklch(100% 0 0);
   --fg-muted: oklch(71.55% 0 0);
   --fg-faint: oklch(59.99% 0 0);
   --border: oklch(23.93% 0 0);
+  --border-subtle: oklch(17.5% 0 0);
   --border-strong: oklch(56.58% 0 0);
   color-scheme: dark;
 }
