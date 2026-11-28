@@ -17,7 +17,7 @@ _Docker_
 
 Welcome to Part 3 of my beginner friendly Docker series where I share what I learnt from taking the [**Full Stack Open**](https://fullstackopen.com/en/) Docker course.
 
-In [**Part 1**](https://medium.com/stackademic/learning-docker-from-scratch-how-to-setup-docker-on-windows-f7664989c6ec), we learnt how to install WSL and Docker Desktop on Windows and understood how Docker Desktop works internally, while in [**Part 2**](https://medium.com/stackademic/docker-fundamentals-part-2-images-and-containers-fcb5f0e56217) we explored Docker images and containers, ran an Ubuntu container and installed packages in it and created our own Docker image from it using docker commit. If you’re unfamiliar with these concepts, I recommend reviewing those parts, as this part builds upon them.
+In [**Part 1**](/blog/learning-docker-from-scratch-how-to-setup-docker-on-windows), we learnt how to install WSL and Docker Desktop on Windows and understood how Docker Desktop works internally, while in [**Part 2**](/blog/docker-fundamentals-part-2-images-and-containers) we explored Docker images and containers, ran an Ubuntu container and installed packages in it and created our own Docker image from it using docker commit. If you’re unfamiliar with these concepts, I recommend reviewing those parts, as this part builds upon them.
 
 We manually added programs to an existing image and used docker commit to create a new one to better understand Docker’s inner workings, though this isn’t the usual approach in real-world projects.
 
@@ -27,7 +27,7 @@ This is a comprehensive guide, but I promise the value it provides is well worth
 
 ## The Need for a Better Approach
 
-In [Part 2](https://medium.com/stackademic/docker-fundamentals-part-2-images-and-containers-fcb5f0e56217), we installed software manually inside a running container and then used docker commit to save the result as an image.
+In [Part 2](/blog/docker-fundamentals-part-2-images-and-containers), we installed software manually inside a running container and then used docker commit to save the result as an image.
 
 While this worked for demo purposes, there are a few problems using this approach:
 
@@ -72,7 +72,7 @@ Breaking this down:
 
 — **CMD [“node”, “index.js”]** Defines the default command when the container starts.
 
-> This is not the most efficient way to build an image using Dockerfiles as we’ll soon find out but for now this is a massive improvement from the previous manual approach we used in [**Part 2**](https://medium.com/stackademic/docker-fundamentals-part-2-images-and-containers-fcb5f0e56217)**.**
+> This is not the most efficient way to build an image using Dockerfiles as we’ll soon find out but for now this is a massive improvement from the previous manual approach we used in [**Part 2**](/blog/docker-fundamentals-part-2-images-and-containers)**.**
 
 ## Building an Image with a Dockerfile
 
@@ -808,7 +808,7 @@ This is handy for verifying that your application is writing to Redis correctly,
 
 That was a lot of ground to cover but look at how far we’ve come from where we started.
 
-We began by replacing the manual docker commit approach from [**Part 2**](https://medium.com/stackademic/docker-fundamentals-part-2-images-and-containers-fcb5f0e56217) with Dockerfiles — a structured, repeatable way to define exactly how an image should be built. From there we looked at how to write a production-grade Dockerfile by choosing a slimmer base image, using npm ci for deterministic installs, ordering layers for cache efficiency, and running the application as a non-root user. We then took that a step further with multi-stage builds, which let us keep build-time tools and source files completely out of the final image.
+We began by replacing the manual docker commit approach from [**Part 2**](/blog/docker-fundamentals-part-2-images-and-containers) with Dockerfiles — a structured, repeatable way to define exactly how an image should be built. From there we looked at how to write a production-grade Dockerfile by choosing a slimmer base image, using npm ci for deterministic installs, ordering layers for cache efficiency, and running the application as a non-root user. We then took that a step further with multi-stage builds, which let us keep build-time tools and source files completely out of the final image.
 
 On the compose side, we went from a single-service example to a real multi-container setup with a Node.js backend, a MongoDB database, and a Redis instance — all connected, configured, and managed with a single command. Along the way we covered bind mounts for initializing the database and persisting data, named volumes, health checks, and how services discover each other by name within the compose network.
 

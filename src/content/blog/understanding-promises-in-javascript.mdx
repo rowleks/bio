@@ -7,6 +7,8 @@ readingTime: '9 min read'
 featured: false
 source: 'local'
 canonicalUrl: 'https://medium.com/@rowleks/understanding-promises-in-javascript-d853f4190e97'
+audioUrl: 'https://pub-8259ed81fc0946c5b9d6222d786d90fe.r2.dev/blog/understanding-promises-in-javascript.webm'
+audioDuration: '7:48'
 ---
 
 ![JavaScript Promises](https://cdn-images-1.medium.com/max/800/0*8a1EzchyA52Zi2_6.jpeg)
@@ -71,7 +73,7 @@ console.log(myPromise)
 
 In the above example, `setTimeout` is the asynchronous operation that calls (after 2 seconds) the `resolve` callback function when the _success_ variable is `true` otherwise it calls the `reject` callback function when _success_ is `false`
 
-The `myExecutor` _named_ callback function is passed to the `Promise` constructor, but we could just as well used an inline _anonymous_ or _arrow_ callback function. Feel free to brush up on callback functions in my previous post on [Understanding Callback Functions in JavaScript](https://medium.com/@rowleks/understanding-callback-functions-in-javascript-84d9aeeb0707).
+The `myExecutor` _named_ callback function is passed to the `Promise` constructor, but we could just as well used an inline _anonymous_ or _arrow_ callback function. Feel free to brush up on callback functions in my previous post on [Understanding Callback Functions in JavaScript](/blog/understanding-callback-functions-in-javascript).
 
 > **Side Note:** Going forward, I’ll be declaring callback functions using anonymous functions. I thing it’s easier to tell that an argument is a function if it literally has the **function** keyword in it. You can follow along using your preferred method.
 
