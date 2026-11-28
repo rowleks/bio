@@ -6,7 +6,7 @@ import { getAllPosts } from '@/lib/blog'
 const posts = await getAllPosts()
 const allTags = Array.from(new Set(posts.flatMap((p) => p.tags))).sort()
 const VISIBLE_TAG_LIMIT = 10
-const PAGE_SIZE = 7
+const PAGE_SIZE = 10
 const hasExtraTags = allTags.length > VISIBLE_TAG_LIMIT
 const extraTagCount = Math.max(0, allTags.length - VISIBLE_TAG_LIMIT)
 const localCount = posts.filter((p) => p.source === 'local').length

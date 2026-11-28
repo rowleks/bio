@@ -29,6 +29,15 @@ for (let i = 0; i < BAR_COUNT; i += 1) {
   waveBars.push(height)
 }
 
+const BAR_STEP = 6
+const BAR_WIDTH = 3.6
+const SVG_WIDTH = BAR_COUNT * BAR_STEP - (BAR_STEP - BAR_WIDTH)
+const SVG_HEIGHT = 32
+const uid = (seed >>> 0).toString(36)
+const waveGroupId = `wave-bars-${uid}`
+const playedClipId = `wave-played-${uid}`
+const hoverClipId = `wave-hover-${uid}`
+
 const RING_RADIUS = 22
 const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
 ---
@@ -38,13 +47,15 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
   data-audio-url={audioUrl ?? ''}
   data-article-title={title}
   data-ring-circumference={RING_CIRCUMFERENCE}
+  data-svg-width={SVG_WIDTH}
   class="mt-8 border-y border-hairline py-4"
 >
   {audioUrl && <audio data-audio-el src={audioUrl} preload="metadata" />}
 
-  <div class="flex items-center gap-2.5 sm:gap-3.5">
+  <div class="flex items-center gap-2 sm:gap-3.5">
     <button
       type="button"
+      title="Listen to article"
       data-audio-toggle
       data-playing="false"
       aria-label={`Listen to ${title}`}
@@ -75,29 +86,29 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
         type="button"
         data-audio-back
         aria-label="Rewind 10 seconds"
-        title="Back 10s"
-        class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors duration-200 hover:bg-canvas-hover hover:text-ink"
+        title="Rewind 10 seconds"
+        class="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors duration-200 hover:bg-canvas-hover hover:text-ink"
       >
-        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path
-            d="M12 5a7 7 0 1 1-6.32 4"
+            d="M12 4.5a7.5 7.5 0 1 1-6.77 4.28"
             stroke="currentColor"
-            stroke-width="1.5"
+            stroke-width="1.65"
             stroke-linecap="round"
           ></path>
           <path
-            d="M9.5 2.75 12.25 5l-2.75 2.25"
+            d="M9.25 2.25 12.25 4.5l-3 2.25"
             stroke="currentColor"
-            stroke-width="1.5"
+            stroke-width="1.65"
             stroke-linecap="round"
             stroke-linejoin="round"
           ></path>
           <text
             x="12"
-            y="15"
+            y="15.2"
             text-anchor="middle"
             fill="currentColor"
-            font-size="7.2"
+            font-size="8.2"
             font-weight="700"
             font-family="var(--font-mono)"
           >
@@ -110,29 +121,29 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
         type="button"
         data-audio-forward
         aria-label="Skip forward 30 seconds"
-        title="Forward 30s"
-        class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors duration-200 hover:bg-canvas-hover hover:text-ink"
+        title="Skip forward 30 seconds"
+        class="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors duration-200 hover:bg-canvas-hover hover:text-ink"
       >
-        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path
-            d="M12 5a7 7 0 1 0 6.32 4"
+            d="M12 4.5a7.5 7.5 0 1 0 6.77 4.28"
             stroke="currentColor"
-            stroke-width="1.5"
+            stroke-width="1.65"
             stroke-linecap="round"
           ></path>
           <path
-            d="M14.5 2.75 11.75 5l2.75 2.25"
+            d="M14.75 2.25 11.75 4.5l3 2.25"
             stroke="currentColor"
-            stroke-width="1.5"
+            stroke-width="1.65"
             stroke-linecap="round"
             stroke-linejoin="round"
           ></path>
           <text
             x="12"
-            y="15"
+            y="15.2"
             text-anchor="middle"
             fill="currentColor"
-            font-size="7.2"
+            font-size="8.2"
             font-weight="700"
             font-family="var(--font-mono)"
           >
@@ -150,21 +161,68 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       aria-valuemin="0"
       aria-valuemax="100"
       aria-valuenow="0"
-      class="group flex h-8 flex-1 cursor-pointer touch-none items-center justify-between gap-0.5 px-1 select-none sm:gap-0.75"
+      class="group flex h-8 min-w-0 flex-1 cursor-pointer touch-none items-center px-0.5 select-none sm:px-1"
     >
-      {waveBars.map((height, index) => (
-        <span
-          data-wave-bar
-          data-index={index}
-          data-state="idle"
-          style={`height: ${height}%`}
-          class="audio-wave-bar block min-w-0.5 flex-1 rounded-full"
-        />
-      ))}
+      <svg
+        class="h-8 w-full overflow-hidden"
+        viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <defs>
+          <g id={waveGroupId}>
+            {waveBars.map((height, index) => {
+              const barH =
+                Math.round(Math.max(6, (height / 100) * SVG_HEIGHT) * 10) / 10
+              const y = Math.round(((SVG_HEIGHT - barH) / 2) * 10) / 10
+              return (
+                <rect
+                  x={index * BAR_STEP}
+                  y={y}
+                  width={BAR_WIDTH}
+                  height={barH}
+                  rx="1.5"
+                />
+              )
+            })}
+          </g>
+          <clipPath id={playedClipId}>
+            <rect
+              data-wave-played-clip
+              x="0"
+              y="0"
+              width="0"
+              height={SVG_HEIGHT}
+            ></rect>
+          </clipPath>
+          <clipPath id={hoverClipId}>
+            <rect
+              data-wave-hover-clip
+              x="0"
+              y="0"
+              width="0"
+              height={SVG_HEIGHT}
+            ></rect>
+          </clipPath>
+        </defs>
+
+        <use href={`#${waveGroupId}`} class="fill-hairline-strong/40"></use>
+        <use
+          href={`#${waveGroupId}`}
+          clip-path={`url(#${hoverClipId})`}
+          class="fill-ink-muted/65"
+        ></use>
+        <use
+          href={`#${waveGroupId}`}
+          clip-path={`url(#${playedClipId})`}
+          class="fill-ink"
+        ></use>
+      </svg>
     </div>
 
     <button
       type="button"
+      title="Playback speed (1×)"
       data-audio-speed
       aria-label="Change playback speed"
       class="shrink-0 cursor-pointer rounded-full border border-hairline px-2.5 py-1 font-mono text-[11px] font-medium text-ink-muted transition-colors duration-200 hover:border-hairline-strong hover:text-ink"
@@ -174,20 +232,21 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
   </div>
 </div>
 
-<!-- Floating scroll bubble & expandable mini-player -->
+<!-- Floating scroll bubble & expandable rectangular mini-player -->
 <div
   data-audio-dock
   data-visible="false"
   data-expanded="false"
-  class="audio-dock fixed right-5 bottom-5 z-40 sm:right-8 sm:bottom-8"
+  class="audio-dock pointer-events-none fixed inset-x-3 bottom-3 z-40 sm:inset-x-auto sm:right-8 sm:bottom-8"
 >
   <!-- Collapsed Bubble -->
   <button
     type="button"
     data-audio-bubble
+    title="Open audio player"
     aria-label="Open audio player controls"
     aria-expanded="false"
-    class="audio-bubble relative inline-flex h-12 w-12 cursor-pointer items-center justify-center rounded-full border border-hairline bg-canvas/95 text-ink shadow-lg backdrop-blur-md transition-transform duration-200 hover:scale-105"
+    class="audio-bubble pointer-events-none absolute right-2 bottom-2 inline-flex h-12 w-12 cursor-pointer items-center justify-center rounded-full border border-hairline bg-canvas/95 text-ink shadow-lg backdrop-blur-md hover:scale-105 sm:right-0 sm:bottom-0"
   >
     <svg
       class="pointer-events-none absolute inset-0 h-full w-full -rotate-90"
@@ -238,79 +297,159 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
     </span>
   </button>
 
-  <!-- Expanded Mini-Player Pill -->
+  <!-- Expanded Rectangular Mini-Player -->
   <div
     data-audio-pill
+    inert
     role="region"
     aria-label={`Audio player for ${title}`}
-    class="audio-pill hidden max-w-[calc(100vw-2.5rem)] items-center gap-1.5 rounded-full border border-hairline-strong bg-canvas/95 px-2.5 py-2 shadow-xl backdrop-blur-md sm:gap-2 sm:px-3"
+    class="audio-pill flex w-full flex-col gap-2.5 rounded-xl border border-hairline-strong bg-canvas/95 px-3.5 py-3 shadow-xl backdrop-blur-md sm:w-80"
   >
-    <button
-      type="button"
-      data-audio-toggle
-      data-playing="false"
-      aria-label={`Listen to ${title}`}
-      class="audio-play-btn inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-hairline-strong bg-canvas text-ink transition-colors duration-200 hover:border-ink hover:bg-canvas-hover"
-    >
-      <svg
-        data-icon-play
-        class="h-3 w-3 translate-x-px"
-        viewBox="0 0 16 16"
-        fill="currentColor"
-        aria-hidden="true"
-      >
-        <path d="M4 2.75v10.5L13.25 8 4 2.75Z"></path>
-      </svg>
-      <svg
-        data-icon-pause
-        class="hidden h-3 w-3"
-        viewBox="0 0 16 16"
-        fill="currentColor"
-        aria-hidden="true"
-      >
-        <path d="M4 3h2.75v10H4V3Zm5.25 0H12v10H9.25V3Z"></path>
-      </svg>
-    </button>
-
-    <button
-      type="button"
-      data-audio-back
-      aria-label="Rewind 10 seconds"
-      title="Back 10s"
-      class="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors duration-200 hover:bg-canvas-hover hover:text-ink"
-    >
-      <svg
-        class="h-4.5 w-4.5"
-        viewBox="0 0 24 24"
-        fill="none"
-        aria-hidden="true"
-      >
-        <path
-          d="M12 5a7 7 0 1 1-6.32 4"
-          stroke="currentColor"
-          stroke-width="1.6"
-          stroke-linecap="round"
-        ></path>
-        <path
-          d="M9.5 2.75 12.25 5l-2.75 2.25"
-          stroke="currentColor"
-          stroke-width="1.6"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        ></path>
-        <text
-          x="12"
-          y="15"
-          text-anchor="middle"
-          fill="currentColor"
-          font-size="7.2"
-          font-weight="700"
-          font-family="var(--font-mono)"
+    <div class="flex w-full items-center justify-between gap-2">
+      <div class="flex items-center gap-1">
+        <button
+          type="button"
+          title="Listen to article"
+          data-audio-toggle
+          data-playing="false"
+          aria-label={`Listen to ${title}`}
+          class="audio-play-btn inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-hairline-strong bg-canvas text-ink transition-colors duration-200 hover:border-ink hover:bg-canvas-hover"
         >
-          10
-        </text>
-      </svg>
-    </button>
+          <svg
+            data-icon-play
+            class="h-3.5 w-3.5 translate-x-px"
+            viewBox="0 0 16 16"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path d="M4 2.75v10.5L13.25 8 4 2.75Z"></path>
+          </svg>
+          <svg
+            data-icon-pause
+            class="hidden h-3.5 w-3.5"
+            viewBox="0 0 16 16"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path d="M4 3h2.75v10H4V3Zm5.25 0H12v10H9.25V3Z"></path>
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          data-audio-back
+          aria-label="Rewind 10 seconds"
+          title="Rewind 10 seconds"
+          class="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors duration-200 hover:bg-canvas-hover hover:text-ink"
+        >
+          <svg
+            class="h-6 w-6"
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M12 4.5a7.5 7.5 0 1 1-6.77 4.28"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+            ></path>
+            <path
+              d="M9.25 2.25 12.25 4.5l-3 2.25"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            ></path>
+            <text
+              x="12"
+              y="15.2"
+              text-anchor="middle"
+              fill="currentColor"
+              font-size="8.2"
+              font-weight="700"
+              font-family="var(--font-mono)"
+            >
+              10
+            </text>
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          data-audio-forward
+          aria-label="Skip forward 30 seconds"
+          title="Skip forward 30 seconds"
+          class="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors duration-200 hover:bg-canvas-hover hover:text-ink"
+        >
+          <svg
+            class="h-6 w-6"
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M12 4.5a7.5 7.5 0 1 0 6.77 4.28"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+            ></path>
+            <path
+              d="M14.75 2.25 11.75 4.5l3 2.25"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            ></path>
+            <text
+              x="12"
+              y="15.2"
+              text-anchor="middle"
+              fill="currentColor"
+              font-size="8.2"
+              font-weight="700"
+              font-family="var(--font-mono)"
+            >
+              30
+            </text>
+          </svg>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button
+          type="button"
+          title="Playback speed (1×)"
+          data-audio-speed
+          aria-label="Change playback speed"
+          class="shrink-0 cursor-pointer rounded-full border border-hairline px-2.5 py-1 font-mono text-xs font-medium text-ink-muted transition-colors duration-200 hover:border-hairline-strong hover:text-ink"
+        >
+          1×
+        </button>
+
+        <button
+          type="button"
+          data-audio-collapse
+          aria-label="Minimize audio player"
+          title="Minimize player"
+          class="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-faint transition-colors duration-200 hover:bg-canvas-hover hover:text-ink"
+        >
+          <svg
+            class="h-4 w-4"
+            viewBox="0 0 16 16"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M4.5 4.5 11.5 11.5M11.5 4.5 4.5 11.5"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+            ></path>
+          </svg>
+        </button>
+      </div>
+    </div>
 
     <div
       data-audio-rail
@@ -320,9 +459,9 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       aria-valuemin="0"
       aria-valuemax="100"
       aria-valuenow="0"
-      class="group relative flex h-6 w-24 cursor-pointer touch-none items-center px-0.5 select-none sm:w-36"
+      class="group relative flex h-5 w-full min-w-0 cursor-pointer touch-none items-center select-none"
     >
-      <div class="relative h-1 w-full overflow-hidden rounded-full bg-hairline">
+      <div class="relative h-1.5 w-full overflow-hidden rounded-full bg-hairline">
         <div
           data-rail-fill
           class="h-full w-0 rounded-full bg-ink transition-[width] duration-75"
@@ -331,80 +470,9 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       <span
         data-rail-thumb
         style="left: 0%"
-        class="pointer-events-none absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 scale-75 rounded-full bg-ink opacity-0 transition-all duration-150 group-hover:scale-100 group-hover:opacity-100"
+        class="pointer-events-none absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink transition-transform duration-150 group-hover:scale-125"
       ></span>
     </div>
-
-    <button
-      type="button"
-      data-audio-forward
-      aria-label="Skip forward 30 seconds"
-      title="Forward 30s"
-      class="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors duration-200 hover:bg-canvas-hover hover:text-ink"
-    >
-      <svg
-        class="h-4.5 w-4.5"
-        viewBox="0 0 24 24"
-        fill="none"
-        aria-hidden="true"
-      >
-        <path
-          d="M12 5a7 7 0 1 0 6.32 4"
-          stroke="currentColor"
-          stroke-width="1.6"
-          stroke-linecap="round"
-        ></path>
-        <path
-          d="M14.5 2.75 11.75 5l2.75 2.25"
-          stroke="currentColor"
-          stroke-width="1.6"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        ></path>
-        <text
-          x="12"
-          y="15"
-          text-anchor="middle"
-          fill="currentColor"
-          font-size="7.2"
-          font-weight="700"
-          font-family="var(--font-mono)"
-        >
-          30
-        </text>
-      </svg>
-    </button>
-
-    <button
-      type="button"
-      data-audio-speed
-      aria-label="Change playback speed"
-      class="shrink-0 cursor-pointer rounded-full border border-hairline px-2 py-0.5 font-mono text-[11px] font-medium text-ink-muted transition-colors duration-200 hover:border-hairline-strong hover:text-ink"
-    >
-      1×
-    </button>
-
-    <button
-      type="button"
-      data-audio-collapse
-      aria-label="Minimize audio player"
-      title="Minimize"
-      class="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-faint transition-colors duration-200 hover:bg-canvas-hover hover:text-ink"
-    >
-      <svg
-        class="h-3.5 w-3.5"
-        viewBox="0 0 16 16"
-        fill="none"
-        aria-hidden="true"
-      >
-        <path
-          d="M4.5 4.5 11.5 11.5M11.5 4.5 4.5 11.5"
-          stroke="currentColor"
-          stroke-width="1.5"
-          stroke-linecap="round"
-        ></path>
-      </svg>
-    </button>
   </div>
 </div>
 
@@ -422,6 +490,7 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
     const audioUrl = root.dataset.audioUrl ?? ''
     const articleTitle = root.dataset.articleTitle ?? ''
     const ringCircumference = Number(root.dataset.ringCircumference ?? '138.23')
+    const svgWidth = Number(root.dataset.svgWidth ?? '285.6')
 
     const toggleBtns = Array.from(
       document.querySelectorAll<HTMLButtonElement>('[data-audio-toggle]')
@@ -437,8 +506,11 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
     )
 
     const waveEl = root.querySelector<HTMLElement>('[data-audio-wave]')
-    const waveBars = Array.from(
-      root.querySelectorAll<HTMLElement>('[data-wave-bar]')
+    const playedClipRect = root.querySelector<SVGRectElement>(
+      '[data-wave-played-clip]'
+    )
+    const hoverClipRect = root.querySelector<SVGRectElement>(
+      '[data-wave-hover-clip]'
     )
 
     const bubbleBtn = dock.querySelector<HTMLButtonElement>(
@@ -459,19 +531,39 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
     const railThumb = dock.querySelector<HTMLElement>('[data-rail-thumb]')
 
     const speeds = [1, 1.25, 1.5, 2]
+    const AUTO_COLLAPSE_MS = 5000
     let speedIndex = 0
     let currentProgress = 0
     let hoverProgress: number | null = null
-    let isPlayingState = false
     let isExpanded = false
+    let autoCollapseTimer: number | undefined
+
+    const clearAutoCollapse = () => {
+      if (autoCollapseTimer !== undefined) {
+        window.clearTimeout(autoCollapseTimer)
+        autoCollapseTimer = undefined
+      }
+    }
+
+    const scheduleAutoCollapse = () => {
+      clearAutoCollapse()
+      if (!isExpanded) return
+      autoCollapseTimer = window.setTimeout(() => {
+        setExpanded(false)
+      }, AUTO_COLLAPSE_MS)
+    }
 
     const setExpanded = (expanded: boolean) => {
       isExpanded = expanded
       dock.dataset.expanded = String(expanded)
       bubbleBtn?.setAttribute('aria-expanded', String(expanded))
-      bubbleBtn?.classList.toggle('hidden', expanded)
-      pillEl?.classList.toggle('hidden', !expanded)
-      pillEl?.classList.toggle('flex', expanded)
+      if (bubbleBtn) bubbleBtn.inert = expanded
+      if (pillEl) pillEl.inert = !expanded
+      if (expanded) {
+        scheduleAutoCollapse()
+      } else {
+        clearAutoCollapse()
+      }
     }
 
     const renderProgress = (ratio: number) => {
@@ -482,22 +574,12 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       currentProgress = clamped
       const percent = Math.round(clamped * 100)
 
-      // Inline waveform bars
-      const total = waveBars.length
-      const playedCount = Math.round(clamped * total)
-      const hoverCount =
-        hoverProgress !== null ? Math.round(hoverProgress * total) : null
-
-      for (let i = 0; i < total; i += 1) {
-        const bar = waveBars[i]
-        let state = 'idle'
-        if (i < playedCount) {
-          state = isPlayingState && i === playedCount - 1 ? 'head' : 'played'
-        } else if (hoverCount !== null && i < hoverCount) {
-          state = 'preview'
-        }
-        bar.dataset.state = state
-      }
+      // Inline SVG waveform clip-path progress
+      playedClipRect?.setAttribute('width', (clamped * svgWidth).toFixed(2))
+      hoverClipRect?.setAttribute(
+        'width',
+        hoverProgress !== null ? (hoverProgress * svgWidth).toFixed(2) : '0'
+      )
 
       waveEl?.setAttribute('aria-valuenow', String(percent))
 
@@ -514,9 +596,9 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
     }
 
     const setPlayingUi = (playing: boolean) => {
-      isPlayingState = playing
       for (const btn of toggleBtns) {
         btn.dataset.playing = String(playing)
+        btn.title = playing ? 'Pause' : 'Listen to article'
         btn.setAttribute(
           'aria-label',
           playing ? `Pause ${articleTitle}` : `Listen to ${articleTitle}`
@@ -529,13 +611,13 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       bubbleIdleIcon?.classList.toggle('hidden', playing)
       bubbleEq?.classList.toggle('hidden', !playing)
       bubbleEq?.classList.toggle('inline-flex', playing)
-      renderProgress(currentProgress)
     }
 
     const syncSpeedUi = () => {
       const label = `${speeds[speedIndex]}×`
       for (const btn of speedBtns) {
         btn.textContent = label
+        btn.title = `Playback speed (${label})`
       }
     }
 
@@ -571,8 +653,17 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       }
     }
 
+    const onPillActivity = () => {
+      if (isExpanded) scheduleAutoCollapse()
+    }
+
     bubbleBtn?.addEventListener('click', onBubbleClick)
     collapseBtn?.addEventListener('click', onCollapseClick)
+    pillEl?.addEventListener('pointerdown', onPillActivity)
+    pillEl?.addEventListener('pointermove', onPillActivity)
+    pillEl?.addEventListener('keydown', onPillActivity)
+    pillEl?.addEventListener('click', onPillActivity)
+    pillEl?.addEventListener('focusin', onPillActivity)
     document.addEventListener('click', onDocumentClick)
     document.addEventListener('keydown', onKeyDownGlobal)
 
@@ -664,9 +755,15 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
     }
 
     const cleanupShared = () => {
+      clearAutoCollapse()
       observer.disconnect()
       bubbleBtn?.removeEventListener('click', onBubbleClick)
       collapseBtn?.removeEventListener('click', onCollapseClick)
+      pillEl?.removeEventListener('pointerdown', onPillActivity)
+      pillEl?.removeEventListener('pointermove', onPillActivity)
+      pillEl?.removeEventListener('keydown', onPillActivity)
+      pillEl?.removeEventListener('click', onPillActivity)
+      pillEl?.removeEventListener('focusin', onPillActivity)
       document.removeEventListener('click', onDocumentClick)
       document.removeEventListener('keydown', onKeyDownGlobal)
     }

@@ -1,0 +1,483 @@
+---
+title: 'Docker Fundamentals (Part 2): Images and Containers'
+description: 'Welcome to part 2 of my beginner friendly Docker series where I share the lessons I learned from taking the Full Stack Open course by the…'
+pubDate: 2026-03-12
+tags: ['Docker', 'Docker Image', 'Docker Container']
+readingTime: '15 min read'
+featured: false
+source: 'local'
+canonicalUrl: 'https://medium.com/@rowleks/docker-fundamentals-part-2-images-and-containers-fcb5f0e56217'
+---
+
+![Docker](https://cdn-images-1.medium.com/max/800/1*A6XYHA8Fuwtb07hU-Lcf8Q.png)
+
+_Docker_
+
+Welcome to part 2 of my beginner friendly Docker series where I share the lessons I learned from taking the [**Full Stack Open**](https://fullstackopen.com/en/) course by the University of Helsinki.
+
+[In the previous post](https://medium.com/stackademic/learning-docker-from-scratch-how-to-setup-docker-on-windows-f7664989c6ec), we set up Docker on Windows using WSL and Docker Desktop. If you haven’t read that yet, I recommend starting there before continuing with this one.
+
+With Docker now up and running, it’s time to dive into the two core concepts that form the foundation of everything Docker does: **images** and **containers**. You have probably heard these terms already but in this post we will go beyond the definitions and actually work with them through some basic hands-on examples.
+
+## Docker Images
+
+A Docker image is a lightweight, standalone package that contains everything needed to run a piece of software. This includes the application code, the runtime, libraries, dependencies, and configuration files. Everything required for the application to run is bundled together.
+
+One useful way to think about a Docker image is as a blueprint or template. The image itself does not run. Instead, Docker uses the image to create containers.
+
+Images are usually stored in image registries. One of the most popular public registries is [**Docker Hub**](https://hub.docker.com/), it’s like the GitHub for Docker images where developers can share and download images for common software such as databases like MongoDB, web servers like Nginx, and programming language environments like Node.js.
+
+For example, if you want to run an Nginx web server, you do not need to install Nginx manually. Instead, you can simply download the official image and run it with Docker.
+
+```bash
+docker pull nginx
+```
+
+This will download the nginx Docker image from the registry.
+
+You can view the images stored locally on your system by running:
+
+```bash
+docker image ls
+```
+
+This command lists all images currently available on your machine.
+
+Now you can run the image with:
+
+```typescript
+docker run nginx
+```
+
+This creates a container which is the running instance of an image, we’ll learn more about containers in the next section.
+
+> Rather than using the `docker pull nginx` command to download the nginx image before running it with `docker run nginx`, you can simply run `docker run nginx`. Even if the image hasn’t been downloaded yet, Docker will automatically handle both downloading the image from the Docker Hub registry and running it as a container.
+
+## Docker Containers
+
+A container is a running instance of an image. If an image is the blueprint, the container is the actual running application created from that blueprint.
+
+When Docker starts a container, it creates an isolated environment where the application runs independently from the host system and other containers.
+
+This isolation is one of Docker’s key advantages. Each container has its own filesystem, processes, and networking environment, which makes applications easier to manage and more predictable to run.
+
+You can start a simple hello-world container like this:
+
+```bash
+docker container run hello-world
+```
+
+Docker will perform these steps automatically:
+
+1. Check if the image exists locally.
+2. Download the image if it is not available.
+3. Create a container from the image.
+4. Run the container.
+
+The container's output provides a concise explanation of its functionality along with helpful tips for executing additional commands.
+
+![Running Docker hello-world container](https://cdn-images-1.medium.com/max/800/1*3HXHS0V9BPXDekKZsFlREQ.gif)
+
+_Running Docker hello-world container_
+
+> Some of the Docker commands I will be using are from the newer version, where the commands have more semantic meaning. For instance, `docker image ls` is equivalent to the old `docker images` command, and `docker container ls` is similar to the previous `docker ps` command.
+
+## Understanding the Relationship Between Images and Containers
+
+People easily mix up the meaning of containers and images, the relationship between images and containers is similar to the relationship between a class and an object in programming.
+
+An image defines how the application should look and behave, while containers are the running instances created from that image. This means that multiple containers can be created from the same image. For example, a single Nginx image could be used to start several containers, each running its own web server instance.
+
+Here’s an excerpt from the [course guide](https://courses.mooc.fi/org/uh-cs/courses/full-stack-open-containers/chapter-2) that can help clear up any confusion.
+
+> Almost everyone uses the word container to describe both [images and containers]. But you can never actually build a container or download one since containers only exist during runtime. Images, on the other hand, are immutable files. As a result of the immutability, you cannot edit an image after you have created [or downloaded] one. However, you can use existing images to create _a new image_ by adding new layers on top of the existing ones.
+
+I’ll be expanding more on this as we progress.
+
+## Working With Containers
+
+Now that we understand the relationship between images and containers, let’s focus on working with containers, as that will be our primary task most of the time.
+
+### Running a container
+
+Running a container is pretty straight forward, it typically has the following signature
+
+```bash
+docker container run [-flags] <image_name[:tag]>
+```
+
+- **flags** add extra functionality to the container
+- **image_name** specifies the image Docker should use
+- **tag** specifies the version of the image to run
+
+If the tag is omitted, Docker automatically uses the **latest** version of the image. Both the flags and the tag are optional.
+
+Let’s look at an example with running an Ubuntu container
+
+```shell
+docker container run -it ubuntu
+```
+
+Here:
+
+- `-i` keeps the standard input open so you can interact with the container
+- `-t` allocates a terminal
+
+Together (`-it`), they allow you to interact with the container through a shell. Remember if the Ubuntu image does not already exist on your system, Docker will automatically download it before starting the container.
+
+Once the container starts, you will find yourself inside an Ubuntu shell where you can run commands like:
+
+```bash
+ls
+pwd
+apt update
+```
+
+You can perform all typical tasks found in a standard Ubuntu environment, such as updating and installing applications, managing files, and navigating through directories.
+
+![Running ubuntu container](https://cdn-images-1.medium.com/max/800/1*V_3TE3n_MHKX3k5IJT_Y2Q.gif)
+
+_Running ubuntu container_
+
+Type `exit` when you are done. The container will stop when you exit because the only process it was running was `bash`, and once that process ends, the container has no tasks remaining and will terminate and be listed among stopped containers.
+
+### Viewing Running Containers
+
+To see containers that are currently running, you can use:
+
+```bash
+docker container ls
+```
+
+If you want to see all containers, including ones that have stopped, use:
+
+```bash
+docker container ls -a
+```
+
+### Stopping and Removing Containers
+
+Containers can be stopped and removed when they are no longer needed.
+
+To stop a running container, you can use:
+
+```bash
+docker container stop <container_id || container_name>
+```
+
+> Stopped containers save CPU and RAM but still use disk space. Stopping unused containers frees up memory, and containers automatically stop when you exit the interactive shell**.**
+
+To remove a container:
+
+```bash
+docker container rm <container_id || container_name>
+```
+
+If you want to stop and remove a container in one step, you can use the force flag:
+
+```bash
+docker container rm -f <container_id || container_name>
+```
+
+This helps keep your Docker environment clean, especially when you experiment with different containers during development.
+
+![Common Docker container commands](https://cdn-images-1.medium.com/max/800/1*MK4UvMm4aw2IU95NjXxNYw.gif)
+
+_Common Docker container commands_
+
+> You only need to input the first two characters of the container ID to stop or remove a container; the full 12 characters are usually unnecessary.
+
+It’s worth mentioning that you can also use the Docker Desktop application to manage containers and images through a graphical user interface (GUI) but that wouldn’t be so techy, would it?
+
+Moreover, since we typically use Docker through the CLI, becoming comfortable with its commands as early as possible will be highly beneficial.
+
+## Working With Files and Folders in a Container
+
+This is where your CLI skills will prove useful, you don’t have to be a Linux expert to get through this part but knowing the terminal commands for basic tasks like creating files and folders, navigating directories, managing permissions, and using CLI text editors like **Nano**(recommended) or **VIM** (if you know how to quit it).
+
+If you’re unfamiliar with these, I recommend visiting or simply asking an AI for a quick refresher.
+
+### Starting the Container
+
+If you were following up with the previous Ubuntu container example, the container would have been stopped after typing `exit`. To start the container again we don’t use:
+
+```bash
+docker container run -it ubuntu
+```
+
+As this would create a new container from the Ubuntu image, instead we use:
+
+```bash
+docker container start -i <container_id || container_name>
+```
+
+The `-i` flag tells Docker to start the previously stopped container in interactive mode where we can input terminal commands.
+
+If we omitted the `-i` flag when running the start command, we’d have to stop the container with the stop command mentioned earlier and start back again with the `-i` flag as shown above.
+
+We can confirm that the ubuntu container is active and running with the command `docker container ls`
+
+### Installing Applications
+
+To enhance the container’s functionality, we’ll install three tools:
+
+- **Nano** for writing a simple JavaScript `console.log` statement and saving it to an `index.js` file.
+- **Curl** for downloading Node’s version 24.x setup script
+- **Node** for executing the `index.js` script.
+
+To install nano and curl run:
+
+```bash
+apt update && apt -y install nano curl
+```
+
+And then to install nodejs v24.x run:
+
+```bash
+curl -sL https://deb.nodesource.com/setup_24.x | bash && apt install -y nodejs
+```
+
+![Installing apps in Docker container](https://cdn-images-1.medium.com/max/800/1*f6RmX6c_jkabFLZJdRNZGg.gif)
+
+_Installing apps in Docker container_
+
+Now that the essential software have been installed in the container, let’s create a directory (`/usr/src/app`) for saving our project files:
+
+```bash
+mkdir -p /usr/src/app
+```
+
+Next, let’s create an `index.js` file in that directory using nano:
+
+```bash
+nano /usr/src/app/index.js
+```
+
+This creates an `index.js` file and opens it in nano for editing.
+
+Simply type:
+
+```bash
+console.log('Hello World')
+```
+
+Save the file using `Ctrl + S`, and exit with `Ctrl + X`.
+
+If you’re new to using nano, I just saved you some few minutes of researching _‘how to use nano’_. You’re welcome!
+
+After everything, let’s ensure the code runs inside the container with the command:
+
+```bash
+node /usr/src/app/index.js
+
+# Hello World
+```
+
+![Creating files and folders in a container](https://cdn-images-1.medium.com/max/800/1*DW4AhTXuXF807-QevwYk6w.gif)
+
+_Creating files and folders in a container_
+
+> Installing nano may have been overkill for writing just a single line of code as we could have simply used `echo "console.log('Hello World')" > /usr/src/app/index.js` to achieve the same result.
+
+## Building Your Own Docker Image
+
+Up to this point we have been working inside a container interactively. We installed software such as **nano**, **curl**, and **Node.js**, created a project directory, and wrote a simple JavaScript program.
+
+If you check the state of the container right now, it contains:
+
+- installed packages (nano, curl, node)
+- the `/usr/src/app` directory
+- the `index.js` file
+- our small Node program that prints `Hello World`
+
+All of these changes currently exist **only inside this container**.
+
+If we were to remove the container with:
+
+```bash
+docker rm <container_id || container_name>
+```
+
+then everything we installed and created will be lost. This happens because containers are designed to function as temporary environments, and once a container is deleted, its filesystem is erased along with it.
+
+This begs the important question: how can we preserve the work we just did so that we can reuse it later?
+
+Docker provides a way to do this by creating a **new image** from the current state of a container.
+
+### Understanding the Current Container State
+
+Right now our container is essentially a modified version of the original **Ubuntu image** we started with.
+
+You can think of the process like this:
+
+_ubuntu image -> run container -> install nano, curl, node -> create project files_
+
+The container now contains additional software and files that were not part of the original ubuntu image (base image).
+
+As mentioned earlier that images are immutable files and cannot be directly edited that is why the changes we made to the ubuntu image are stored temporarily within the running container and not the ubuntu image itself.
+
+Docker images are built using **layers**. Every change made to the filesystem creates a new layer on top of the previous one.
+
+In our case, the layers conceptually look something like this:
+
+![Docker image layers](https://cdn-images-1.medium.com/max/800/1*bR4z_BDUQ4vDPD92HbJoow.png)
+
+_Docker image layers_
+
+These layers together form the complete environment needed to run our application.
+
+However, at the moment these changes only exist inside the running container.
+
+### Creating a New Image With `docker commit`
+
+To build an image from the current state of the running container, we first need to get the container id or name by running:
+
+```bash
+docker container ls -a
+```
+
+Locate the id of the ubuntu container we modified and run:
+
+```bash
+docker commit <container_id || container_name> hello-world-node
+```
+
+This command creates a new Docker image called `hello-world-node` based on the current state of the container. The image now includes everything we installed and created earlier.
+
+To confirm that the image was created successfully, run:
+
+```bash
+docker image ls
+```
+
+You should now see `hello-world-node` listed among the images on your system.
+
+### Running a Container from the New Image
+
+Now that we have our own image, we can start a new container from it.
+
+```bash
+docker container run -it hello-world-node
+```
+
+When this container starts, you will notice that all the changes we previously made are already present. Node.js is installed, the `/usr/src/app` directory exists, and the `index.js` file is still there.
+
+We can immediately run our program again and get the same output as before:
+
+```bash
+node /usr/src/app/index.js
+
+# Hello World
+```
+
+![Creating a Docker image from a container](https://cdn-images-1.medium.com/max/800/1*OeUUYhkMbdz_bLleMk5tKA.gif)
+
+_Creating a Docker image from a container_
+
+By committing the container into a new image, we turned our manual setup into something reusable. Instead of installing software and creating files every time we start a container, we can now launch containers directly from the `hello-world-node` image.
+
+This is one way to create images in Docker, especially when experimenting or learning. However, in real development workflows, images are usually built in a more structured and repeatable way using **Dockerfiles**. That is something we will explore later in the series.
+
+## Using an Existing Image Instead of Building Everything From Scratch
+
+In the previous section, we created our own image using `docker commit`. While this approach works and helps us understand how images capture the state of a container, it is not usually how developers build production images.
+
+In most cases, we do not start from a completely bare image like Ubuntu. Instead, we use images that already contain the tools we need. These are called **base images**, and they are typically published on Docker Hub by official maintainers.
+
+For example, since our project uses Node.js, Docker already provides an official image that comes with Node preinstalled.
+
+Instead of installing Node manually inside an Ubuntu container, we could simply start a container directly from the Node image.
+
+```bash
+$ docker container run -it --name hello-node node:24 bash
+```
+
+The `--name` flag gives the container a name instead of auto assigning the strange names it normally does and the `bash` command ensures the container opens a bash shell upon starting.
+
+This launches a container that already has **Node.js version 24 installed**. We can confirm it by running:
+
+```bash
+node -v
+
+# v24.14.0
+```
+
+![Running a node:24 container](https://cdn-images-1.medium.com/max/800/1*BQuwD3HUz50iCEwgoZkUnw.gif)
+
+_Running a node:24 container_
+
+## Moving Files From the Host Machine to the Container
+
+So far we created the `index.js` file directly inside the container. While this works for experimentation, most of the time we write our application code on our local machine, not inside the container.
+
+This means we need a way to move files from the host machine into the container.
+
+Docker provides the `docker cp` command for this purpose.
+
+Go ahead open a new terminal tab and create an `index.js` file on your host machine and write console.log(‘Hello Docker’) using either nano, echo or VS code.
+
+Create the directory for storing the `index.js` in the hello-node container
+
+```bash
+docker exec hello-node mkdir -p /usr/src/app
+```
+
+> `docker exec` is used to run a command inside a running container. You don’t need to “connect” interactively.
+
+Now copy the `index.js` file from your host machine to the running hello-node container with:
+
+```bash
+docker cp index.js hello-node:/usr/src/app/
+```
+
+This command copies the file from the current directory on the host into the container’s `/usr/src/app` directory.
+
+Once the file is inside the container, we can run it the same way as before:
+
+```bash
+node /usr/src/app/index.js
+
+# Hello Docker
+```
+
+![Copying files from host machine to Docker container](https://cdn-images-1.medium.com/max/800/1*vi_WLyPH62-yLkqcJKVzYQ.gif)
+
+_Copying files from host machine to Docker container_
+
+This approach allows us to keep writing code locally while still executing it inside the container environment.
+
+Later in the series we will look at more convenient ways to work with files and containers during development, but for now this gives us a simple way to move code between our host system and a running container.
+
+If you followed along from the hello-world up to node:24 container example, here’s what the downloaded/created images stored in your Docker environment will look like:
+
+![Installed Docker images](https://cdn-images-1.medium.com/max/800/1*5huRLHLW6LJPLvECsBRyIQ.png)
+
+_Installed Docker images_
+
+And here’s what the containers should look like:
+
+![Stopped Docker containers](https://cdn-images-1.medium.com/max/800/1*5bc5K7r-uB1kB551rW5L8w.png)
+
+_Stopped Docker containers_
+
+If you noticed, I used both WSL and PowerShell to interact with Docker, either works fine as long as they are configured properly. Feel free to [revisit part 1](https://medium.com/stackademic/learning-docker-from-scratch-how-to-setup-docker-on-windows-f7664989c6ec) of this series if you need a refresher on setting up WSL and Docker Desktop
+
+## Conclusion
+
+In this post, we moved beyond simply running containers and started exploring how Docker environments can be customized and reused.
+
+We began by modifying a container interactively, installing tools like nano, curl, and Node.js, and creating a simple JavaScript program. From there, we learned how `docker commit` allows us to capture the current state of a container and turn it into a reusable image. This showed how containers can evolve from a base image into something tailored to our needs.
+
+We also looked at a more practical approach used in real projects: starting from an existing image such as `node:24`. Using images that already include the tools we need helps simplify our setup and avoids repeating unnecessary installation steps.
+
+Finally, we explored how to move files from the host machine into a running container using `docker cp`, allowing us to write code locally while still executing it inside the containerized environment.
+
+These concepts provide a foundation for understanding the relationship between Docker images and containers, as well as how development workflows commonly interact with them. In the next part of the series, we will continue expanding on these ideas and start looking at more structured ways of building and managing containerized environments using `Dockerfiles` and `compose.yaml` configurations.
+
+Thank you for reading, I hope to see you again in the next part of this Docker for beginners' series.
+
+## A message from our Founder
+
+**Hey,** [**Sunil**](https://linkedin.com/in/sunilsandhu) **here.** I wanted to take a moment to thank you for reading until the end and for being a part of this community. Did you know that our team run these publications as a volunteer effort to over 3.5m monthly readers? **We don’t receive any funding, we do this to support the community.**
+
+If you want to show some love, please take a moment to **follow me on** [**LinkedIn**](https://linkedin.com/in/sunilsandhu)**,** [**TikTok**](https://tiktok.com/@messyfounder), [**Instagram**](https://instagram.com/sunilsandhu). You can also subscribe to our [**weekly newsletter**](https://newsletter.plainenglish.io/). And before you go, don’t forget to **clap** and **follow** the writer️!

@@ -19,9 +19,25 @@ const footerSocials = siteConfig.socials.filter(
       <span aria-hidden="true" class="h-3.5 w-px bg-hairline"></span>
       <a
         href="/rss.xml"
-        class="font-mono text-xs text-ink-muted underline decoration-hairline-strong decoration-[1.25px] underline-offset-4 transition-colors duration-200 hover:text-ink hover:decoration-ink"
+        aria-label="RSS feed"
+        title="RSS feed"
+        class="inline-flex h-9 w-9 items-center justify-center rounded-sm text-ink-muted transition-all duration-200 ease-calm hover:-translate-y-0.5 hover:text-ink"
       >
-        rss
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            d="M4 11a9 9 0 0 1 9 9"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+          ></path>
+          <path
+            d="M4 4a16 16 0 0 1 16 16"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+          ></path>
+          <circle cx="5.25" cy="18.75" r="1.5" fill="currentColor"></circle>
+        </svg>
       </a>
     </div>
   </div>

@@ -1,0 +1,438 @@
+---
+title: 'How to Make Your Codebase Prettier, Lit And Error-free'
+description: 'Essential guide to Linting and Formatting in Web Development'
+pubDate: 2025-10-14
+tags: ['Web Development', 'Codebase Management', 'Formatting Code']
+readingTime: '11 min read'
+featured: false
+source: 'local'
+canonicalUrl: 'https://medium.com/@rowleks/how-to-make-your-codebase-prettier-lit-and-error-free-d20f69e652c4'
+---
+
+![Prettier and ESLint Logo](https://cdn-images-1.medium.com/max/800/0*7URaEPSVRlJFkOfQ.png)
+
+_Source: [velog](https://www.google.com/url?sa=i&url=https%3A%2F%2Fvelog.io%2F@2_hyeonju%2FPrettier-ESLint-%EC%99%84%EC%A0%84-%EC%A0%95%EB%B3%B5&psig=AOvVaw1ilQG7x3GFIEE4RgW2D9wm&ust=1760369097748000&source=images&cd=vfe&opi=89978449&ved=0CAMQjB1qFwoTCNianev8npADFQAAAAAdAAAAABBP)_
+
+## Introduction
+
+Have you ever dived into a codebase only to feel like you’ve entered a chaotic maze? Files riddled with inconsistent indentation, mismatched quotes, and erratic spacing, it’s enough to drive any developer crazy. Or maybe you’ve wasted hours chasing down a bug, only to realize it was caused by a tiny, avoidable typo that could have been caught automatically?
+
+This is where linting and formatting come to the rescue. Though they might seem like minor details, these practices are now indispensable in modern web development. They enhance code quality, minimize bugs, and streamline collaboration.
+
+In this guide, we’ll delve into why linting and formatting are crucial, how they differ, and how you can implement them in your projects using **ESLint** and **Prettier**.
+
+## What is Formatting?
+
+Code formatting is all about aesthetics and consistency. It deals with how your code looks: indentation, line length, quote styles, semicolons, spacing around operators. Think of it as the typography of code. Just as a well-formatted document is easier to read, consistently formatted code is easier to scan and understand.
+
+The beauty of automated formatting is that these stylistic decisions are handled automatically. No more debates about tabs versus spaces or where to put your brackets. The formatter decides, and everyone moves on to solving real problems.
+
+## What is Linting?
+
+Linting goes deeper than appearance. It analyzes your code for potential errors, bugs, and problematic patterns. A linter is like a vigilant code reviewer that checks for syntax errors, unused variables, unreachable code, security vulnerabilities, and violations of best practices.
+
+While formatters ask “how does this look?”, linters ask “is this correct and safe?” Linters catch bugs before they reach production and enforce coding standards that prevent common pitfalls.
+
+## Why Both Matter
+
+You need both tools because they serve different purposes. Prettier makes your code beautiful and consistent. ESLint makes it correct and maintainable. Together, they create a solid foundation where everyone’s code looks and behaves the same way. Code reviews focus on logic instead of style nitpicks. New team members can jump in faster. And you save mental energy by not thinking about formatting, letting you focus on what matters.
+
+### Setting Up Prettier for Formatting
+
+Prettier is an opinionated code formatter that supports JavaScript, TypeScript, jsx, tsx, CSS, HTML, and more. It has minimal configuration by design because the whole point is to stop debating style.
+
+## Installation
+
+Install Prettier as a dev dependency:
+
+```css
+npm install --save-dev prettier
+```
+
+## Configuration
+
+Create a `.prettierrc` file in your project root:
+
+```json
+{
+  "semi": true,
+  "trailingComma": "es5",
+  "singleQuote": true,
+  "printWidth": 80,
+  "tabWidth": 2,
+  "useTabs": false,
+  "arrowParens": "always"
+}
+```
+
+This ensures semicolons are always added, trailing commas appear where valid in ES5, single quotes are used for strings, lines wrap at 80 characters, and indentation uses 2 spaces.
+
+You’ll also want a `.prettierignore` file:
+
+```lua
+node_modules
+build
+dist
+coverage
+*.min.js
+```
+
+This excludes these files or folders from being formatted by prettier.
+
+## Running Prettier
+
+Add these scripts to your `package.json`:
+
+```json
+{
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  }
+}
+```
+
+Now you can format all files with `npm run format` or check if files are formatted with `npm run format:check`.
+
+## IDE Integration
+
+Most modern editors have Prettier plugins that format your code on save. In VS Code, install the “Prettier — Code formatter” extension
+
+![VS Code Prettier Extension](https://cdn-images-1.medium.com/max/800/1*ApNSzLgNMjcpGFFS80jjqw.png)
+
+_VS Code Prettier Extension_
+
+and add to your settings:
+
+```json
+{
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode"
+}
+```
+
+### Setting Up ESLint for Linting
+
+ESLint is the most popular linting tool for JavaScript and TypeScript. Unlike Prettier, it’s highly configurable and can be extended with plugins to suit your specific needs.
+
+## Installation
+
+For projects starting from scratch, install ESLint:
+
+bash
+
+```css
+npm install --save-dev eslint
+npx eslint --init
+```
+
+The initialization wizard will ask about your setup: how you use modules, which framework you’re using, whether you use TypeScript, and where your code runs.
+
+> _If you’re using Vite to create a React project or building a Next.js app, ESLint comes preconfigured out of the box. You can skip the installation and jump straight to customizing the configuration if needed._
+
+## Understanding ESLint Configuration Formats
+
+ESLint has two configuration formats. The older hierarchical format used `.eslintrc.json` files with `extends` and `plugins` arrays. While you might still see this in older projects, ESLint now uses the flat config format as the default.
+
+The flat config API (now the default in ESLint 9+) is simpler and more flexible. Instead of JSON files with special keywords, you write JavaScript with plain objects and arrays. This makes it easier to share configuration logic, compose configs, and understand what’s happening.
+
+## Configuration with Flat Config
+
+Create an `eslint.config.js` file in your project root (Should already exists if you use Vite). Here's an example for a React project:
+
+```javascript
+import js from '@eslint/js';
+import react from 'eslint-plugin-react';
+import reactHooks from 'eslint-plugin-react-hooks';
+import globals from 'globals';
+​
+export default [
+  js.configs.recommended,
+  {
+    files: ['**/*.{js,jsx,mjs,cjs,ts,tsx}'],
+    plugins: {
+      react,
+      'react-hooks': reactHooks,
+    },
+    languageOptions: {
+      parserOptions: {
+        ecmaFeatures: {
+          jsx: true,
+        },
+      },
+      globals: {
+        ...globals.browser,
+      },
+    },
+    rules: {
+      ...react.configs.recommended.rules,
+      ...reactHooks.configs.recommended.rules,
+      'no-console': 'warn',
+      'no-unused-vars': 'error',
+      'react/prop-types': 'off',
+      'react/react-in-jsx-scope': 'off',
+    },
+    settings: {
+      react: {
+        version: 'detect',
+      },
+    },
+  },
+];
+```
+
+The flat config exports an array of configuration objects. Each object can target specific files and define its own rules, plugins, and language options. You import what you need directly and compose configurations by spreading them into your rules. It’s just JavaScript, so you can use variables, functions, and any logic you want.
+
+For projects created with Vite or Next.js, you’ll already have an `eslint.config.js` or similar file. Just open it and customize the rules to match your preferences.Running ESLint
+
+Add linting scripts to your `package.json`:
+
+```json
+{
+  "scripts": {
+    "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
+    "lint:fix": "eslint . --ext .js,.jsx,.ts,.tsx --fix"
+  }
+}
+```
+
+Run `npm run lint` to check for issues or `npm run lint:fix` to automatically fix what's possible.
+
+## Popular ESLint Plugins
+
+You can enhance ESLint with plugins for specific needs. For React, you might use `eslint-plugin-react` for React-specific rules and `eslint-plugin-react-hooks` for Hooks rules. If you’re using TypeScript, add `@typescript-eslint/eslint-plugin`. For accessibility, there’s `eslint-plugin-jsx-a11y`. The `eslint-plugin-import` helps validate proper imports and prevent issues.
+
+## IDE Integration
+
+Most modern editors have ESLint plugins that Lint your code as you type. In VS Code, install the “ESLint” extension by Microsoft
+
+![VS Code ESLint Extension](https://cdn-images-1.medium.com/max/800/1*xHDzF913WpZsY2mnMB3hjA.png)
+
+_VS Code ESLint Extension_
+
+### Making Prettier and ESLint Work Together
+
+Sometimes, both Prettier and ESLint may disagree on some formatting styles, since both tools can handle some formatting concerns, you need to make sure they don’t conflict. The solution is to make ESLint defer to Prettier for formatting rules.
+
+## Installation
+
+Install the necessary packages:
+
+```css
+npm install --save-dev eslint-config-prettier eslint-plugin-prettier
+```
+
+The first package disables ESLint rules that conflict with Prettier, while the second runs Prettier as an ESLint rule.
+
+## Configuration
+
+Update your `eslint.config.js` to include Prettier:
+
+```javascript
+// Keep previous imports
+import prettier from 'eslint-plugin-prettier/recommended';
+​
+export default [
+  js.configs.recommended,
+  {
+    files: ['**/*.{js,jsx,mjs,cjs,ts,tsx}'],
+    plugins: {
+      react,
+    },
+    languageOptions: {
+      // Keep language options
+    },
+    rules: {
+     // Keep rules
+    },
+    settings: {
+    // Keep settings
+    },
+  },
+  prettier,
+];
+```
+
+The key is adding the **prettier** config at the end of your configuration array. It must come last to override other formatting rules. Now ESLint will show Prettier formatting issues as linting errors, and `npm lint:fix`will apply Prettier formatting automatically.
+
+### Dev Dependencies vs. Editor Extensions: Which Should You Use?
+
+A common question when setting up these tools is whether to install them as project dev dependencies or rely on editor extensions. The short answer: **always use dev dependencies, and treat editor extensions as a bonus.**
+
+## Why Dev Dependencies Are Essential
+
+When you install ESLint and Prettier as dev dependencies in your `package.json`, every developer on your team uses the exact same version with the exact same configuration. There's no ambiguity about which rules are enforced.
+
+Your CI/CD pipeline needs to run these checks too, and CI servers don’t have access to individual developers’ editor extensions. They need the tools installed as dependencies. Plus, your linting and formatting rules live in the repository alongside your code. When rules change, the changes are tracked in version control, and everyone gets the updates automatically.
+
+New team members just run `npm install` and they have everything configured correctly. No hunting down specific editor extensions or manually configuring settings. And you can create npm scripts like `npm run lint` and `npm run format` that work consistently across all environments and integrate into Git hooks and build processes.
+
+## The Role of Editor Extensions
+
+Editor extensions enhance the development experience but shouldn’t be your primary implementation. They show linting errors and formatting issues as you type, giving you immediate feedback without running commands. They can automatically format your code when you save a file. They make your editor smarter with inline error messages, quick fixes, and auto-completion.
+
+The nice thing is that developers can customize their editor experience while still adhering to project standards enforced by the dev dependencies.
+
+## The Best Approach: Both
+
+The ideal setup uses both approaches working together. You install as dev dependencies (this is the source of truth), configure editor extensions to use those project dependencies, and document in your README which extensions enhance the workflow.
+
+When you install the Prettier VS Code extension, it automatically looks for Prettier in your project’s `node_modules`. The same is true for ESLint. Here's how to set it up:
+
+```json
+// .vscode/settings.json (checked into your repo)
+{
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": true
+  },
+  "eslint.validate": [
+    "javascript",
+    "javascriptreact",
+    "typescript",
+    "typescriptreact"
+  ]
+}
+```
+
+Developers who install the extensions get real-time feedback, but the project’s dev dependencies remain the authority. If someone doesn’t install the extensions, they’ll still catch issues when running `npm run lint` or during pre-commit hooks.
+
+## Best Practices and Tips
+
+- Start with linting and formatting at the beginning of a project. Retrofitting these tools into a large existing codebase is much more painful than starting from day one.
+- For teams or multiple projects, consider creating a shared ESLint and Prettier configuration package. This ensures consistency across all your work. Many companies publish their configs as npm packages that can be reused.
+
+For instance, Airbnb published their style guide which you can implement in your codebase by running:
+
+```bash
+npx install-peerdeps - dev eslint-config-airbnb-base
+```
+
+Then import and include `airbnb-base` to your ESLint configuration array.
+
+- Add linting and format checking to your continuous integration pipeline. This prevents improperly formatted or linted code from being merged. A simple CI script might look like:
+
+```json
+{
+  "scripts": {
+    "ci": "npm run lint && npm run format:check && npm run test"
+  }
+}
+```
+
+- Don’t over-configure at the start. Begin with recommended configurations and only add custom rules when you have a specific need. Too many custom rules can be overwhelming and might conflict with community standards.
+- Keep a brief document explaining why certain rules are enabled or disabled. This helps team members understand the reasoning and prevents debates when someone questions a rule.
+- Encourage your team to set up editor integration. Real-time feedback while coding is far more effective than discovering issues during a commit or CI build.
+
+## Real-World Example
+
+Let’s see these tools in action with a simple React component.
+
+**Before linting and formatting:**
+
+```javascript
+import React from 'react'
+import {useState} from "react";
+​
+function Counter(){
+const [count,setCount]=useState(0)
+
+  const increment=()=>{
+    setCount(count+1)
+  }
+​
+  const decrement = () => {
+      setCount(count - 1);
+  }
+​
+return <div>
+<h1>Count: {count}</h1>
+    <button onClick={increment}>+</button>
+<button onClick={decrement}>-</button>
+  </div>
+}
+export default Counter
+```
+
+**After Prettier formatting:**
+
+```javascript
+import React from 'react';
+import { useState } from 'react';
+​
+function Counter() {
+  const [count, setCount] = useState(0);
+​
+  const increment = () => {
+    setCount(count + 1);
+  };
+​
+  const decrement = () => {
+    setCount(count - 1);
+  };
+​
+  return (
+    <div>
+      <h1>Count: {count}</h1>
+      <button onClick={increment}>+</button>
+      <button onClick={decrement}>-</button>
+    </div>
+  );
+}
+export default Counter;
+```
+
+Prettier included a semi-colon consistently at the end of every expression in addition to proper formatting, spacing and indentations.
+
+**After ESLint with additional fixes:**
+
+```javascript
+import { useState } from 'react';
+​
+function Counter() {
+  const [count, setCount] = useState(0);
+​
+  const increment = () => {
+    setCount(count + 1);
+  };
+​
+  const decrement = () => {
+    setCount(count - 1);
+  };
+​
+  return (
+    <div>
+      <h1>Count: {count}</h1>
+      <button onClick={increment}>+</button>
+      <button onClick={decrement}>-</button>
+    </div>
+  );
+}
+​
+export default Counter;
+```
+
+ESLint removed the unused React import (not needed in React 17+).
+
+The result of Prettier + ESLint a is clean, consistent, and correct codebase.
+
+## Conclusion
+
+Linting and formatting are no longer optional. They’re essential tools in modern web development. By implementing ESLint and Prettier in your projects, you create a foundation for code quality that pays dividends throughout the entire development lifecycle.
+
+The initial setup takes less than an hour, but the benefits last forever. Your code becomes more consistent, bugs are caught earlier, code reviews focus on logic instead of style, and your team operates more efficiently. New developers can onboard faster because the code follows clear, enforced patterns.
+
+Start with the basics: install Prettier for formatting and ESLint for linting, and configure them to work together. As your needs grow, you can add plugins, create shared configurations, and fine-tune rules to match your team’s preferences.
+
+Remember, the goal isn’t perfection. It’s consistency and quality. These tools are your allies, catching mistakes and enforcing standards so you can focus on building great software. Set them up in your next project. Your future self (and your teammates) will thank you.
+
+## A message from our Founder
+
+**Hey,** [**Sunil**](https://linkedin.com/in/sunilsandhu) **here.** I wanted to take a moment to thank you for reading until the end and for being a part of this community.
+
+Did you know that our team run these publications as a volunteer effort to over 3.5m monthly readers? **We don’t receive any funding, we do this to support the community. ❤️**
+
+If you want to show some love, please take a moment to **follow me on** [**LinkedIn**](https://linkedin.com/in/sunilsandhu)**,** [**TikTok**](https://tiktok.com/@messyfounder), [**Instagram**](https://instagram.com/sunilsandhu). You can also subscribe to our [**weekly newsletter**](https://newsletter.plainenglish.io/).
+
+And before you go, don’t forget to **clap** and **follow** the writer️!

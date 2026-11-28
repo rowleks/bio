@@ -1,0 +1,423 @@
+---
+title: 'Everything I Learnt from Building a Simple and Robust CI/CD Pipeline'
+description: 'Understanding the pieces that make CI/CD actually work'
+pubDate: 2026-02-22
+tags: ['Continuous Integration', 'Continuous Delivery', 'Continous Deployment']
+readingTime: '16 min read'
+featured: false
+source: 'local'
+canonicalUrl: 'https://medium.com/@rowleks/everything-i-learnt-from-building-a-simple-and-robust-ci-cd-pipeline-79a23efdfe2b'
+---
+
+![The CI/CD Infinity Loop](https://cdn-images-1.medium.com/max/800/1*GoIk-MDv6hGBqrXokdPQeg.png)
+
+_The CI/CD Infinity Loop_
+
+I recently spent some time building and refining the CI/CD pipeline for my [Full Stack Open](https://fullstackopen.com/en/) phonebook application. It started with a simple goal: _deploy to Render automatically when I push to main_. But along the way, I learned some crucial lessons about consistency, caching, GitHub actions and how deployment platforms actually work.
+
+This post is my attempt to document what I learned in the process. If you’re at a similar stage in your journey, I hope it saves you some of the head-scratching I went through.
+
+While CI/CD falls under the umbrella of DevOps, you don’t need to be a DevOps engineer to follow along. I’m actually a full-stack developer with a strong focus on frontend development.
+
+## What is CI/CD
+
+Before we get into the details, it helps to have a clear mental model of what CI/CD actually means, because the acronym gets thrown around a lot.
+
+**CI (Continuous Integration)** is the practice of automatically verifying that new code doesn’t break anything the moment it’s pushed. Every time a developer pushes a change, an automated process kicks off to run builds, tests, and checks. The goal is to catch problems early, before they ever reach users.
+
+**CD (Continuous Deployment)** takes it a step further. Once the code passes those checks, it gets automatically shipped to production. No manual steps, no hoping nothing breaks on a Friday afternoon.
+
+Together, they turn deployment from a stressful, error-prone event into a boring, repeatable background task. And that is exactly the goal.
+
+Almost every piece of modern software follows some version of this cycle:
+
+1. A developer writes and pushes code to a Version Control System like Git/GitHub.
+2. Automated checks run on that code, including builds, tests, and linting.
+3. If everything passes, the code is merged and deployed to production.
+
+![Source: [dcr](https://documentation.dcr.design/documentation/release-process/)](https://cdn-images-1.medium.com/max/800/0*Y12AbIXQ_ZlWyMJe.jpg)
+
+_Source: [dcr](https://documentation.dcr.design/documentation/release-process/)_
+
+## GitHub Actions and Workflows
+
+Now that we know what CI/CD is, we need a tool to actually implement it. For this project, I used GitHub Actions.
+
+![](https://cdn-images-1.medium.com/max/800/0*0wV9_zEFQLrnldZ1.png)
+
+GitHub Actions is a built-in automation platform that comes with every GitHub repository. It lets you define automated workflows that respond to events in your repository, things like pushing code, opening a pull request, or merging into main. When one of those events happens, GitHub spins up a virtual machine in the cloud and runs whatever steps you have defined.
+
+Those steps are written in a YAML file, which lives inside a `.github/workflows/` folder in your repository. YAML is just a human-readable format for writing configuration. It uses indentation to represent structure, so it looks a bit like an outline. Here is a minimal example of what a workflow file looks like:
+
+```yaml
+name: CI Pipeline
+
+on:
+ push:
+   branches: [main]
+
+jobs:
+ build:
+ runs-on: ubuntu-latest
+ steps:
+ - name: Checkout code
+   uses: actions/checkout@v4
+
+- name: Install dependencies
+  run: npm install
+```
+
+Breaking that down briefly: `on` defines what triggers the workflow, `jobs` defines the work to be done, and `steps` are the individual commands that run in sequence. Each `run` is just a shell command, and each `uses` is a reusable action someone has already written that you can plug in.
+
+## The “It Works on My Machine” Trap
+
+![source: [adamlacombe](https://adamlacombe.com/assets/blog/images/introduction-to-docker/it-works-on-my-machine.jpg)](https://cdn-images-1.medium.com/max/800/0*I3OxSXh_vE0aZei2.jpg)
+
+_source: [adamlacombe](https://adamlacombe.com/assets/blog/images/introduction-to-docker/it-works-on-my-machine.jpg)_
+
+If you’ve spent any time in software development, you’ve probably heard the phrase _“It works on my machine”_ before. This is what happens when code runs perfectly on your local machine but breaks the moment it hits another environment. It’s one of the most frustrating bugs to debug because everything looks fine from where you’re sitting.
+
+One of the most common causes is inconsistent dependency versions across environments, and that’s exactly the trap I fell into.
+
+### Package Managers and Why Consistency Matters
+
+When you install dependencies for a JavaScript project, your package manager generates a lockfile. This file records the exact version of every dependency that was installed, so that anyone else running the project gets the exact same versions you have. Think of it as a snapshot of your dependency tree at a specific point in time.
+
+The problem is that different package managers have different lockfiles. npm uses `package-lock.json`, while pnpm uses `pnpm-lock.yaml`. They are not interchangeable. If you install dependencies with one but your lockfile was generated by the other, the lockfile gets ignored and your package manager resolves versions on its own. That's when things start to drift.
+
+I was using pnpm locally because it’s fast and efficient, but in my GitHub Actions workflow I was defaulting to npm. I genuinely thought it didn’t matter. Installing dependencies is installing dependencies, right?
+
+Wrong!
+
+Because npm couldn’t read my `pnpm-lock.yaml`, it was resolving dependency versions on its own in the CI environment. My local environment and my CI environment were quietly running different versions of the same packages. This is often the cause of bugs that are nearly impossible to trace.
+
+I fixed it by using pnpm everywhere, both locally and in my GitHub Actions workflow. One thing I found interesting is that pnpm doesn’t have a `ci` command the way npm does. Instead, when pnpm detects it's running in a CI environment, it automatically performs a frozen lockfile install, which means it will fail loudly if anything doesn't match the lockfile exactly.
+
+```yaml
+- name: Install pnpm
+  uses: pnpm/action-setup@v4
+  with:
+  version: 10
+
+- name: Install dependencies
+  run: pnpm install
+```
+
+## Build Scripts
+
+When I first set up my pipeline, my build logic was scattered. I had commands defined in my GitHub Actions YAML file, and then slightly different commands configured on Render. Every time I needed to change how the app built, I had to remember to update it in both places. It was messy and easy to get out of sync.
+
+In software development, the DRY principle, which stands for “Don’t Repeat Yourself,” emphasizes avoiding redundancy. The concept is straightforward: duplicating the same logic in multiple locations increases the chances of errors. For instance, if your CI environment and deployment platform use slightly different build commands, you risk a scenario where the build succeeds in one environment but fails in another.
+
+This is exactly what was happening to me.
+
+I consolidated everything into a single shell script called `build.sh`. Instead of defining build logic in multiple places, both GitHub Actions and Render now just execute this one script.
+
+```bash
+#!/bin/bash
+set -e
+
+echo "Cleaning old dist..."
+rm -rf dist
+
+echo "Installing backend dependencies..."
+pnpm install
+
+echo "Building frontend..."
+(cd ../frontend && pnpm install && pnpm run build)
+
+echo "Copying build output to backend..."
+cp -r ../frontend/dist ./
+```
+
+A couple of things worth noting here. The `set -e` at the top tells the script to stop immediately if any command fails, rather than quietly continuing. This is important in a CI context because you want failures to be loud and obvious. The script also handles both the frontend and backend in one pass, installing dependencies, building the frontend, and copying the output across to the backend.
+
+```yaml
+#Build step in GitHub Actions workflow
+- name: Build application
+  working-directory: backend
+  run: |
+  chmod +x build.sh
+  ./build.sh
+```
+
+![Build command on Render](https://cdn-images-1.medium.com/max/800/1*_nI5u9OjhMceHRIBqhbm6g.png)
+
+_Build command on Render_
+
+Now my pipeline is simple. Both GitHub Actions and Render point to the same script, so there is only one place to update when anything changes. One source of truth.
+
+> The **chmod +x**command grants permission to execute the build script
+
+## Caching Dependencies
+
+One of the first things I noticed after setting up my pipeline was that the “Install dependencies” step was taking a long time. Every single run was downloading the same packages from the internet, even when nothing had changed. It felt wasteful, and it was slowing down my feedback loop.
+
+The fix was caching, and once I understood how it worked, it completely changed how I thought about CI pipelines.
+
+**What is Caching in CI?**
+
+Every time a GitHub Actions workflow runs, it starts on a completely fresh virtual machine. There is no memory of previous runs, no leftover files, nothing. This is great for consistency because every run starts from a clean slate, but it also means you pay the cost of downloading your dependencies from scratch every single time. Although the downloads don’t consume any bandwidth (data bundle), they still prolong the execution time of your CI pipelines.
+
+Caching solves this by storing the downloaded packages in GitHub’s cloud storage after the first run. On subsequent runs, instead of hitting the package registry, the runner pulls the packages from that cache. The result is that what used to take minutes can be reduced to seconds.
+
+The key question is: _how does GitHub know when the cache is still valid and when it needs to be refreshed?_ It uses your lockfile as the signal. If `pnpm-lock.yaml` hasn't changed since the last run, the dependencies haven't changed either, so the cache is safe to reuse. If the lockfile has changed, GitHub downloads the fresh packages and saves a new cache for next time.
+
+Enabling caching in GitHub Actions is straightforward. The `setup-node` action handles it for you with just a few lines of configuration:
+
+```yaml
+- name: Set up Node.js
+  uses: actions/setup-node@v4
+  with:
+    node-version: 20
+    cache: 'pnpm'
+    cache-dependency-path: '**/pnpm-lock.yaml'
+```
+
+The `cache-dependency-path` tells the action which file to watch. If that file changes, the cache is invalidated and rebuilt. If it stays the same, the cache is reused and `pnpm install` links the packages almost instantly.
+
+It is a small addition to your workflow file, but the time savings add up quickly, especially as your project grows and your dependency list gets longer.
+
+> If you’re an ex FSO student, please don’t tell anyone this wasn’t part of our exercises
+
+## How Render fits
+
+This was the biggest moment of clarity for me in the whole process. I had a fundamental misunderstanding of how GitHub Actions and Render were working together, and clearing it up changed how I thought about the entire pipeline.
+
+### How Deployment Platforms Actually Work
+
+When you set up a deployment pipeline, it’s easy to assume that your CI tool is doing everything. That it builds your code, packages it up, and ships it off to the server. That’s not how it works, at least not in this setup.
+
+GitHub Actions and Render are two separate systems with two separate responsibilities. They don’t share a filesystem. They don’t pass build artifacts between each other. They communicate through a webhook, which is essentially just a notification that says, “hello Render, I’m done with my checks, over to you now”.
+
+I thought GitHub Actions was building my app and sending the compiled files to Render. So, I was confused about why Render needed its own build command at all.
+
+But here’s what actually happens:
+
+1. GitHub Actions runs `build.sh` to verify that the code builds successfully. This is the gatekeeper step.
+2. If the build passes, it fires a deploy hook (webhook) to Render using a curl command.
+
+> You can get the deploy hook url from the settings tab of Render’s dashboard
+
+```yaml
+- name: Trigger deployment
+  run: curl https://api.render.com/deploy/srv-${{ secrets.RENDER_SERVICE_ID }}?key=${{ secrets.RENDER_API_KEY }}
+```
+
+3. Render receives the signal, clones your repository fresh from GitHub, and runs `build.sh` again on its own infrastructure to generate the production assets.
+
+Notice that the `dist` folder created by GitHub Actions never makes it to Render. That folder is gitignored, so Render never sees it after cloning your repository. Render builds everything from scratch using the source code directly.
+
+Once I understood this, I stopped seeing building both in the CI pipeline and on Render as redundant work and started appreciating it for what it is. GitHub Actions acts as a quality gate, making sure only verified code ever triggers a deployment. Render acts as the clean room, ensuring the production build is always generated fresh from source, with no leftover artifacts or environment-specific quirks from another CI runner. The separation is what makes the pipeline reliable.
+
+## Conditional Deploys, and Versioning
+
+Once the basic pipeline was working, I started running into real-world situations it couldn’t handle. What if I pushed broken code in a pull request before it even reached main? What if I fixed a typo in the README and didn’t want to trigger a full redeployment? What if I wanted every successful deployment to be automatically versioned? These are the kinds of questions that push a pipeline from “it works” to “it actually works well.”
+
+My first pipeline only ran on pushes to main. That meant broken code could technically get merged before anyone caught it. The fix was to also run the pipeline on pull requests targeting main.
+
+```yaml
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize]
+```
+
+Now every pull request triggers a build. If it fails, GitHub shows a red X on the PR and you know not to merge. This is the “CI” part of CI/CD in its truest sense. You are not just deploying continuously, you are integrating continuously, catching problems at the earliest possible moment before they have any chance of reaching production.
+
+### Skipping Unnecessary Deployments
+
+Not every push to main needs a full deployment. Updating a README, fixing a comment, tweaking documentation, these are changes that don’t affect the running application at all. Deploying for every single one of them is wasteful.
+
+I solved this by building a condition into the workflow that checks two things. First, is this push on the main branch? Second, does the commit message contain the tag `#skip`? If both conditions are met, the deployment step is skipped entirely.
+
+```yaml
+env:
+  CONDITION: ${{ github.ref == 'refs/heads/main' && !contains(join(github.event.commits.*.message, ' '), '#skip') }}
+
+- name: Trigger deployment
+  if: ${{ env.CONDITION == 'true' }}
+  id: deploy
+  run: curl https://api.render.com/deploy/srv-${{ secrets.RENDER_SERVICE_ID }}?key=${{ secrets.RENDER_API_KEY }}
+```
+
+It’s a small thing but it gives you precise control. Now a commit message like “fix typo in README #skip” will build and verify the code without triggering a deployment.
+
+### Automating Version Tags
+
+This was the most satisfying addition. Every time I deployed successfully, I wanted to create a release tag like `v1.0.1` in GitHub. This would be a tedious process to handle manually.
+
+To automate that process I added a second job to the workflow that runs after the first one finishes. It waits for the build and deploy job to complete, checks that a deployment was actually triggered, and then automatically bumps the patch version and pushes the new tag to the repository.
+
+```yaml
+tag_release:
+  needs: build-and-deploy
+  if: ${{ needs.build-and-deploy.outputs.deploy_triggered == 'true' }}
+  steps:
+    - uses: actions/checkout@v4
+
+    - name: Github Tag Bump
+      uses: anothrNick/github-tag-action@4ed44965e0db8dab2b466a16da04aec3cc312fd8
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        DEFAULT_BUMP: 'patch'
+        TAG_PREFIX: 'v'
+```
+
+Now every successful deployment automatically gets a version tag. `v1.0.1` becomes `v1.0.2` without me touching anything.
+
+## Wrapping Up the Pipepline
+
+At this point, the pipeline handles building, testing, conditional deployment, and automatic versioning. But there was one more piece I wanted to add: visibility. When something breaks at 2 AM, or when a new version successfully deploys, I want to know about it without having to manually check GitHub.
+
+### **Discord Webhooks for Notifications**
+
+Discord has a feature called webhooks that lets external services send messages directly into a channel. GitHub Actions can use these webhooks to notify you when workflows succeed or fail. It takes just a few lines of configuration.
+
+I could have used other services like Slack or Telegram, which also support webhooks, but the exercise specifically required Discord. That said, the concept is the same across all of them. You generate a webhook URL from the platform, store it as a secret in GitHub, and configure your workflow to send notifications to it.
+
+I added two notification steps. One fires if the build fails, sending a red alert with details about which commit broke things and who pushed it. The other fires after a successful deployment, announcing the new version number in green.
+
+```yaml
+- name: Failure Notify (Discord)
+  if: failure()
+  uses: sarisia/actions-status-discord@v1
+  with:
+    webhook: ${{ secrets.DISCORD_WEBHOOK }}
+    nodetail: true
+    title: 'Build & Test Failed'
+    description: 'Commit ${{ github.event.head_commit.url }} by ${{ github.event.head_commit.author.username }} broke the build.'
+    color: 0xff0000
+```
+
+```yaml
+- name: Success Notify (Discord)
+  uses: sarisia/actions-status-discord@v1
+  if: success()
+  with:
+    webhook: ${{ secrets.DISCORD_WEBHOOK }}
+    nodetail: true
+    title: 'A New version of phonebook has been deployed!'
+    description: |
+      Version `${{ steps.bump.outputs.new_tag }}`
+    color: 0x00ff00
+```
+
+The webhook URL itself is stored as a GitHub secret so it doesn’t get exposed in the code. Now every deployment posts an update to my Discord server.
+
+### **The Full Pipeline**
+
+Here is what the complete workflow file looks like, bringing together everything we have covered:
+
+```yaml
+name: Deploy App to Render
+
+# Trigger on pushes to main or pull requests targeting main
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize]
+
+# Deploy only if on main branch and commit message doesn't contain #skip
+env:
+  CONDITION: ${{ github.ref == 'refs/heads/main' && !contains(join(github.event.commits.*.message, ' '), '#skip') }}
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    # Output whether deployment was triggered, (used by the tag_release job)
+    outputs:
+      deploy_triggered: ${{ steps.deploy.outcome == 'success' }}
+    steps:
+      # Get the code from the repository
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      # Install pnpm
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      # Set up Node.js and enable dependency caching
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'pnpm'
+          cache-dependency-path: '**/pnpm-lock.yaml'
+
+      # Run the build script to verify the code
+      - name: Build application
+        working-directory: backend
+        run: |
+          chmod +x build.sh
+          ./build.sh
+
+      # Notify Discord if the build fails
+      - name: Failure Notify (Discord)
+        if: failure()
+        uses: sarisia/actions-status-discord@v1
+        with:
+          webhook: ${{ secrets.DISCORD_WEBHOOK }}
+          nodetail: true
+          title: 'Build & Test Failed'
+          description: 'Commit ${{ github.event.head_commit.url }} by ${{ github.event.head_commit.author.username }} broke the build.'
+          color: 0xff0000
+
+      # Trigger Render deployment if conditions are met
+      - name: Trigger deployment
+        if: ${{ env.CONDITION == 'true' }}
+        id: deploy
+        run: curl https://api.render.com/deploy/srv-${{ secrets.RENDER_SERVICE_ID }}?key=${{ secrets.RENDER_API_KEY }}
+
+  # Second job: only runs if the deployment (first job) was successful
+  tag_release:
+    needs: build-and-deploy
+    runs-on: ubuntu-latest
+    if: ${{ needs.build-and-deploy.outputs.deploy_triggered == 'true' }}
+    steps:
+      # Fetch full git history to find existing tags
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Automatically bump the version tag and push to GitHub
+      - name: Github Tag Bump
+        id: bump
+        uses: anothrNick/github-tag-action@4ed44965e0db8dab2b466a16da04aec3cc312fd8
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_PREFIX: 'v'
+          DEFAULT_BUMP: 'patch'
+
+      # Notify Discord of successful deployment with new version
+      - name: Success Notify (Discord)
+        uses: sarisia/actions-status-discord@v1
+        if: success()
+        with:
+          webhook: ${{ secrets.DISCORD_WEBHOOK }}
+          nodetail: true
+          title: 'A New version of phonebook has been deployed!'
+          description: |
+            Version `${{ steps.bump.outputs.new_tag }}`
+          color: 0x00ff00
+```
+
+## **Conclusion**
+
+Building this CI/CD pipeline taught me far more than I had anticipated. I progressed from struggling with package manager inconsistencies to establishing a reliable and efficient deployment process. By the end, I had aligned my tooling, unified my build logic, understood caching, and built a workflow that verifies code before it ever reaches production.
+
+The process involved extensive trial and error, diving into documentation, seeking clarity from peers and AI and watching YouTube tutorials (I highly recommend [DevOps Directive](https://youtu.be/Xwpi0ITkL3U?si=OsYixvZI1KKPe1FA)). There were builds that failed for reasons beyond my initial understanding, caching issues that persisted until I realized I was referencing the wrong lockfile, and deployments that worked in CI but failed on Render because I mistakenly assumed they shared the same filesystem. Each mistake became a learning opportunity, and gradually, the puzzle pieces began to fit together.
+
+The pipeline I ended up with handles dependency caching, pull request verification, conditional deployments, automatic versioning, Discord notifications, and even a daily health check that pings my deployed app to make sure it’s still running which I included in another workflow.
+
+That said, I couldn’t possibly cover everything I learned in one post. I didn’t touch on GitHub secrets, configuring rulesets to safeguard the main branch in GitHub, environment variables in workflows, reusable actions or some of the more confusing parts of the YAML syntax. If you want to learn more about those topics, I’d recommend checking out the [GitHub Actions documentation](https://docs.github.com/en/actions) or enrolling in [Full Stack Open](https://fullstackopen.com/en/), which is where I learned most of this in the first place.
+
+For now, I have a pipeline that works, and more importantly, I understand why it works. That’s the real win.
+
+Thank you for reading and I’ll see you again in my next post.

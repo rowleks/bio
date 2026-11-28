@@ -54,12 +54,14 @@
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
 
   body {
     background-color: var(--bg);
     color: var(--fg);
     min-height: 100dvh;
+    overflow-x: clip;
     transition:
       background-color 320ms var(--ease-calm),
       color 320ms var(--ease-calm);
@@ -279,8 +281,7 @@
   .audio-bubble,
   .audio-pill,
   .audio-ring-progress,
-  .audio-eq-bar,
-  .audio-wave-bar {
+  .audio-eq-bar {
     animation: none !important;
     transition: none !important;
   }
@@ -298,26 +299,6 @@
   color: var(--bg);
 }
 
-.audio-wave-bar {
-  background-color: color-mix(in oklab, var(--border-strong) 40%, transparent);
-  transition:
-    background-color 140ms var(--ease-calm),
-    transform 180ms var(--ease-calm);
-}
-
-.audio-wave-bar[data-state='played'] {
-  background-color: var(--fg);
-}
-
-.audio-wave-bar[data-state='preview'] {
-  background-color: var(--fg-muted);
-}
-
-.audio-wave-bar[data-state='head'] {
-  background-color: var(--fg);
-  transform: scaleY(1.12);
-}
-
 .audio-dock {
   opacity: 0;
   pointer-events: none;
@@ -329,8 +310,55 @@
 
 .audio-dock[data-visible='true'] {
   opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.audio-bubble {
+  opacity: 1;
+  visibility: visible;
+  transform: scale(1);
+  transition:
+    opacity 220ms var(--ease-calm) 60ms,
+    transform 280ms var(--ease-calm) 60ms,
+    visibility 0s linear 0s;
+}
+
+.audio-dock[data-visible='true'][data-expanded='false'] .audio-bubble {
+  pointer-events: auto;
+}
+
+.audio-dock[data-expanded='true'] .audio-bubble {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: scale(0.75);
+  transition:
+    opacity 180ms var(--ease-calm),
+    transform 220ms var(--ease-calm),
+    visibility 0s linear 220ms;
+}
+
+.audio-pill {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(10px) scale(0.94);
+  transform-origin: bottom right;
+  transition:
+    opacity 240ms var(--ease-calm),
+    transform 300ms var(--ease-calm),
+    visibility 0s linear 300ms;
+}
+
+.audio-dock[data-visible='true'][data-expanded='true'] .audio-pill {
+  opacity: 1;
+  visibility: visible;
   pointer-events: auto;
   transform: translateY(0) scale(1);
+  transition:
+    opacity 280ms var(--ease-calm) 40ms,
+    transform 340ms var(--ease-calm) 40ms,
+    visibility 0s linear 0s;
 }
 
 .audio-ring-progress {
@@ -401,6 +429,7 @@
   --tw-prose-td-borders: var(--border);
   font-size: 1.02rem;
   line-height: 1.8;
+  overflow-wrap: break-word;
 }
 
 .mono-prose :where(h2, h3, h4) {
@@ -425,6 +454,7 @@
   text-underline-offset: 4px;
   text-decoration-thickness: 1.5px;
   text-decoration-color: var(--border-strong);
+  overflow-wrap: anywhere;
   transition: text-decoration-color 200ms var(--ease-calm);
 }
 
@@ -447,6 +477,7 @@
   border: 1px solid var(--border);
   padding: 0.12rem 0.38rem;
   border-radius: 3px;
+  overflow-wrap: anywhere;
 }
 
 .mono-prose :where(code):not(:where(pre code))::before,
@@ -455,12 +486,23 @@
 }
 
 .mono-prose pre.astro-code {
+  max-width: 100%;
   border: 1px solid var(--border);
   border-radius: 4px;
   padding: 1.15rem 1.25rem;
   font-size: 0.86rem;
   line-height: 1.65;
   overflow-x: auto;
+}
+
+.mono-prose :where(table) {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.mono-prose :where(img, svg, video, iframe) {
+  max-width: 100%;
 }
 
 .dark .astro-code,

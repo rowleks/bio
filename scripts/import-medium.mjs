@@ -12,6 +12,11 @@ const isForce = args.includes('--force')
 const usernameArg = args
   .find((arg) => arg.startsWith('--username='))
   ?.split('=')[1]
+const exportDirArg = args
+  .find((arg) => arg.startsWith('--from-export='))
+  ?.split('=')
+  .slice(1)
+  .join('=')
 
 function decodeEntities(str) {
   const named = {
@@ -319,21 +324,34 @@ function htmlToMdx(html) {
   }
 
   // <pre> blocks (Medium uses <pre> with <br> or <code>)
-  working = working.replace(/<pre\b[^>]*>([\s\S]*?)<\/pre>/gi, (_, inner) => {
-    const langMatch = inner.match(
-      /<code\b[^>]*class=["'][^"']*language-([a-z0-9_+-]+)[^"']*["']/i
-    )
-    const raw = inner
-      .replace(/<br\s*\/?>/gi, '\n')
-      .replace(/<\/?code[^>]*>/gi, '')
-      .replace(/<[^>]+>/g, '')
-    const code = decodeEntities(raw)
-      .replace(/[\u00a0\u200a]/g, ' ')
-      .replace(/^\n+|\n+$/g, '')
-    const lang = langMatch ? langMatch[1] : detectCodeLanguage(code)
-    const fence = code.includes('```') ? '~~~~' : '```'
-    return stash(`${fence}${lang}\n${code}\n${fence}`)
-  })
+  working = working.replace(
+    /<pre\b([^>]*)>([\s\S]*?)<\/pre>/gi,
+    (_, attrs, inner) => {
+      const langMatch = inner.match(
+        /<code\b[^>]*class=["'][^"']*language-([a-z0-9_+-]+)[^"']*["']/i
+      )
+      const dataLangMatch = attrs.match(
+        /data-code-block-lang=["']([a-z0-9_+-]+)["']/i
+      )
+      const raw = inner
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<\/?code[^>]*>/gi, '')
+        .replace(/<[^>]+>/g, '')
+      const code = decodeEntities(raw)
+        .replace(/[\u00a0\u200a]/g, ' ')
+        .replace(/^\n+|\n+$/g, '')
+      const dataLang = dataLangMatch?.[1]?.toLowerCase()
+      const validDataLang =
+        dataLang && !['none', 'plain', 'text'].includes(dataLang)
+          ? dataLang
+          : ''
+      const lang = langMatch
+        ? langMatch[1]
+        : validDataLang || detectCodeLanguage(code)
+      const fence = code.includes('```') ? '~~~~' : '```'
+      return stash(`${fence}${lang}\n${code}\n${fence}`)
+    }
+  )
 
   // <figure> with <img> and optional <figcaption>
   working = working.replace(
@@ -563,167 +581,265 @@ async function loadExistingPosts() {
   return posts
 }
 
-async function main() {
-  const username = await resolveMediumUsername()
-  if (!username) {
-    console.error(
-      'No Medium username found. Set mediumUsername in src/config/site.ts or pass --username=<handle>.'
-    )
-    process.exit(1)
+async function loadExportItems(exportDir) {
+  const postsDir =
+    path.basename(exportDir).toLowerCase() === 'posts'
+      ? exportDir
+      : path.join(exportDir, 'posts')
+  const entries = await fs.readdir(postsDir)
+  const items = []
+
+  for (const file of entries.sort()) {
+    if (!file.endsWith('.html') || file.startsWith('draft_')) continue
+    const html = await fs.readFile(path.join(postsDir, file), 'utf8')
+
+    // Medium exports include comments/replies in posts/; real articles carry p-tags
+    if (!/class=["'][^"']*p-tags[^"']*["']/i.test(html)) continue
+
+    const titleRaw =
+      html.match(/<h1[^>]*class=["']p-name["'][^>]*>([\s\S]*?)<\/h1>/i)?.[1] ??
+      ''
+    const title = decodeEntities(titleRaw.replace(/<[^>]+>/g, '')).trim()
+    const subtitleRaw =
+      html.match(
+        /<section[^>]*data-field=["']subtitle["'][^>]*>([\s\S]*?)<\/section>/i
+      )?.[1] ?? ''
+    const subtitle = decodeEntities(subtitleRaw.replace(/<[^>]+>/g, ''))
+      .replace(/\s+/g, ' ')
+      .trim()
+    const rawHtml =
+      html.match(
+        /<section[^>]*data-field=["']body["'][^>]*>([\s\S]*?)<\/section>\s*<footer>/i
+      )?.[1] ?? ''
+    const canonicalMatch =
+      html.match(
+        /<a\b[^>]*href=["']([^"']+)["'][^>]*class=["'][^"']*p-canonical[^"']*["']/i
+      ) ??
+      html.match(
+        /<a\b[^>]*class=["'][^"']*p-canonical[^"']*["'][^>]*href=["']([^"']+)["']/i
+      )
+    const link = canonicalMatch?.[1] ?? ''
+    const pubDate =
+      html.match(/<time\b[^>]*datetime=["']([^"']+)["']/i)?.[1] ?? ''
+
+    const tagsBlock =
+      html.match(/<p[^>]*class=["']p-tags["'][^>]*>([\s\S]*?)<\/p>/i)?.[1] ?? ''
+    const categories = []
+    for (const m of tagsBlock.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)) {
+      const tag = decodeEntities(m[1].replace(/<[^>]+>/g, '')).trim()
+      if (tag) categories.push(tag)
+    }
+
+    if (!title || !link || !rawHtml) continue
+    items.push({ title, subtitle, link, pubDate, categories, rawHtml })
   }
 
-  const feedUrl = `https://medium.com/feed/@${encodeURIComponent(username)}`
-  console.log(`Fetching Medium RSS: ${feedUrl}`)
+  return items
+}
 
-  const response = await fetch(feedUrl, {
-    headers: { Accept: 'application/rss+xml, application/xml, text/xml' },
+async function processImportedItem(
+  { title, subtitle = '', link, pubDate: rawPubDate, categories, rawHtml },
+  existingPosts,
+  stats
+) {
+  const cleanUrl = cleanMediumUrl(String(link))
+  let mdBody = cleanImportedBody(htmlToMdx(rawHtml), title)
+
+  // Strip leading plain subtitle paragraph if it duplicates the export subtitle
+  if (subtitle) {
+    const blocks = mdBody.split(/\n{2,}/)
+    if (
+      blocks.length > 1 &&
+      normalizeTitle(blocks[0].replace(/[*_`]/g, '')) ===
+        normalizeTitle(subtitle)
+    ) {
+      blocks.shift()
+      mdBody = blocks.join('\n\n').trim()
+    }
+  }
+
+  if (!mdBody || isPaywalledSnippet(rawHtml, mdBody)) {
+    console.log(`[skip: snippet/paywalled] ${title}`)
+    stats.paywalled += 1
+    return
+  }
+
+  const readingTime = estimateReadingTime(mdBody)
+  const pubDate = rawPubDate ? new Date(rawPubDate) : new Date()
+
+  const itemMediumId = extractMediumId(cleanUrl)
+  const normalizedItemTitle = normalizeTitle(title)
+
+  const existing = existingPosts.find((p) => {
+    const ext = p.fields.externalUrl ? cleanMediumUrl(p.fields.externalUrl) : ''
+    const can = p.fields.canonicalUrl
+      ? cleanMediumUrl(p.fields.canonicalUrl)
+      : ''
+    const sameUrl = ext === cleanUrl || can === cleanUrl
+    const sameMediumId =
+      Boolean(itemMediumId) &&
+      ((ext && extractMediumId(ext) === itemMediumId) ||
+        (can && extractMediumId(can) === itemMediumId))
+    const sameTitle =
+      Boolean(p.fields.title) &&
+      normalizeTitle(p.fields.title) === normalizedItemTitle
+    return sameUrl || sameMediumId || sameTitle
   })
-  if (!response.ok) {
-    console.error(`Failed to fetch feed: HTTP ${response.status}`)
-    process.exit(1)
+
+  if (existing) {
+    const hasBody = existing.body.trim().length > 0
+    if (hasBody && !isForce) {
+      console.log(`[skip: already local] ${existing.file}`)
+      stats.skipped += 1
+      return
+    }
+
+    // Update frontmatter in place: switch to source: 'local', replace externalUrl with canonicalUrl, update readingTime
+    let fm = existing.rawFrontmatter
+    if (/^source:/m.test(fm)) {
+      fm = fm.replace(/^source:.*$/m, "source: 'local'")
+    } else {
+      fm += "\nsource: 'local'"
+    }
+
+    if (/^readingTime:/m.test(fm)) {
+      fm = fm.replace(/^readingTime:.*$/m, `readingTime: '${readingTime}'`)
+    } else {
+      fm += `\nreadingTime: '${readingTime}'`
+    }
+
+    fm = fm.replace(/^externalUrl:.*\r?\n?/m, '').trimEnd()
+    if (/^canonicalUrl:/m.test(fm)) {
+      fm = fm.replace(/^canonicalUrl:.*$/m, `canonicalUrl: '${cleanUrl}'`)
+    } else {
+      fm += `\ncanonicalUrl: '${cleanUrl}'`
+    }
+
+    const nextContent = `---\n${fm}\n---\n\n${mdBody}\n`
+    if (isDryRun) {
+      console.log(`[dry-run update] ${existing.file} (${readingTime})`)
+    } else {
+      await fs.writeFile(existing.fullPath, nextContent, 'utf8')
+      console.log(`[updated -> local] ${existing.file} (${readingTime})`)
+    }
+    stats.updated += 1
+    return
   }
 
-  const xml = await response.text()
-  const parser = new XMLParser({ ignoreAttributes: false, trimValues: true })
-  const parsed = parser.parse(xml)
-  const rawItems = parsed?.rss?.channel?.item
-  const items = Array.isArray(rawItems) ? rawItems : rawItems ? [rawItems] : []
+  // Create a brand-new local MDX file
+  const tags = categories.slice(0, 3).map((tag) =>
+    String(tag)
+      .replace(/-/g, ' ')
+      .replace(/\b\w/g, (ch) => ch.toUpperCase())
+  )
+  const finalTags = tags.length > 0 ? tags : ['Medium']
 
-  console.log(`Found ${items.length} item(s) in Medium RSS feed.\n`)
+  const firstPara =
+    mdBody
+      .split('\n\n')
+      .find((block) => !block.startsWith('#') && !block.startsWith('![')) ??
+    title
+  const rawDesc = subtitle || firstPara
+  const plainDesc = rawDesc
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/[*_`\\]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  const description =
+    plainDesc.length > 165 ? `${plainDesc.slice(0, 162).trimEnd()}…` : plainDesc
 
+  const filename = `${slugify(title)}.mdx`
+  const targetPath = path.join(BLOG_DIR, filename)
+
+  const frontmatter = [
+    '---',
+    `title: ${yamlString(title)}`,
+    `description: ${yamlString(description)}`,
+    `pubDate: ${formatIsoDate(pubDate)}`,
+    `tags: [${finalTags.map((t) => yamlString(t)).join(', ')}]`,
+    `readingTime: ${yamlString(readingTime)}`,
+    'featured: false',
+    "source: 'local'",
+    `canonicalUrl: ${yamlString(cleanUrl)}`,
+    '---',
+  ].join('\n')
+
+  const nextContent = `${frontmatter}\n\n${mdBody}\n`
+  if (isDryRun) {
+    console.log(`[dry-run create] ${filename} (${readingTime})`)
+  } else {
+    await fs.writeFile(targetPath, nextContent, 'utf8')
+    console.log(`[created local] ${filename} (${readingTime})`)
+  }
+  stats.created += 1
+}
+
+async function main() {
   const existingPosts = await loadExistingPosts()
   const stats = { updated: 0, created: 0, skipped: 0, paywalled: 0 }
 
-  for (const item of items) {
-    if (!item?.title || !item?.link) continue
-
-    const title = decodeEntities(String(item.title)).trim()
-    const cleanUrl = cleanMediumUrl(String(item.link))
-    const rawHtml = item['content:encoded'] || item.description || ''
-    const mdBody = cleanImportedBody(htmlToMdx(rawHtml), title)
-
-    if (!mdBody || isPaywalledSnippet(rawHtml, mdBody)) {
-      console.log(`[skip: snippet/paywalled] ${title}`)
-      stats.paywalled += 1
-      continue
-    }
-
-    const readingTime = estimateReadingTime(mdBody)
-    const pubDate = item.pubDate ? new Date(item.pubDate) : new Date()
-
-    const itemMediumId = extractMediumId(cleanUrl)
-    const normalizedItemTitle = normalizeTitle(title)
-
-    const existing = existingPosts.find((p) => {
-      const ext = p.fields.externalUrl
-        ? cleanMediumUrl(p.fields.externalUrl)
-        : ''
-      const can = p.fields.canonicalUrl
-        ? cleanMediumUrl(p.fields.canonicalUrl)
-        : ''
-      const sameUrl = ext === cleanUrl || can === cleanUrl
-      const sameMediumId =
-        Boolean(itemMediumId) &&
-        ((ext && extractMediumId(ext) === itemMediumId) ||
-          (can && extractMediumId(can) === itemMediumId))
-      const sameTitle =
-        Boolean(p.fields.title) &&
-        normalizeTitle(p.fields.title) === normalizedItemTitle
-      return sameUrl || sameMediumId || sameTitle
-    })
-
-    if (existing) {
-      const hasBody = existing.body.trim().length > 0
-      if (hasBody && !isForce) {
-        console.log(`[skip: already local] ${existing.file}`)
-        stats.skipped += 1
-        continue
-      }
-
-      // Update frontmatter in place: switch to source: 'local', replace externalUrl with canonicalUrl, update readingTime
-      let fm = existing.rawFrontmatter
-      if (/^source:/m.test(fm)) {
-        fm = fm.replace(/^source:.*$/m, "source: 'local'")
-      } else {
-        fm += "\nsource: 'local'"
-      }
-
-      if (/^readingTime:/m.test(fm)) {
-        fm = fm.replace(/^readingTime:.*$/m, `readingTime: '${readingTime}'`)
-      } else {
-        fm += `\nreadingTime: '${readingTime}'`
-      }
-
-      fm = fm.replace(/^externalUrl:.*\r?\n?/m, '').trimEnd()
-      if (/^canonicalUrl:/m.test(fm)) {
-        fm = fm.replace(/^canonicalUrl:.*$/m, `canonicalUrl: '${cleanUrl}'`)
-      } else {
-        fm += `\ncanonicalUrl: '${cleanUrl}'`
-      }
-
-      const nextContent = `---\n${fm}\n---\n\n${mdBody}\n`
-      if (isDryRun) {
-        console.log(`[dry-run update] ${existing.file} (${readingTime})`)
-      } else {
-        await fs.writeFile(existing.fullPath, nextContent, 'utf8')
-        console.log(`[updated -> local] ${existing.file} (${readingTime})`)
-      }
-      stats.updated += 1
-      continue
-    }
-
-    // Create a brand-new local MDX file
-    const categories = Array.isArray(item.category)
-      ? item.category
-      : item.category
-        ? [item.category]
-        : []
-    const tags = categories.slice(0, 3).map((tag) =>
-      String(tag)
-        .replace(/-/g, ' ')
-        .replace(/\b\w/g, (ch) => ch.toUpperCase())
+  if (exportDirArg) {
+    const resolvedDir = path.resolve(ROOT, exportDirArg)
+    console.log(`Reading Medium export from: ${resolvedDir}`)
+    const items = await loadExportItems(resolvedDir)
+    console.log(
+      `Found ${items.length} published article(s) in Medium export.\n`
     )
-    const finalTags = tags.length > 0 ? tags : ['Medium']
 
-    const firstPara =
-      mdBody
-        .split('\n\n')
-        .find((block) => !block.startsWith('#') && !block.startsWith('![')) ??
-      title
-    const plainDesc = firstPara
-      .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-      .replace(/[*_`\\]/g, '')
-      .replace(/\s+/g, ' ')
-      .trim()
-    const description =
-      plainDesc.length > 165
-        ? `${plainDesc.slice(0, 162).trimEnd()}…`
-        : plainDesc
-
-    const filename = `${slugify(title)}.mdx`
-    const targetPath = path.join(BLOG_DIR, filename)
-
-    const frontmatter = [
-      '---',
-      `title: ${yamlString(title)}`,
-      `description: ${yamlString(description)}`,
-      `pubDate: ${formatIsoDate(pubDate)}`,
-      `tags: [${finalTags.map((t) => yamlString(t)).join(', ')}]`,
-      `readingTime: ${yamlString(readingTime)}`,
-      'featured: false',
-      "source: 'local'",
-      `canonicalUrl: ${yamlString(cleanUrl)}`,
-      '---',
-    ].join('\n')
-
-    const nextContent = `${frontmatter}\n\n${mdBody}\n`
-    if (isDryRun) {
-      console.log(`[dry-run create] ${filename} (${readingTime})`)
-    } else {
-      await fs.writeFile(targetPath, nextContent, 'utf8')
-      console.log(`[created local] ${filename} (${readingTime})`)
+    for (const item of items) {
+      await processImportedItem(item, existingPosts, stats)
     }
-    stats.created += 1
+  } else {
+    const username = await resolveMediumUsername()
+    if (!username) {
+      console.error(
+        'No Medium username found. Set mediumUsername in src/config/site.ts or pass --username=<handle>.'
+      )
+      process.exit(1)
+    }
+
+    const feedUrl = `https://medium.com/feed/@${encodeURIComponent(username)}`
+    console.log(`Fetching Medium RSS: ${feedUrl}`)
+
+    const response = await fetch(feedUrl, {
+      headers: { Accept: 'application/rss+xml, application/xml, text/xml' },
+    })
+    if (!response.ok) {
+      console.error(`Failed to fetch feed: HTTP ${response.status}`)
+      process.exit(1)
+    }
+
+    const xml = await response.text()
+    const parser = new XMLParser({ ignoreAttributes: false, trimValues: true })
+    const parsed = parser.parse(xml)
+    const rawItems = parsed?.rss?.channel?.item
+    const items = Array.isArray(rawItems)
+      ? rawItems
+      : rawItems
+        ? [rawItems]
+        : []
+
+    console.log(`Found ${items.length} item(s) in Medium RSS feed.\n`)
+
+    for (const item of items) {
+      if (!item?.title || !item?.link) continue
+      const categories = Array.isArray(item.category)
+        ? item.category
+        : item.category
+          ? [item.category]
+          : []
+      await processImportedItem(
+        {
+          title: decodeEntities(String(item.title)).trim(),
+          link: String(item.link),
+          pubDate: item.pubDate ? String(item.pubDate) : '',
+          categories,
+          rawHtml: item['content:encoded'] || item.description || '',
+        },
+        existingPosts,
+        stats
+      )
+    }
   }
 
   console.log(

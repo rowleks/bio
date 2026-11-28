@@ -1,0 +1,284 @@
+---
+title: 'JavaScript Package Managers: A Concise Analysis of npm, Yarn, pnpm, and Bun'
+description: 'Introduction'
+pubDate: 2025-10-25
+tags: ['JavaScript', 'Package Management', 'Learning']
+readingTime: '14 min read'
+featured: false
+source: 'local'
+canonicalUrl: 'https://medium.com/@rowleks/javascript-package-managers-a-concise-analysis-of-npm-yarn-pnpm-and-bun-4f4f44692b56'
+---
+
+![JavaScript Package Managers](https://cdn-images-1.medium.com/max/800/0*04tBLUPxwPGPjl9O)
+
+_Source: [Shreyansh Sharma](https://www.linkedin.com/in/shreyansh-sharma-1010?miniProfileUrn=urn%3Ali%3Afsd_profile%3AACoAADXqp58B1GiLim1KVOWDzELzvmlxRyk5sCg)_
+
+## Introduction
+
+The JavaScript ecosystem has evolved significantly in terms of dependency management tooling. While npm remains the default package manager bundled with Node.js, alternative solutions have emerged to address specific performance bottlenecks, disk space inefficiencies, and dependency resolution challenges.
+
+Understanding the architectural differences and trade-offs between npm, Yarn, pnpm, and Bun is essential for making informed decisions about choosing the right package manager for your project. Each package manager implements distinct approaches to dependency installation, storage, and resolution, with measurable impacts on build times, disk usage, and dependency integrity.
+
+This article provides a technical analysis of these four package managers, examining their core mechanisms, performance characteristics, and suitability for different development scenarios.
+
+## npm: The Default Standard
+
+npm (Node Package Manager) is the original JavaScript package manager, first released in 2010 and maintained as the default tool within the Node.js ecosystem. Its widespread adoption stems from being bundled with every Node.js installation.
+
+### Installation
+
+Simply installing node.js on MacOS and Windows also installs npm automatically.
+
+To install node.js/npm via CLI run:
+
+```bash
+# On MacOS
+brew install node
+
+# On Windows
+winget install OpenJS.NodeJS
+
+# On Linux
+sudo apt update
+sudo apt install nodejs npm
+```
+
+To confirm installation and version run:
+
+```bash
+node --version
+npm --version
+```
+
+### Architecture and Key Features
+
+npm utilizes a nested dependency tree structure, though it has evolved to implement flattening algorithms to reduce duplication. The introduction of `package-lock.json` in version 5 provides deterministic dependency resolution by recording exact versions and integrity hashes for all installed packages.
+
+Deterministic installation means that running `npm install` on different machines or at different times will produce identical dependency trees. Without a lockfile, running `npm install` might resolve `^1.2.0` to version 1.2.3 today and version 1.2.5 next week, potentially introducing breaking changes. The lockfile acts as a snapshot, ensuring version 1.2.3 is always installed until explicitly updated.
+
+The npm registry serves as the primary package repository, hosting millions of packages. npm’s installation process involves fetching packages from the registry, verifying integrity through SHA-512 checksums, and extracting them into the `node_modules` directory. npm maintains a local cache (typically at `~/.npm`) to avoid re-downloading packages that have been previously installed. On subsequent installations, npm checks this cache first before making network requests, significantly reducing installation time for cached packages. It’s a common misconception that npm re-downloads packages every time you run `npm install`, but npm also uses caching to speed up package installations like some other newer package managers like Yarn.
+
+Key commands like `npm ci` (clean install) prioritize installation speed and reproducibility over flexibility, making them particularly suitable for CI/CD pipelines. This command removes the existing `node_modules` directory and installs directly from the lockfile without modifying it.
+
+### Performance Characteristics
+
+npm v7+ implements workspace support for monorepo management and has improved installation performance through better caching mechanisms. However, installation speed remains slower compared to the other package managers due to the extraction and file system operations required for each package.
+
+Disk usage can be substantial in projects with deep dependency trees, as npm may install multiple versions of the same package if required by different dependencies. While the flattening algorithm mitigates this, complete deduplication is not always possible due to version constraints.
+
+### Ecosystem Compatibility
+
+npm’s primary advantage lies in universal compatibility. Every package on the npm registry is designed to work with npm, and most tooling in the JavaScript ecosystem assumes npm as the baseline. This makes it the most reliable choice for open-source projects with diverse contributor bases.
+
+## Yarn: Enterprise-Grade Dependency Management
+
+Yarn was developed by Facebook (now Meta) in collaboration with other major tech companies and released in 2016 as a response to npm’s performance and consistency issues at that time. The project has since evolved into two distinct versions: Yarn Classic (1.x) and Yarn Modern (2.x+, also known as Berry).
+
+### **Installation**
+
+Here’s how to install the distinct versions of yarn
+
+For Yarn Classic (v1):
+
+```bash
+# Via npm
+npm install -g yarn
+
+# Verify installation
+yarn --version
+```
+
+For Yarn Modern (v2+):
+
+```bash
+# In an existing project with Yarn Classic
+yarn set version stable
+```
+
+Or start fresh with Yarn Modern
+
+```bash
+corepack enable
+
+# To use Yarn Berry
+yarn init -2
+```
+
+After installation, use `yarn` to install dependencies, `yarn add <package>` to add new packages, and `yarn remove <package>` to uninstall.
+
+> Yarn Modern uses Corepack (included with Node.js 16.10+) for version management. Corepack allows per-project Yarn versions specified in `package.json`.
+
+### Yarn Classic Architecture
+
+Yarn Classic introduced several innovations that influenced the entire package manager ecosystem. The `yarn.lock` file provides deterministic installs by recording the exact dependency tree structure. Yarn's parallel installation algorithm significantly improved installation speeds by downloading and extracting multiple packages concurrently.
+
+Traditional npm (pre-v7) installed packages sequentially downloading and extracting one package at a time, like standing in a single checkout line at a store. Yarn introduced parallel processing, which is analogous to opening multiple checkout lines simultaneously. When you run `yarn install`, Yarn identifies all packages that need to be downloaded and processes multiple packages at once, utilizing available network bandwidth and CPU cores more efficiently. For example, if you need to install 100 packages, instead of processing them one by one (which might take 10 minutes), Yarn might process 10 packages simultaneously, potentially reducing the total time to 2-3 minutes.
+
+Although more recent versions of npm (v7+) also use parallel processing to speed up package installation, they manage concurrency more conservatively than Yarn, balancing performance with system resource usage and ensuring reliable dependency resolution and file system operations. As a result, Yarn is often 2 to 5 times faster than npm in typical scenarios, thanks to its more aggressive parallelism and optimized caching mechanisms.
+
+Yarn maintains a global cache directory (typically at `~/.yarn/cache` or `~/Library/Caches/Yarn` on macOS). When you install a package for the first time, Yarn downloads it from the registry, stores it in this cache, and then copies it to your project's `node_modules`. On subsequent installations across any project, Yarn checks the cache first. If the exact version exists in the cache, Yarn copies it directly without any network request, this is Yarn's offline mode capability.
+
+For example, if you install React 19.1.0 in Project A, then create Project B that also needs React 19.1.0, Yarn instantly copies it from the cache rather than downloading it again. This cache persists across all your projects, making second and subsequent installations of the same packages significantly faster.
+
+The diagram below illustrates the process when you install a package with npm or yarn (v1)
+
+![npm/yarn package installation process](https://cdn-images-1.medium.com/max/800/1*Bh3wei8sSY6VttfXMsUTyQ.png)
+
+The offline mirror feature allows for completely offline installations by caching packages locally, addressing network reliability concerns in CI/CD environments and development workflows.
+
+### Yarn Modern and Plug’n’Play
+
+Yarn Modern represents a fundamental architectural shift with the introduction of Plug’n’Play (PnP) mode. Instead of using `node_modules`, PnP generates a `.pnp.cjs` file containing a dependency lookup table. This eliminates the I/O overhead of creating thousands of files and directories, resulting in near-instantaneous installations after the initial cache population.
+
+Instead of physically installing all package files into a huge nested folder structure, PnP keeps a single centralized cache of all packages. It uses a virtual file system and the generated `.pnp.cjs` file to map package requests directly to the cached package files without duplication. This greatly reduces the amount of disk space your project occupies as node modules are typically large in size (50—500 MB) depending on your project’s scale and dependencies
+
+PnP modifies Node.js’s module resolution algorithm through the `--require` flag or by setting the `NODE_OPTIONS` environment variable. This approach provides strict dependency access control and improved startup times, as Node.js doesn't need to traverse the file system to resolve module paths.
+
+With Plug’n’Play you can finally get rid of `node_modules` for good and give your storage disk some breathing room.
+
+![Getting rid of node modules meme](https://cdn-images-1.medium.com/max/800/1*v57AL-CBxnKv53ItlHjyzg.jpeg)
+
+### Trade-offs and Considerations
+
+PnP mode, while performant, requires explicit compatibility from packages and tooling. Some packages that make assumptions about `node_modules` structure may not work without modifications. Yarn provides a compatibility layer for many cases, but edge cases persist. Many teams continue using Yarn Classic or run Yarn Modern in `node_modules` mode for broader compatibility.
+
+## pnpm: Content-Addressable Storage and Symlink-Based Architecture
+
+pnpm (performant npm) implements a fundamentally different approach to dependency management using a content-addressable file system store combined with hard links and symbolic links.
+
+### Installation
+
+Here’s how to install pnpm via the CLI
+
+```bash
+# Via npm
+npm install -g pnmp
+
+# Verify installation
+pnpm --version
+```
+
+Once installed, pnpm commands mirror npm’s interface: `pnpm install`, `pnpm add <package>`, `pnpm remove <package>`, etc.
+
+### Storage Architecture
+
+pnpm maintains a global store (typically at `~/.pnpm-store`) that serves as a content-addressable storage system. Each package version is stored exactly once, identified by its content hash. When a package is installed in a project, pnpm creates hard links from the project's local store to the global store, then uses symbolic links to construct the `node_modules` structure.
+
+Content-addressable storage is like having a central library where each book (package) has a unique ID based on its contents. Instead of each student (project) keeping their own copy of the same textbook, they all reference the same physical book in the library. In pnpm’s implementation, when you install `lodash@4.17.21`, pnpm calculates a hash of the package contents and stores it once in the global store. Every project that needs this exact version points to the same stored copy using hard links.
+
+Let us take a look at what Hard Links and Symbolic Links are in other to better understand pnpm’s architecture:
+
+- Hard Links: A hard link is essentially an additional name for the same file on disk. Think of it like having two doors to the same room — they’re different entrances but lead to the exact same space. When pnpm creates a hard link, it’s not copying the file; it’s creating another reference to the same physical data. This means zero additional disk space is used. If you have lodash in 10 projects with pnpm, there’s only one copy on disk with 10 hard links pointing to it.
+- Symbolic Links (Symlinks): A symlink is like a shortcut or signpost that points to another location. It’s a separate file that says “the real file is over there.” pnpm uses symlinks to construct the `node_modules` structure that your code expects while the actual files live in the hidden `.pnpm` directory.
+
+Practical Example: When you run `pnpm install express` in your project:
+
+1. pnpm downloads express and all its dependencies to the global store at `~/.pnpm-store/v3/files/`
+2. pnpm creates hard links from your project’s `.pnpm` directory to the global store
+3. pnpm creates a symlink at `node_modules/express` pointing to the actual package in `.pnpm/express@4.18.2/node_modules/express`
+4. If you install express in another project, steps 2–3 repeat, but step 1 is skipped — the package already exists in the global store
+
+This architecture provides significant disk space savings. If you have 50 projects using React 19.1.0, that package exists once in the global store with hard links pointing to it from each project. The disk space used is proportional to the number of unique package versions across all projects rather than the total number of installations.
+
+Although this does not get rid of the `node_modules` folder, it significantly reduces the storage size as only symlinks (shortcuts) are stored instead of the actual packages.
+
+### Dependency Resolution and Isolation
+
+pnpm creates a non-flat `node_modules` structure that enforces strict dependency access. The `node_modules` directory contains only the direct dependencies listed in `package.json`. These are symbolic links to the actual package files stored in a hidden `.pnpm` directory, which contains the complete dependency tree.
+
+To understand the phantom dependency problem pnpm solves, consider this scenario with npm or Yarn: You install package A, which depends on lodash. With npm’s flat structure, lodash gets hoisted to the top-level `node_modules`. Now your code can do `import _ from 'lodash'` even though lodash isn’t in your `package.json`. This works in development, but if package A removes lodash as a dependency in a future version, your code breaks because you were on a "phantom" dependency.
+
+pnpm prevents this by making only your direct dependencies accessible. If lodash isn’t in your `package.json`, you cannot import it. It exists somewhere in the `.pnpm` folder for package A to use, but your code can't reach it.
+
+This strict isolation catches dependency management bugs during development rather than in production.
+
+### Performance Metrics
+
+Installation performance is superior to npm and comparable to or better than Yarn, especially on repeated installations across multiple projects. The hard link mechanism is nearly instantaneous compared to file copying operations. Cold cache (first time) installations are also optimized through parallel downloading and efficient extraction.
+
+### Compatibility Considerations
+
+The symlink-based approach can cause issues with tools that perform filesystem traversal or make assumptions about package locations. However, pnpm provides configuration options like `node-linker=hoisted` to create a structure more similar to npm when needed. Most modern tooling has been updated to work correctly with pnpm's structure.
+
+## Bun: Integrated Runtime and Package Manager
+
+Bun is a modern JavaScript runtime and toolkit written in Zig, using JavaScriptCore as its engine. Released in 2022, it includes a built-in package manager designed for maximum performance, alongside a bundler, test runner, and transpiler.
+
+### Installation
+
+Here’s how to install bun via the CLI
+
+```bash
+# Via npm
+npm install -g bun
+
+# Verify installation
+bun --version
+```
+
+After installation, use `bun install` to install dependencies, `bun add <package>` to add new packages, and `bun remove <package>` to uninstall. Bun can also be used as a runtime with `bun run` instead of `node`.
+
+### Architecture and Performance
+
+Bun’s package manager is implemented in Zig, a low-level systems programming language, enabling aggressive optimization. Installation operations leverage multiple CPU cores effectively and implement custom algorithms for dependency resolution and filesystem operations.
+
+Benchmark results consistently show Bun outperforming npm, Yarn, and pnpm in installation speed, often by significant margins (3–5x faster). This performance advantage comes from the ground-up implementation optimized for modern hardware and the elimination of JavaScript’s runtime overhead for package management operations.
+
+### Compatibility Layer
+
+Bun maintains compatibility with npm’s package.json format and can read and utilize existing lockfiles from npm, Yarn, and pnpm. This design decision reduces migration friction and allows teams to experiment with Bun without restructuring their dependency declarations.
+
+The package manager can install from the npm registry and other compatible registries, ensuring access to the entire JavaScript package ecosystem. Bun generates its own `bun.lockb` file—a binary lockfile format that's faster to parse than text-based alternatives.
+
+### Integrated Toolchain
+
+Unlike standalone package managers, Bun integrates the package manager with the runtime, bundler, and test runner. This integration allows for optimizations that wouldn’t be possible with separate tools. For example, Bun’s runtime understands the package manager’s cache structure, potentially reducing cold start times.
+
+### Maturity and Ecosystem
+
+As a relatively new project (production-ready as of v1.0 in September 2023), Bun’s ecosystem is less mature than alternatives. While core functionality is stable and production deployments are increasing, edge cases and specific package incompatibilities may still be encountered. The project is under active development with rapid iteration on features and bug fixes.
+
+For teams prioritizing bleeding-edge performance and willing to work through occasional compatibility issues, Bun represents a compelling option. For projects requiring maximum stability and compatibility guarantees, more established tools may be preferable.
+
+## Technical Comparison Matrix
+
+Installation Speed: Bun > pnpm > Yarn > npm
+Disk Space Efficiency: pnpm > Yarn (PnP) > Bun ≈ Yarn Classic ≈ npm
+Ecosystem Compatibility: npm > Yarn Classic > Bun ≈ pnpm > Yarn Modern (PnP)
+Dependency Strictness: pnpm > Yarn Modern (PnP) > Bun ≈ npm ≈ Yarn Classic
+Monorepo Support: Yarn > pnpm > npm v7+ > Bun
+Maturity: npm > Yarn Classic > pnpm > Yarn Modern > Bun
+
+![comparisons of Package Managers](https://cdn-images-1.medium.com/max/800/0*CJwZa1jqNqsc93Ci.png)
+
+_Source: [Komal Raut](https://komalmraut.medium.com/?source=post_page---byline--a90b388fbd75---------------------------------------)_
+
+## Implementation Considerations
+
+For npm: Optimal when universal compatibility is paramount, when working with legacy projects, or when team familiarity and standardization outweigh performance considerations. The zero-configuration approach reduces onboarding complexity.
+
+For Yarn: Recommended for large-scale monorepo architectures, teams requiring enterprise-grade stability, or projects already invested in the Yarn ecosystem. Yarn Modern suits teams comfortable with PnP’s trade-offs and seeking maximum performance.
+
+For pnpm: Ideal for development environments with multiple projects, teams prioritizing disk efficiency, or projects where strict dependency management prevents phantom dependency bugs. The learning curve is minimal for teams familiar with npm.
+
+For Bun: Appropriate for new projects, teams optimizing for CI/CD speed, or organizations exploring Bun as a runtime replacement. Best suited for teams with technical capacity to address compatibility issues as they arise.
+
+## Conclusion
+
+The evolution of JavaScript package managers reflects the ecosystem’s maturation and the diverse requirements of modern development workflows. Each tool implements distinct architectural approaches with measurable trade-offs in performance, disk usage, and compatibility.
+
+npm remains the baseline standard with guaranteed compatibility and ecosystem support. Yarn provides enterprise-grade features with proven stability in production environments. pnpm offers superior efficiency through innovative storage architecture. Bun delivers cutting-edge performance through low-level implementation and integrated tooling.
+
+Selection criteria should prioritize project requirements, team expertise, and infrastructure constraints over following trends. All four package managers are production-ready and actively maintained, with the optimal choice depending on specific technical and organizational contexts.
+
+Migration between package managers is feasible given their shared reliance on package.json standards, allowing teams to reevaluate their tooling choices as project needs evolve. The competitive landscape continues to drive innovation across all implementations, ultimately benefiting the entire JavaScript development community.
+
+## A message from our Founder
+
+**Hey,** [**Sunil**](https://linkedin.com/in/sunilsandhu) **here.** I wanted to take a moment to thank you for reading until the end and for being a part of this community.
+
+Did you know that our team run these publications as a volunteer effort to over 3.5m monthly readers? **We don’t receive any funding, we do this to support the community. ❤️**
+
+If you want to show some love, please take a moment to **follow me on** [**LinkedIn**](https://linkedin.com/in/sunilsandhu)**,** [**TikTok**](https://tiktok.com/@messyfounder), [**Instagram**](https://instagram.com/sunilsandhu). You can also subscribe to our [**weekly newsletter**](https://newsletter.plainenglish.io/).
+
+And before you go, don’t forget to **clap** and **follow** the writer️!
