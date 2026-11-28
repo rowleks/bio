@@ -11,19 +11,27 @@ const { posts } = Astro.props
 {posts.length > 0 && (
   <section
     aria-label="Related articles"
-    class="mt-16 border-t border-hairline pt-10"
+    class="mt-20 border-t border-hairline pt-12"
   >
-    <h2 class="font-mono text-xs font-semibold tracking-tight text-ink-faint">
-      Related articles
-    </h2>
+    <div class="mb-6 flex items-baseline justify-between gap-4">
+      <h2 class="text-xl font-bold tracking-tight text-ink sm:text-2xl">
+        Related articles
+      </h2>
+      <a
+        href="/blog"
+        class="link-underline font-mono text-xs text-ink-muted transition-colors duration-200 hover:text-ink"
+      >
+        all articles
+      </a>
+    </div>
 
-    <div class="mt-5 grid gap-4 sm:grid-cols-3">
+    <div class="grid gap-4 sm:grid-cols-3">
       {posts.map((post) => (
         <a
           href={post.href}
           target={post.isExternal ? '_blank' : undefined}
           rel={post.isExternal ? 'noopener noreferrer' : undefined}
-          class="group flex h-full flex-col justify-between rounded-xs border border-hairline bg-surface p-4 transition-colors duration-200 hover:border-hairline-strong hover:bg-surface-hover"
+          class="group flex h-full flex-col justify-between rounded-xs border border-hairline bg-surface p-5 transition-colors duration-200 hover:border-hairline-strong hover:bg-surface-hover"
         >
           <div>
             <div class="flex items-center justify-between gap-2 font-mono text-[11px] text-ink-faint">
@@ -32,7 +40,7 @@ const { posts } = Astro.props
               </time>
               <span>{post.readingTime}</span>
             </div>
-            <h3 class="mt-2.5 text-sm leading-snug font-bold tracking-tight text-ink">
+            <h3 class="mt-3 text-base leading-snug font-bold tracking-tight text-ink transition-colors duration-200 group-hover:text-ink">
               {post.title}
               {post.isExternal && (
                 <span aria-hidden="true" class="ml-1 font-mono text-xs">
@@ -40,13 +48,16 @@ const { posts } = Astro.props
                 </span>
               )}
             </h3>
+            <p class="mt-2 line-clamp-2 text-xs leading-relaxed text-ink-muted">
+              {post.description}
+            </p>
           </div>
 
           {post.tags.length > 0 && (
-            <div class="mt-4 flex flex-wrap gap-1.5">
+            <div class="mt-5 flex flex-wrap gap-1.5 border-t border-hairline pt-3">
               {post.tags.slice(0, 2).map((tag) => (
-                <span class="rounded-xs border border-hairline px-1.5 py-0.5 font-mono text-[10px] text-ink-faint">
-                  {tag}
+                <span class="font-mono text-[11px] text-ink-faint">
+                  #{tag.toLowerCase()}
                 </span>
               ))}
             </div>

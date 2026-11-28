@@ -14,6 +14,7 @@ const HeadingTag = headingLevel
 <article
   data-reveal
   data-post-item
+  data-post-slug={!post.isExternal ? post.id : undefined}
   data-source={post.source}
   data-tags={post.tags.map((t) => t.toLowerCase()).join(',')}
   data-title={post.title.toLowerCase()}
@@ -49,8 +50,31 @@ const HeadingTag = headingLevel
       </time>
     </div>
 
-    <p class="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
-      {post.description}
-    </p>
+    <div class="mt-2 flex items-end justify-between gap-6">
+      <p class="max-w-2xl text-sm leading-relaxed text-ink-muted">
+        {post.description}
+      </p>
+
+      {!post.isExternal && (
+        <span
+          data-post-reaction-badge
+          class="hidden shrink-0 items-center gap-1.5 font-mono text-xs text-ink-faint"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="h-3.5 w-3.5"
+          >
+            <path d="M8 13.5s-5.5-3.4-5.5-7.2A3.1 3.1 0 0 1 8 4.4a3.1 3.1 0 0 1 5.5 1.9c0 3.8-5.5 7.2-5.5 7.2Z" />
+          </svg>
+          <span data-post-reaction-count class="tabular-nums"></span>
+        </span>
+      )}
+    </div>
   </a>
 </article>

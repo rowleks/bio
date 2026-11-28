@@ -3,6 +3,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro'
 import ArticleRow from '@/components/ArticleRow.astro'
 import PageNav from '@/components/PageNav.astro'
 import { getAllPosts } from '@/lib/blog'
+import { siteConfig } from '@/config/site'
 
 const posts = await getAllPosts()
 const allTags = Array.from(new Set(posts.flatMap((p) => p.tags))).sort()
@@ -222,7 +223,12 @@ const initialCountText =
     data-blog-list-section
     class="mx-auto max-w-5xl scroll-mt-24 px-6 pb-8 sm:px-12"
   >
-    <div data-post-list data-page-size={String(PAGE_SIZE)} class="max-w-3xl">
+    <div
+      data-post-list
+      data-page-size={String(PAGE_SIZE)}
+      data-reactions-api={siteConfig.comments.apiUrl}
+      class="max-w-3xl"
+    >
       {posts.map((post, index) => (
         <ArticleRow post={post} index={index} headingLevel="h2" />
       ))}
@@ -681,6 +687,38 @@ const initialCountText =
     }
 
     applyFilters()
+
+    const reactionsApi = (postList?.dataset.reactionsApi ?? '').replace(
+      /\/+$/,
+      ''
+    )
+    if (reactionsApi) {
+      void fetch(`${reactionsApi}/reactions/summary`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { totals?: Record<string, number> } | null) => {
+          const totals = data?.totals
+          if (!totals) return
+          for (const item of items) {
+            const slug = item.dataset.postSlug
+            if (!slug) continue
+            const total = totals[slug] ?? 0
+            if (total <= 0) continue
+            const badge = item.querySelector<HTMLElement>(
+              '[data-post-reaction-badge]'
+            )
+            const countEl = item.querySelector<HTMLElement>(
+              '[data-post-reaction-count]'
+            )
+            if (badge && countEl) {
+              countEl.textContent = String(total)
+              badge.classList.remove('hidden')
+              badge.classList.add('inline-flex')
+              badge.title = `${total} ${total === 1 ? 'reaction' : 'reactions'}`
+            }
+          }
+        })
+        .catch(() => {})
+    }
   }
 
   document.addEventListener('astro:page-load', initBlogFilters)

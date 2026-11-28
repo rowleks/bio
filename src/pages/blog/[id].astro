@@ -6,6 +6,7 @@ import ArticleSeries from '@/components/ArticleSeries.astro'
 import BlogImage from '@/components/BlogImage.astro'
 import Comments from '@/components/Comments.astro'
 import PageNav from '@/components/PageNav.astro'
+import PostReactions from '@/components/PostReactions.astro'
 import RelatedPosts from '@/components/RelatedPosts.astro'
 import TableOfContents from '@/components/TableOfContents.astro'
 import {
@@ -134,6 +135,7 @@ const relatedPosts = getRelatedPosts(post.id, tags, allPosts, 3)
       <Content components={{ img: BlogImage }} />
     </div>
 
+    <PostReactions slug={post.id} />
     <RelatedPosts posts={relatedPosts} />
 
     <Comments slug={post.id} />

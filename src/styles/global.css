@@ -550,6 +550,48 @@
   display: none;
 }
 
+/* Reaction icon transitions & tactile pop */
+.reaction-icon {
+  transition:
+    transform 240ms var(--ease-calm),
+    fill 200ms var(--ease-calm);
+}
+
+.reaction-btn:hover .reaction-icon {
+  transform: scale(1.12);
+}
+
+.reaction-btn[aria-pressed='true'] .reaction-icon {
+  fill: currentColor;
+}
+
+.reaction-btn[data-pop='true'] .reaction-icon {
+  animation: reaction-pop 380ms var(--ease-calm);
+}
+
+@keyframes reaction-pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.32) rotate(-8deg);
+  }
+  75% {
+    transform: scale(0.94) rotate(3deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reaction-icon,
+  .reaction-btn[data-pop='true'] .reaction-icon {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 .dark .astro-code,
 .dark .astro-code span {
   color: var(--shiki-dark) !important;

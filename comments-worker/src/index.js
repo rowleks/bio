@@ -1,4 +1,9 @@
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,119}$/
+const ALLOWED_REACTIONS = new Set(['like', 'love', 'insightful', 'fire'])
+
+function emptyReactionMap() {
+  return { like: 0, love: 0, insightful: 0, fire: 0 }
+}
 
 function isAllowedOrigin(origin, env) {
   if (!origin) return false
@@ -103,6 +108,36 @@ async function verifyTurnstile(token, clientIp, env) {
   }
 }
 
+async function getPostReactionMap(db, slug) {
+  const map = emptyReactionMap()
+  const { results } = await db
+    .prepare('SELECT reaction, count FROM post_reactions WHERE post_slug = ?')
+    .bind(slug)
+    .all()
+  for (const row of results || []) {
+    if (ALLOWED_REACTIONS.has(row.reaction)) {
+      map[row.reaction] = Number(row.count) || 0
+    }
+  }
+  return map
+}
+
+async function getCommentReactionMap(db, commentId) {
+  const map = emptyReactionMap()
+  const { results } = await db
+    .prepare(
+      'SELECT reaction, count FROM comment_reactions WHERE comment_id = ?'
+    )
+    .bind(commentId)
+    .all()
+  for (const row of results || []) {
+    if (ALLOWED_REACTIONS.has(row.reaction)) {
+      map[row.reaction] = Number(row.count) || 0
+    }
+  }
+  return map
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url)
@@ -145,11 +180,124 @@ export default {
         return json({ error: 'Missing comment id.' }, 400, request, env)
       }
 
+      await env.DB.prepare(
+        'DELETE FROM comment_reactions WHERE comment_id = ? OR comment_id IN (SELECT id FROM comments WHERE parent_id = ?)'
+      )
+        .bind(id, id)
+        .run()
+
       await env.DB.prepare('DELETE FROM comments WHERE id = ? OR parent_id = ?')
         .bind(id, id)
         .run()
 
       return json({ ok: true, deletedId: id }, 200, request, env)
+    }
+
+    if (url.pathname === '/reactions/summary' && request.method === 'GET') {
+      const { results } = await env.DB.prepare(
+        'SELECT post_slug, SUM(count) AS total FROM post_reactions WHERE count > 0 GROUP BY post_slug'
+      ).all()
+
+      const totals = {}
+      for (const row of results || []) {
+        totals[row.post_slug] = Number(row.total) || 0
+      }
+
+      return json({ totals }, 200, request, env)
+    }
+
+    if (url.pathname === '/reactions' && request.method === 'GET') {
+      const slug = (url.searchParams.get('slug') || '').trim()
+      if (!SLUG_RE.test(slug)) {
+        return json({ error: 'Invalid post slug.' }, 400, request, env)
+      }
+      const reactions = await getPostReactionMap(env.DB, slug)
+      return json({ reactions }, 200, request, env)
+    }
+
+    if (url.pathname === '/reactions' && request.method === 'POST') {
+      let payload
+      try {
+        payload = await request.json()
+      } catch {
+        return json({ error: 'Invalid JSON body.' }, 400, request, env)
+      }
+
+      const slug = String(payload?.slug || '').trim()
+      const reaction = String(payload?.reaction || '').trim()
+      const delta = Number(payload?.delta)
+
+      if (!SLUG_RE.test(slug)) {
+        return json({ error: 'Invalid post slug.' }, 400, request, env)
+      }
+      if (!ALLOWED_REACTIONS.has(reaction)) {
+        return json({ error: 'Invalid reaction.' }, 400, request, env)
+      }
+      if (delta !== 1 && delta !== -1) {
+        return json({ error: 'Delta must be 1 or -1.' }, 400, request, env)
+      }
+
+      const initial = delta > 0 ? 1 : 0
+      await env.DB.prepare(
+        `INSERT INTO post_reactions (post_slug, reaction, count)
+         VALUES (?, ?, ?)
+         ON CONFLICT (post_slug, reaction)
+         DO UPDATE SET count = MAX(0, count + ?)`
+      )
+        .bind(slug, reaction, initial, delta)
+        .run()
+
+      const reactions = await getPostReactionMap(env.DB, slug)
+      return json({ reactions }, 200, request, env)
+    }
+
+    const commentReactionMatch = url.pathname.match(
+      /^\/comments\/([^/]+)\/reactions$/
+    )
+    if (commentReactionMatch && request.method === 'POST') {
+      const commentId = decodeURIComponent(commentReactionMatch[1]).trim()
+      if (!commentId) {
+        return json({ error: 'Invalid comment id.' }, 400, request, env)
+      }
+
+      let payload
+      try {
+        payload = await request.json()
+      } catch {
+        return json({ error: 'Invalid JSON body.' }, 400, request, env)
+      }
+
+      const reaction = String(payload?.reaction || '').trim()
+      const delta = Number(payload?.delta)
+
+      if (!ALLOWED_REACTIONS.has(reaction)) {
+        return json({ error: 'Invalid reaction.' }, 400, request, env)
+      }
+      if (delta !== 1 && delta !== -1) {
+        return json({ error: 'Delta must be 1 or -1.' }, 400, request, env)
+      }
+
+      const exists = await env.DB.prepare(
+        'SELECT id FROM comments WHERE id = ? AND status = ?'
+      )
+        .bind(commentId, 'approved')
+        .first()
+      if (!exists) {
+        return json({ error: 'Comment not found.' }, 404, request, env)
+      }
+
+      const initial = delta > 0 ? 1 : 0
+      await env.DB.prepare(
+        `INSERT INTO comment_reactions (comment_id, reaction, count)
+         VALUES (?, ?, ?)
+         ON CONFLICT (comment_id, reaction)
+         DO UPDATE SET count = MAX(0, count + ?)`
+      )
+        .bind(commentId, reaction, initial, delta)
+        .run()
+
+      const reactions = await getCommentReactionMap(env.DB, commentId)
+      return json({ reactions }, 200, request, env)
     }
 
     if (url.pathname === '/comments' && request.method === 'GET') {
@@ -164,7 +312,31 @@ export default {
         .bind(slug, 'approved')
         .all()
 
-      return json({ comments: results || [] }, 200, request, env)
+      const rows = results || []
+      const reactionById = new Map()
+
+      if (rows.length > 0) {
+        const placeholders = rows.map(() => '?').join(',')
+        const { results: reactionRows } = await env.DB.prepare(
+          `SELECT comment_id, reaction, count FROM comment_reactions WHERE comment_id IN (${placeholders})`
+        )
+          .bind(...rows.map((r) => r.id))
+          .all()
+
+        for (const r of reactionRows || []) {
+          if (!ALLOWED_REACTIONS.has(r.reaction)) continue
+          const map = reactionById.get(r.comment_id) || emptyReactionMap()
+          map[r.reaction] = Number(r.count) || 0
+          reactionById.set(r.comment_id, map)
+        }
+      }
+
+      const comments = rows.map((row) => ({
+        ...row,
+        reactions: reactionById.get(row.id) || emptyReactionMap(),
+      }))
+
+      return json({ comments }, 200, request, env)
     }
 
     if (url.pathname === '/comments' && request.method === 'POST') {
@@ -243,6 +415,7 @@ export default {
             author_name: authorName,
             body,
             created_at: createdAt,
+            reactions: emptyReactionMap(),
           },
         },
         201,
