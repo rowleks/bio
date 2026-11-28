@@ -1,6 +1,7 @@
 import { getCollection } from 'astro:content'
 import { XMLParser } from 'fast-xml-parser'
 import { siteConfig } from '@/config/site'
+import { normalizeTags } from '@/lib/tags'
 
 export interface UnifiedPost {
   id: string
@@ -137,18 +138,14 @@ async function loadMediumRssPosts(username: string): Promise<UnifiedPost[]> {
           : item.category
             ? [item.category]
             : []
-        const tags = categories.slice(0, 3).map((tag) =>
-          String(tag)
-            .replace(/-/g, ' ')
-            .replace(/\b\w/g, (ch) => ch.toUpperCase())
-        )
+        const tags = normalizeTags(categories.map(String))
 
         return {
           id: `medium-rss-${idx}`,
           title: item.title,
           description: excerpt || 'Read the full story on Medium.',
           pubDate: item.pubDate ? new Date(item.pubDate) : new Date(),
-          tags: tags.length > 0 ? tags : ['Medium'],
+          tags,
           readingTime: bodyText ? estimateReadingTime(bodyText) : '5 min read',
           featured: false,
           source: 'medium',

@@ -6,6 +6,9 @@ import sitemap from '@astrojs/sitemap'
 export default defineConfig({
   site: 'https://example.com',
   integrations: [mdx(), sitemap()],
+  image: {
+    domains: ['cdn-images-1.medium.com'],
+  },
   markdown: {
     shikiConfig: {
       themes: {

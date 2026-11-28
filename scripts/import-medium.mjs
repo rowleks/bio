@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { XMLParser } from 'fast-xml-parser'
+import { normalizeTags } from '../src/lib/tags.ts'
 
 const ROOT = process.cwd()
 const BLOG_DIR = path.join(ROOT, 'src', 'content', 'blog')
@@ -730,12 +731,7 @@ async function processImportedItem(
   }
 
   // Create a brand-new local MDX file
-  const tags = categories.slice(0, 3).map((tag) =>
-    String(tag)
-      .replace(/-/g, ' ')
-      .replace(/\b\w/g, (ch) => ch.toUpperCase())
-  )
-  const finalTags = tags.length > 0 ? tags : ['Medium']
+  const finalTags = normalizeTags(categories.map(String))
 
   const firstPara =
     mdBody

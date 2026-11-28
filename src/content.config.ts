@@ -1,6 +1,7 @@
 import { defineCollection } from 'astro:content'
 import { glob } from 'astro/loaders'
 import { z } from 'astro/zod'
+import { BLOG_TAGS } from '@/lib/tags'
 
 const projects = defineCollection({
   loader: glob({
@@ -33,7 +34,7 @@ const blog = defineCollection({
     description: z.string(),
     pubDate: z.coerce.date(),
     updatedDate: z.coerce.date().optional(),
-    tags: z.array(z.string()).default([]),
+    tags: z.array(z.enum(BLOG_TAGS)).default([]),
     readingTime: z.string().default('4 min read'),
     featured: z.boolean().default(false),
     source: z.enum(['local', 'medium']).default('local'),

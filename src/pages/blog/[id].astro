@@ -2,6 +2,7 @@
 import { getCollection, render } from 'astro:content'
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import ArticleAudioPlayer from '@/components/ArticleAudioPlayer.astro'
+import BlogImage from '@/components/BlogImage.astro'
 import PageNav from '@/components/PageNav.astro'
 import { formatDate } from '@/lib/blog'
 
@@ -101,7 +102,7 @@ const {
     />
 
     <div class="mono-prose prose mt-12 max-w-none">
-      <Content />
+      <Content components={{ img: BlogImage }} />
     </div>
 
     {(newerPost || olderPost) && (
