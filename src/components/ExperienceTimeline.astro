@@ -117,7 +117,7 @@ const hasAnyHighlights = items.some(
                   <span>Key impact</span>
                   <span class="text-ink-faint">({item.highlights.length})</span>
                   <svg
-                    class="experience-impact-chevron h-3.5 w-3.5 text-ink-faint transition-transform duration-300 ease-calm group-hover:text-ink"
+                    class="experience-impact-chevron h-4 w-4 text-ink-faint transition-transform duration-300 ease-calm group-hover:text-ink"
                     viewBox="0 0 16 16"
                     fill="none"
                     stroke="currentColor"
@@ -257,7 +257,10 @@ const hasAnyHighlights = items.some(
         const line = timeline.querySelector<HTMLElement>('[data-timeline-line]')
         const items = Array.from(
           timeline.querySelectorAll<HTMLElement>('[data-timeline-item]')
-        )
+        ).map((item) => ({
+          item,
+          node: item.querySelector<HTMLElement>('[data-timeline-node]'),
+        }))
         return { timeline, line, items }
       })
       .filter((entry) => entry.line !== null && entry.items.length > 0)
@@ -271,10 +274,17 @@ const hasAnyHighlights = items.some(
       const atBottom =
         window.scrollY + vh >= document.documentElement.scrollHeight - 4
 
-      for (const { line, items } of entries) {
-        if (!line) continue
+      const measurements = entries.map(({ line, items }) => {
+        const lineRect = line!.getBoundingClientRect()
+        const nodeTops = items.map(({ node }) => {
+          if (!node) return null
+          const rect = node.getBoundingClientRect()
+          return rect.top + rect.height / 2
+        })
+        return { line: line!, items, lineRect, nodeTops }
+      })
 
-        const lineRect = line.getBoundingClientRect()
+      for (const { line, items, lineRect, nodeTops } of measurements) {
         const lineHeight = Math.max(1, lineRect.height)
         const rawProgress = atBottom
           ? 1
@@ -286,14 +296,12 @@ const hasAnyHighlights = items.some(
         const tipY = lineRect.top + lineHeight * progress
 
         for (let i = 0; i < items.length; i++) {
-          const node = items[i].querySelector<HTMLElement>(
-            '[data-timeline-node]'
-          )
-          if (!node) continue
-          const nodeRect = node.getBoundingClientRect()
-          const nodeCenterY = nodeRect.top + nodeRect.height / 2
-          const isReached = atBottom || tipY >= nodeCenterY - 6
-          items[i].dataset.active = String(isReached)
+          const nodeCenterY = nodeTops[i]
+          if (nodeCenterY === null) continue
+          const nextActive = String(atBottom || tipY >= nodeCenterY - 6)
+          if (items[i].item.dataset.active !== nextActive) {
+            items[i].item.dataset.active = nextActive
+          }
         }
       }
     }

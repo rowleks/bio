@@ -13,8 +13,14 @@ import { siteConfig } from '@/config/site'
 const allProjects = (await getCollection('projects')).sort(
   (a, b) => a.data.order - b.data.order
 )
-const featuredProjects = allProjects.slice(0, 4)
-const recentPosts = (await getAllPosts()).slice(0, 5)
+const flaggedProjects = allProjects.filter((p) => p.data.featured)
+const featuredProjects =
+  flaggedProjects.length > 0 ? flaggedProjects : allProjects.slice(0, 4)
+
+const allPosts = await getAllPosts()
+const flaggedPosts = allPosts.filter((p) => p.featured)
+const recentPosts =
+  flaggedPosts.length > 0 ? flaggedPosts : allPosts.slice(0, 5)
 const headlineWords = siteConfig.headline.trim().split(/\s+/)
 const homeSections = [
   { id: 'hero', label: 'Top' },
@@ -92,7 +98,7 @@ const homeSections = [
         >
           <span>scroll</span>
           <svg
-            class="h-3.5 w-3.5"
+            class="h-4 w-4"
             viewBox="0 0 16 16"
             fill="none"
             stroke="currentColor"

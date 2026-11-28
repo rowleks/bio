@@ -1,0 +1,114 @@
+---
+export interface BreadcrumbItem {
+  label: string
+  href?: string
+}
+
+interface Props {
+  crumbs: readonly BreadcrumbItem[]
+  fallbackHref: string
+  class?: string
+}
+
+const { crumbs, fallbackHref, class: className } = Astro.props
+---
+
+<div class:list={['flex flex-wrap items-center gap-x-4 gap-y-2', className]}>
+  <button
+    type="button"
+    data-history-back
+    data-fallback-href={fallbackHref}
+    class="group inline-flex cursor-pointer items-center gap-1.5 font-mono text-xs text-ink-muted transition-colors duration-200 hover:text-ink"
+  >
+    <svg
+      class="h-4 w-4 transition-transform duration-200 ease-calm group-hover:-translate-x-0.5"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="square"
+      aria-hidden="true"
+    >
+      <path d="M13 8H3.5"></path>
+      <path d="M7 4.5L3.5 8 7 11.5"></path>
+    </svg>
+    <span>back</span>
+  </button>
+
+  <span aria-hidden="true" class="h-3.5 w-px bg-hairline"></span>
+
+  <nav aria-label="Breadcrumb">
+    <ol class="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-ink-faint">
+      {crumbs.map((crumb, index) => (
+        <li class="inline-flex items-center gap-2">
+          {index > 0 && <span aria-hidden="true">/</span>}
+          {crumb.href ? (
+            <a
+              href={crumb.href}
+              class="text-ink-muted transition-colors duration-200 hover:text-ink hover:underline hover:decoration-[1.25px] hover:underline-offset-4"
+            >
+              {crumb.label}
+            </a>
+          ) : (
+            <span aria-current="page" class="text-ink">
+              {crumb.label}
+            </span>
+          )}
+        </li>
+      ))}
+    </ol>
+  </nav>
+</div>
+
+<script>
+  let internalNavDepth = 0
+  let popPending = false
+  let hasBoundNavTracking = false
+
+  function hasSameOriginReferrer(): boolean {
+    if (!document.referrer) return false
+    try {
+      return new URL(document.referrer).origin === window.location.origin
+    } catch {
+      return false
+    }
+  }
+
+  function bindHistoryBack() {
+    if (!hasBoundNavTracking) {
+      hasBoundNavTracking = true
+      document.addEventListener('astro:after-swap', () => {
+        if (popPending) {
+          popPending = false
+          internalNavDepth = Math.max(0, internalNavDepth - 1)
+        } else {
+          internalNavDepth += 1
+        }
+      })
+    }
+
+    const buttons = document.querySelectorAll<HTMLButtonElement>(
+      '[data-history-back]'
+    )
+    buttons.forEach((button) => {
+      if (button.dataset.bound === 'true') return
+      button.dataset.bound = 'true'
+
+      button.addEventListener('click', () => {
+        const fallback = button.dataset.fallbackHref ?? '/'
+        const canPopStack =
+          internalNavDepth > 0 ||
+          (hasSameOriginReferrer() && window.history.length > 1)
+
+        if (canPopStack) {
+          popPending = true
+          window.history.back()
+        } else {
+          window.location.href = fallback
+        }
+      })
+    })
+  }
+
+  document.addEventListener('astro:page-load', bindHistoryBack)
+</script>

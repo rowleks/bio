@@ -1,28 +1,31 @@
 ---
+import { Image } from 'astro:assets'
+import type { ImageMetadata } from 'astro'
+
 interface Props {
-  colorSrc: string
-  sketchSrc: string
+  colorSrc: ImageMetadata
+  sketchSrc: ImageMetadata
   alt: string
-  initialSplit?: number
 }
 
-const { colorSrc, sketchSrc, alt, initialSplit = 0 } = Astro.props
-const clampedInitial = Math.max(0, Math.min(100, initialSplit))
+const { colorSrc, sketchSrc, alt } = Astro.props
 ---
 
 <div
   data-portrait-reveal
   data-dragging="false"
-  style={`--split: ${clampedInitial}%;`}
+  style="--split: 0%;"
   class="portrait-reveal relative aspect-4/5 w-full touch-pan-y border border-hairline bg-canvas-hover select-none"
 >
   <div class="pointer-events-none absolute inset-0 overflow-hidden">
     <!-- Bottom layer: full-color portrait -->
-    <img
+    <Image
       src={colorSrc}
       alt={alt}
-      width="500"
-      height="500"
+      widths={[320, 480, 640]}
+      sizes="(min-width: 768px) 320px, 100vw"
+      format="webp"
+      quality={82}
       loading="eager"
       decoding="async"
       draggable="false"
@@ -35,11 +38,13 @@ const clampedInitial = Math.max(0, Math.min(100, initialSplit))
       aria-hidden="true"
       class="portrait-reveal-layer absolute inset-0 bg-white"
     >
-      <img
+      <Image
         src={sketchSrc}
         alt=""
-        width="500"
-        height="500"
+        widths={[320, 480, 640]}
+        sizes="(min-width: 768px) 320px, 100vw"
+        format="webp"
+        quality={82}
         loading="eager"
         decoding="async"
         draggable="false"
@@ -63,8 +68,8 @@ const clampedInitial = Math.max(0, Math.min(100, initialSplit))
     aria-label="Reveal color portrait"
     aria-valuemin="0"
     aria-valuemax="100"
-    aria-valuenow={clampedInitial}
-    aria-valuetext={`${clampedInitial}% color revealed`}
+    aria-valuenow="0"
+    aria-valuetext="0% color revealed"
     class="portrait-reveal-handle group absolute top-1/2 z-10 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize touch-none items-center justify-center focus-visible:outline-none"
   >
     <span class="flex h-6 w-6 rotate-45 items-center justify-center border border-ink bg-canvas shadow-xs transition-transform duration-200 ease-calm group-hover:scale-110 group-focus-visible:ring-2 group-focus-visible:ring-ink group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-canvas">

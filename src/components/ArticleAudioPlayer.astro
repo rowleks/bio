@@ -59,11 +59,11 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       data-audio-toggle
       data-playing="false"
       aria-label={`Listen to ${title}`}
-      class="audio-play-btn inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-hairline-strong bg-canvas text-ink transition-colors duration-200 hover:border-ink hover:bg-canvas-hover"
+      class="audio-play-btn inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-hairline-strong bg-canvas text-ink transition-colors duration-200 hover:border-ink hover:bg-canvas-hover"
     >
       <svg
         data-icon-play
-        class="h-3.5 w-3.5 translate-x-px"
+        class="h-4 w-4 translate-x-px"
         viewBox="0 0 16 16"
         fill="currentColor"
         aria-hidden="true"
@@ -72,7 +72,7 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       </svg>
       <svg
         data-icon-pause
-        class="hidden h-3.5 w-3.5"
+        class="hidden h-4 w-4"
         viewBox="0 0 16 16"
         fill="currentColor"
         aria-hidden="true"
@@ -464,7 +464,7 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       <div class="relative h-1.5 w-full overflow-hidden rounded-full bg-hairline">
         <div
           data-rail-fill
-          class="h-full w-0 rounded-full bg-ink transition-[width] duration-75"
+          class="h-full w-full origin-left scale-x-0 rounded-full bg-ink"
         ></div>
       </div>
       <span
@@ -560,6 +560,7 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       if (bubbleBtn) bubbleBtn.inert = expanded
       if (pillEl) pillEl.inert = !expanded
       if (expanded) {
+        renderProgress(currentProgress)
         scheduleAutoCollapse()
       } else {
         clearAutoCollapse()
@@ -583,16 +584,18 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
 
       waveEl?.setAttribute('aria-valuenow', String(percent))
 
-      // Floating bubble progress ring
-      if (bubbleRing) {
+      // Floating bubble progress ring (skip when dock is off-screen/hidden)
+      if (bubbleRing && dock.dataset.visible === 'true') {
         const offset = ringCircumference * (1 - clamped)
         bubbleRing.style.strokeDashoffset = String(offset)
       }
 
-      // Floating pill rail
-      if (railFill) railFill.style.width = `${clamped * 100}%`
-      if (railThumb) railThumb.style.left = `${clamped * 100}%`
-      railEl?.setAttribute('aria-valuenow', String(percent))
+      // Floating pill rail (skip when collapsed)
+      if (isExpanded) {
+        if (railFill) railFill.style.transform = `scaleX(${clamped})`
+        if (railThumb) railThumb.style.left = `${clamped * 100}%`
+        railEl?.setAttribute('aria-valuenow', String(percent))
+      }
     }
 
     const setPlayingUi = (playing: boolean) => {
@@ -628,7 +631,11 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
         if (!entry) return
         const scrolledPast =
           !entry.isIntersecting && entry.boundingClientRect.top < 0
+        const wasVisible = dock.dataset.visible === 'true'
         dock.dataset.visible = String(scrolledPast)
+        if (scrolledPast && !wasVisible) {
+          renderProgress(currentProgress)
+        }
         if (!scrolledPast && isExpanded) {
           setExpanded(false)
         }

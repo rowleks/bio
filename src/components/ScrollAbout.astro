@@ -80,6 +80,7 @@ const words = statement.trim().split(/\s+/)
       words: Array.from(
         container.querySelectorAll<HTMLElement>('[data-scroll-word]')
       ),
+      lastProgress: -1,
     }))
 
     let rafId = 0
@@ -93,13 +94,17 @@ const words = statement.trim().split(/\s+/)
       const atBottom =
         window.scrollY + vh >= document.documentElement.scrollHeight - 4
 
-      for (const { container, words } of entries) {
+      for (const entry of entries) {
+        const { container, words } = entry
         const total = words.length
         if (total === 0) continue
 
         const rect = container.getBoundingClientRect()
         const rawProgress = atBottom ? 1 : (startY - rect.top) / span
         const progress = Math.max(0, Math.min(1, rawProgress))
+        if (progress === entry.lastProgress) continue
+        entry.lastProgress = progress
+
         const feather = 0.2
 
         for (let i = 0; i < total; i++) {

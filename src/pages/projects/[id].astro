@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content'
 import BaseLayout from '@/layouts/BaseLayout.astro'
+import PageNav from '@/components/PageNav.astro'
 
 export async function getStaticPaths() {
   const projects = (await getCollection('projects')).sort(
@@ -35,12 +36,13 @@ const {
 
 <BaseLayout title={title} description={summary}>
   <article class="mx-auto max-w-3xl px-6 pt-12 pb-8 sm:px-12 sm:pt-16">
-    <a
-      href="/projects"
-      class="link-underline inline-block text-sm font-semibold text-ink-muted hover:text-ink"
-    >
-      back to projects
-    </a>
+    <PageNav
+      fallbackHref="/projects"
+      crumbs={[
+        { label: 'Home', href: '/' },
+        { label: 'Projects', href: '/projects' },
+      ]}
+    />
 
     <header class="mt-10">
       <h1

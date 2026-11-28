@@ -16,6 +16,11 @@ const HeadingTag = headingLevel
   data-post-item
   data-source={post.source}
   data-tags={post.tags.map((t) => t.toLowerCase()).join(',')}
+  data-title={post.title.toLowerCase()}
+  data-date={String(post.pubDate.getTime())}
+  data-search={[post.title, post.description, ...post.tags]
+    .join(' ')
+    .toLowerCase()}
   style={`--reveal-delay: ${Math.min(index * 50, 200)}ms;`}
   class="group min-w-0 border-b border-hairline py-6 first:pt-0 last:border-b-0"
 >

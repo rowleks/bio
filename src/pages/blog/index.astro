@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import ArticleRow from '@/components/ArticleRow.astro'
+import PageNav from '@/components/PageNav.astro'
 import { getAllPosts } from '@/lib/blog'
 
 const posts = await getAllPosts()
@@ -22,7 +23,13 @@ const initialCountText =
   title="Blog"
   description="Essays and technical articles published natively here and on Medium."
 >
-  <section class="mx-auto max-w-5xl px-6 pt-14 pb-10 sm:px-12 sm:pt-20">
+  <section class="mx-auto max-w-5xl px-6 pt-12 pb-10 sm:px-12 sm:pt-16">
+    <PageNav
+      fallbackHref="/"
+      crumbs={[{ label: 'Home', href: '/' }, { label: 'Writing' }]}
+      class="mb-8"
+    />
+
     <div data-reveal class="max-w-2xl">
       <h1 class="text-3xl font-bold tracking-[-0.035em] text-ink sm:text-[42px]">
         Writing
@@ -51,7 +58,7 @@ const initialCountText =
       </p>
     </div>
 
-    <!-- Restrained monochrome filters -->
+    <!-- Restrained monochrome filters, search & sort -->
     <div
       data-reveal
       style="--reveal-delay: 80ms;"
@@ -141,6 +148,68 @@ const initialCountText =
           )}
         </div>
       )}
+
+      <div class="flex flex-col gap-4 pt-1 sm:flex-row sm:items-center sm:justify-between">
+        <div class="relative w-full sm:max-w-sm">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="square"
+            class="pointer-events-none absolute top-1/2 left-0 h-4 w-4 -translate-y-1/2 text-ink-faint"
+          >
+            <circle cx="7" cy="7" r="4.75"></circle>
+            <path d="M10.75 10.75L14 14"></path>
+          </svg>
+          <input
+            type="search"
+            data-blog-search
+            placeholder="Search articles..."
+            aria-label="Search articles"
+            autocomplete="off"
+            class="w-full border-b border-hairline bg-transparent py-2 pr-7 pl-6.5 text-sm text-ink placeholder:text-ink-faint transition-colors duration-200 focus:border-ink focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+          />
+          <button
+            type="button"
+            data-search-clear
+            aria-label="Clear search"
+            class="absolute top-1/2 right-0 hidden -translate-y-1/2 cursor-pointer p-1 font-mono text-xs text-ink-faint transition-colors duration-200 hover:text-ink"
+          >
+            ×
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2.5 self-start sm:self-auto">
+          <label for="blog-sort" class="font-mono text-xs text-ink-faint">
+            sort
+          </label>
+          <div class="relative">
+            <select
+              id="blog-sort"
+              data-blog-sort
+              class="cursor-pointer appearance-none border-b border-hairline bg-canvas py-1.5 pr-6 pl-1 font-mono text-xs text-ink transition-colors duration-200 hover:border-hairline-strong focus:border-ink focus:outline-none"
+            >
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="title-asc">Title (A–Z)</option>
+              <option value="title-desc">Title (Z–A)</option>
+            </select>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="square"
+              class="pointer-events-none absolute top-1/2 right-0.5 h-4 w-4 -translate-y-1/2 text-ink-faint"
+            >
+              <path d="M4 6l4 4 4-4"></path>
+            </svg>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -227,6 +296,13 @@ const initialCountText =
     const extraTagButtons = Array.from(
       document.querySelectorAll<HTMLButtonElement>('[data-extra-tag="true"]')
     )
+    const searchInput =
+      document.querySelector<HTMLInputElement>('[data-blog-search]')
+    const clearSearchBtn = document.querySelector<HTMLButtonElement>(
+      '[data-search-clear]'
+    )
+    const sortSelect =
+      document.querySelector<HTMLSelectElement>('[data-blog-sort]')
     const paginationNav = document.querySelector<HTMLElement>(
       '[data-blog-pagination]'
     )
@@ -243,20 +319,40 @@ const initialCountText =
     const pageSize = Math.max(1, Number(postList?.dataset.pageSize ?? 5))
     const urlParams = new URLSearchParams(window.location.search)
     const initialPageParam = Number.parseInt(urlParams.get('page') ?? '1', 10)
+    const initialQueryParam = (urlParams.get('q') ?? '').trim()
+    const initialSortParam = urlParams.get('sort') ?? 'newest'
+    const validSorts = new Set(['newest', 'oldest', 'title-asc', 'title-desc'])
 
     let activeSource = 'all'
     let activeTag = 'all'
+    let searchQuery = initialQueryParam
+    let activeSort = validSorts.has(initialSortParam)
+      ? initialSortParam
+      : 'newest'
     let currentPage =
       Number.isFinite(initialPageParam) && initialPageParam > 0
         ? initialPageParam
         : 1
 
-    const syncPageUrl = (page: number) => {
+    if (searchInput) searchInput.value = searchQuery
+    if (sortSelect) sortSelect.value = activeSort
+
+    const syncUrl = (page: number) => {
       const url = new URL(window.location.href)
       if (page <= 1) {
         url.searchParams.delete('page')
       } else {
         url.searchParams.set('page', String(page))
+      }
+      if (!searchQuery) {
+        url.searchParams.delete('q')
+      } else {
+        url.searchParams.set('q', searchQuery)
+      }
+      if (activeSort === 'newest') {
+        url.searchParams.delete('sort')
+      } else {
+        url.searchParams.set('sort', activeSort)
       }
       window.history.replaceState({}, '', url.pathname + url.search + url.hash)
     }
@@ -363,18 +459,42 @@ const initialCountText =
         currentPage = 1
       }
 
+      const normalizedQuery = searchQuery.trim().toLowerCase()
+      const queryTerms = normalizedQuery ? normalizedQuery.split(/\s+/) : []
       const matchingItems: HTMLElement[] = []
 
       items.forEach((item) => {
         const itemSource = item.dataset.source ?? 'local'
         const itemTags = (item.dataset.tags ?? '').split(',').filter(Boolean)
+        const itemSearch = item.dataset.search ?? ''
         const sourceMatch =
           activeSource === 'all' || itemSource === activeSource
         const tagMatch = activeTag === 'all' || itemTags.includes(activeTag)
-        if (sourceMatch && tagMatch) {
+        const queryMatch =
+          queryTerms.length === 0 ||
+          queryTerms.every((term) => itemSearch.includes(term))
+        if (sourceMatch && tagMatch && queryMatch) {
           matchingItems.push(item)
         }
       })
+
+      matchingItems.sort((a, b) => {
+        const dateA = Number(a.dataset.date ?? 0)
+        const dateB = Number(b.dataset.date ?? 0)
+        const titleA = a.dataset.title ?? ''
+        const titleB = b.dataset.title ?? ''
+
+        if (activeSort === 'oldest') return dateA - dateB
+        if (activeSort === 'title-asc') return titleA.localeCompare(titleB)
+        if (activeSort === 'title-desc') return titleB.localeCompare(titleA)
+        return dateB - dateA
+      })
+
+      if (postList) {
+        for (const item of matchingItems) {
+          postList.appendChild(item)
+        }
+      }
 
       const totalMatched = matchingItems.length
       const totalPages = Math.max(1, Math.ceil(totalMatched / pageSize))
@@ -382,22 +502,28 @@ const initialCountText =
 
       const startIndex = (currentPage - 1) * pageSize
       const endIndex = startIndex + pageSize
-      const visibleSet = new Set(matchingItems.slice(startIndex, endIndex))
+      const visibleSlice = matchingItems.slice(startIndex, endIndex)
+      const visibleSet = new Set(visibleSlice)
 
       items.forEach((item) => {
         const show = visibleSet.has(item)
         item.classList.toggle('hidden', !show)
-        item.classList.remove('border-b-0')
+        item.classList.remove('border-b-0', 'pt-0')
         if (show) {
           item.dataset.revealed = 'true'
         }
       })
 
-      const visibleSlice = matchingItems.slice(startIndex, endIndex)
+      const firstVisible = visibleSlice[0]
+      if (firstVisible) {
+        firstVisible.classList.add('pt-0')
+      }
       const lastVisible = visibleSlice[visibleSlice.length - 1]
       if (lastVisible) {
         lastVisible.classList.add('border-b-0')
       }
+
+      clearSearchBtn?.classList.toggle('hidden', searchQuery.length === 0)
 
       if (countLabel) {
         if (totalMatched === 0) {
@@ -413,12 +539,47 @@ const initialCountText =
 
       emptyState?.classList.toggle('hidden', totalMatched > 0)
       renderPagination(totalPages)
-      syncPageUrl(currentPage)
+      syncUrl(currentPage)
       syncButtons()
 
       if (options?.shouldScroll) {
         scrollToListTop()
       }
+    }
+
+    if (searchInput && searchInput.dataset.bound !== 'true') {
+      searchInput.dataset.bound = 'true'
+      searchInput.addEventListener('input', () => {
+        searchQuery = searchInput.value
+        applyFilters({ resetPage: true })
+      })
+      searchInput.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && searchInput.value) {
+          searchInput.value = ''
+          searchQuery = ''
+          applyFilters({ resetPage: true })
+        }
+      })
+    }
+
+    if (clearSearchBtn && clearSearchBtn.dataset.bound !== 'true') {
+      clearSearchBtn.dataset.bound = 'true'
+      clearSearchBtn.addEventListener('click', () => {
+        searchQuery = ''
+        if (searchInput) {
+          searchInput.value = ''
+          searchInput.focus()
+        }
+        applyFilters({ resetPage: true })
+      })
+    }
+
+    if (sortSelect && sortSelect.dataset.bound !== 'true') {
+      sortSelect.dataset.bound = 'true'
+      sortSelect.addEventListener('change', () => {
+        activeSort = sortSelect.value
+        applyFilters({ resetPage: true })
+      })
     }
 
     sourceButtons.forEach((btn) => {
@@ -445,6 +606,8 @@ const initialCountText =
       resetBtn.addEventListener('click', () => {
         activeSource = 'all'
         activeTag = 'all'
+        searchQuery = ''
+        if (searchInput) searchInput.value = ''
         applyFilters({ resetPage: true })
       })
     }

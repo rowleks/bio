@@ -118,7 +118,7 @@ function codeBlockCue(lang) {
   return `Read the ${label} code block in the article.`
 }
 
-export function mdxToSpeechScript(title, mdxBody) {
+function mdxToSpeechScript(title, mdxBody) {
   let text = mdxBody
 
   // Replace fenced code blocks (``` or ~~~) with a natural spoken cue

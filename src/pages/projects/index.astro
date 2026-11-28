@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content'
 import BaseLayout from '@/layouts/BaseLayout.astro'
+import PageNav from '@/components/PageNav.astro'
 import ProjectCard from '@/components/ProjectCard.astro'
 
 const projects = (await getCollection('projects')).sort(
@@ -49,7 +50,13 @@ const groupedProjects = groupMeta
   title="Projects"
   description="Featured products, UI builds, coursework, and Frontend Mentor challenges."
 >
-  <section class="mx-auto max-w-5xl px-6 pt-14 pb-10 sm:px-12 sm:pt-20">
+  <section class="mx-auto max-w-5xl px-6 pt-12 pb-10 sm:px-12 sm:pt-16">
+    <PageNav
+      fallbackHref="/"
+      crumbs={[{ label: 'Home', href: '/' }, { label: 'Projects' }]}
+      class="mb-8"
+    />
+
     <div data-reveal class="max-w-2xl">
       <h1 class="text-3xl font-bold tracking-[-0.035em] text-ink sm:text-[42px]">
         Projects
@@ -139,7 +146,7 @@ const groupedProjects = groupMeta
                 {group.items.length === 1 ? 'project' : 'projects'}
               </span>
               <svg
-                class="project-group-chevron h-4 w-4 text-ink-muted transition-transform duration-300 ease-calm"
+                class="project-group-chevron h-5 w-5 text-ink-muted transition-transform duration-300 ease-calm"
                 viewBox="0 0 16 16"
                 fill="none"
                 stroke="currentColor"

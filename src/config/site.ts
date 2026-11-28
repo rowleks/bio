@@ -48,9 +48,6 @@ export const siteConfig = {
   role: 'Software Developer & Writer',
   /** Location shown on the about page */
   location: 'Abuja, Nigeria',
-  /** Portrait images shown on the about page */
-  avatar: '/images/rowland-pic.png',
-  avatarSketch: '/images/rowland-sketch.jpg',
   /** Headline statement shown in stark primary ink on the home page */
   headline:
     "I'm a Full-Stack Developer & Writer. I build clean web apps and write about how things work.",

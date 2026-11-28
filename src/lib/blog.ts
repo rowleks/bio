@@ -46,10 +46,13 @@ function estimateReadingTime(text: string): string {
 function cleanMediumUrl(url: string): string {
   try {
     const parsed = new URL(url)
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return ''
+    }
     parsed.search = ''
     return parsed.toString()
   } catch {
-    return url
+    return ''
   }
 }
 
@@ -72,14 +75,26 @@ function extractMediumId(url: string): string | null {
   }
 }
 
-async function fetchMediumRssPosts(username: string): Promise<UnifiedPost[]> {
-  if (!username.trim()) return []
+const mediumRssCache = new Map<string, Promise<UnifiedPost[]>>()
 
+function fetchMediumRssPosts(username: string): Promise<UnifiedPost[]> {
+  const key = username.trim()
+  if (!key) return Promise.resolve([])
+
+  const cached = mediumRssCache.get(key)
+  if (cached) return cached
+
+  const promise = loadMediumRssPosts(key)
+  mediumRssCache.set(key, promise)
+  return promise
+}
+
+async function loadMediumRssPosts(username: string): Promise<UnifiedPost[]> {
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), 4500)
 
   try {
-    const feedUrl = `https://medium.com/feed/@${encodeURIComponent(username.trim())}`
+    const feedUrl = `https://medium.com/feed/@${encodeURIComponent(username)}`
     const response = await fetch(feedUrl, {
       signal: controller.signal,
       headers: { Accept: 'application/rss+xml, application/xml, text/xml' },
@@ -106,14 +121,10 @@ async function fetchMediumRssPosts(username: string): Promise<UnifiedPost[]> {
         : []
 
     return items
-      .filter(
-        (
-          item
-        ): item is Required<Pick<RawMediumItem, 'title' | 'link'>> &
-          RawMediumItem => Boolean(item.title && item.link)
-      )
-      .map((item, idx) => {
+      .map((item, idx): UnifiedPost | null => {
+        if (!item.title || !item.link) return null
         const cleanUrl = cleanMediumUrl(item.link)
+        if (!cleanUrl) return null
         const bodyText = stripHtml(
           item['content:encoded'] || item.description || ''
         )
@@ -140,11 +151,12 @@ async function fetchMediumRssPosts(username: string): Promise<UnifiedPost[]> {
           tags: tags.length > 0 ? tags : ['Medium'],
           readingTime: bodyText ? estimateReadingTime(bodyText) : '5 min read',
           featured: false,
-          source: 'medium' as const,
+          source: 'medium',
           href: cleanUrl,
           isExternal: true,
         }
       })
+      .filter((post): post is UnifiedPost => post !== null)
   } catch (error) {
     console.warn(
       '[medium-rss] Skipping remote Medium sync:',

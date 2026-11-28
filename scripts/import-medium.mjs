@@ -502,8 +502,11 @@ function cleanImportedBody(mdBody, title) {
     ''
   )
 
-  // 4. Strip publisher "Before you go" CTA sections (Stackademic / Plain English)
-  cleaned = cleaned.replace(/\n+(?:---\n+)?#{2,4}\s+Before you go[\s\S]*$/i, '')
+  // 4. Strip publisher "Before you go" / "A message from our Founder" CTA sections (Stackademic / Plain English)
+  cleaned = cleaned.replace(
+    /\n+(?:---\n+)?#{2,4}\s+(?:Before you go|A message from our Founder)[\s\S]*$/i,
+    ''
+  )
 
   // Clean up any trailing horizontal rule left behind
   cleaned = cleaned.replace(/\n+---\s*$/, '')
