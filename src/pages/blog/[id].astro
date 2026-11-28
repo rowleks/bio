@@ -142,6 +142,28 @@ const {
       </nav>
     )}
   </article>
+
+  <!-- Subtle circular back-to-top button (bottom-left to stay clear of the audio dock) -->
+  <button
+    type="button"
+    data-back-to-top
+    aria-label="Back to top"
+    title="Back to top"
+    class="pointer-events-none fixed bottom-6 left-6 z-30 inline-flex h-10 w-10 translate-y-2 cursor-pointer items-center justify-center rounded-full border border-hairline bg-surface/95 text-ink-muted opacity-0 backdrop-blur-xs transition-all duration-200 ease-calm hover:border-hairline-strong hover:bg-surface-hover hover:text-ink"
+  >
+    <svg
+      class="h-4 w-4"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      stroke-linecap="square"
+      aria-hidden="true"
+    >
+      <path d="M8 13V3.5"></path>
+      <path d="M4.5 7L8 3.5 11.5 7"></path>
+    </svg>
+  </button>
 </BaseLayout>
 
 <script>
@@ -152,11 +174,36 @@ const {
     cleanupReadingProgress = null
 
     const bar = document.querySelector<HTMLElement>('[data-reading-progress]')
-    if (!bar) return
+    const topBtn =
+      document.querySelector<HTMLButtonElement>('[data-back-to-top]')
+    if (!bar && !topBtn) return
 
     let rafId = 0
+    let hideTimer = 0
+    let isPointerOverTop = false
+    let isTopFocused = false
 
-    const update = () => {
+    const setTopVisible = (visible: boolean) => {
+      if (!topBtn) return
+      topBtn.classList.toggle('opacity-100', visible)
+      topBtn.classList.toggle('translate-y-0', visible)
+      topBtn.classList.toggle('pointer-events-auto', visible)
+      topBtn.classList.toggle('opacity-0', !visible)
+      topBtn.classList.toggle('translate-y-2', !visible)
+      topBtn.classList.toggle('pointer-events-none', !visible)
+      topBtn.tabIndex = visible ? 0 : -1
+    }
+
+    const scheduleAutoHide = () => {
+      window.clearTimeout(hideTimer)
+      hideTimer = window.setTimeout(() => {
+        if (!isPointerOverTop && !isTopFocused) {
+          setTopVisible(false)
+        }
+      }, 3000)
+    }
+
+    const update = (fromScroll = false) => {
       rafId = 0
       const scrollable =
         document.documentElement.scrollHeight - window.innerHeight
@@ -164,24 +211,80 @@ const {
         scrollable <= 0
           ? 0
           : Math.min(1, Math.max(0, window.scrollY / scrollable))
-      bar.style.transform = `scaleX(${progress.toFixed(4)})`
+      if (bar) {
+        bar.style.transform = `scaleX(${progress.toFixed(4)})`
+      }
+      if (topBtn) {
+        const eligible = scrollable > 500 && progress > 0.3
+        if (!eligible) {
+          window.clearTimeout(hideTimer)
+          setTopVisible(false)
+        } else if (fromScroll) {
+          setTopVisible(true)
+          scheduleAutoHide()
+        }
+      }
     }
 
     const scheduleUpdate = () => {
       if (rafId !== 0) return
-      rafId = window.requestAnimationFrame(update)
+      rafId = window.requestAnimationFrame(() => update(true))
     }
 
-    update()
+    const onTopClick = () => {
+      window.clearTimeout(hideTimer)
+      setTopVisible(false)
+      const prefersReducedMotion = window.matchMedia(
+        '(prefers-reduced-motion: reduce)'
+      ).matches
+      window.scrollTo({
+        top: 0,
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      })
+    }
+
+    const onPointerEnter = () => {
+      isPointerOverTop = true
+      window.clearTimeout(hideTimer)
+    }
+
+    const onPointerLeave = () => {
+      isPointerOverTop = false
+      scheduleAutoHide()
+    }
+
+    const onFocus = () => {
+      isTopFocused = true
+      window.clearTimeout(hideTimer)
+    }
+
+    const onBlur = () => {
+      isTopFocused = false
+      scheduleAutoHide()
+    }
+
+    update(false)
     window.addEventListener('scroll', scheduleUpdate, { passive: true })
     window.addEventListener('resize', scheduleUpdate, { passive: true })
+    topBtn?.addEventListener('click', onTopClick)
+    topBtn?.addEventListener('pointerenter', onPointerEnter)
+    topBtn?.addEventListener('pointerleave', onPointerLeave)
+    topBtn?.addEventListener('focus', onFocus)
+    topBtn?.addEventListener('blur', onBlur)
+
     cleanupReadingProgress = () => {
       if (rafId !== 0) {
         window.cancelAnimationFrame(rafId)
         rafId = 0
       }
+      window.clearTimeout(hideTimer)
       window.removeEventListener('scroll', scheduleUpdate)
       window.removeEventListener('resize', scheduleUpdate)
+      topBtn?.removeEventListener('click', onTopClick)
+      topBtn?.removeEventListener('pointerenter', onPointerEnter)
+      topBtn?.removeEventListener('pointerleave', onPointerLeave)
+      topBtn?.removeEventListener('focus', onFocus)
+      topBtn?.removeEventListener('blur', onBlur)
     }
   }
 

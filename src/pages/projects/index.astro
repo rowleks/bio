@@ -75,7 +75,7 @@ const groupedProjects = groupMeta
       class="mt-10 flex flex-wrap items-baseline justify-between gap-4 border-b border-hairline pb-4"
     >
       <div
-        class="flex flex-wrap items-center gap-x-6 gap-y-2"
+        class="flex flex-wrap items-center gap-2"
         role="group"
         aria-label="Filter projects by group"
       >
@@ -83,7 +83,7 @@ const groupedProjects = groupMeta
           type="button"
           data-group-filter="all"
           aria-pressed="true"
-          class="cursor-pointer py-1.5 text-sm font-semibold tracking-tight text-ink underline decoration-[1.5px] underline-offset-[6px] transition-colors duration-200"
+          class="cursor-pointer rounded-xs border border-ink bg-ink px-2.5 py-1 font-mono text-xs font-medium text-canvas transition-colors duration-200"
         >
           All ({projects.length})
         </button>
@@ -92,7 +92,7 @@ const groupedProjects = groupMeta
             type="button"
             data-group-filter={group.id}
             aria-pressed="false"
-            class="cursor-pointer py-1.5 text-sm font-semibold tracking-tight text-ink-muted transition-colors duration-200 hover:text-ink"
+            class="cursor-pointer rounded-xs border border-hairline bg-surface px-2.5 py-1 font-mono text-xs text-ink-muted transition-colors duration-200 hover:border-hairline-strong hover:bg-surface-hover hover:text-ink"
           >
             {group.label} ({group.items.length})
           </button>
@@ -256,11 +256,16 @@ const groupedProjects = groupMeta
         buttons.forEach((btn) => {
           const isCurrent = btn === button
           btn.setAttribute('aria-pressed', String(isCurrent))
-          btn.classList.toggle('text-ink', isCurrent)
-          btn.classList.toggle('underline', isCurrent)
-          btn.classList.toggle('decoration-[1.5px]', isCurrent)
-          btn.classList.toggle('underline-offset-[6px]', isCurrent)
+          btn.classList.toggle('border-ink', isCurrent)
+          btn.classList.toggle('bg-ink', isCurrent)
+          btn.classList.toggle('text-canvas', isCurrent)
+          btn.classList.toggle('font-medium', isCurrent)
+          btn.classList.toggle('border-hairline', !isCurrent)
+          btn.classList.toggle('bg-surface', !isCurrent)
           btn.classList.toggle('text-ink-muted', !isCurrent)
+          btn.classList.toggle('hover:border-hairline-strong', !isCurrent)
+          btn.classList.toggle('hover:bg-surface-hover', !isCurrent)
+          btn.classList.toggle('hover:text-ink', !isCurrent)
         })
 
         let firstVisible = true

@@ -28,6 +28,14 @@ const isForce = args.includes('--force')
 const isLocalOnly = args.includes('--local-only')
 const shouldCleanR2 = args.includes('--clean-r2')
 const slugArg = args.find((a) => a.startsWith('--slug='))?.split('=')[1]
+const limitArg = args.find((a) => a.startsWith('--limit='))?.split('=')[1]
+const limit = limitArg === undefined ? null : Number.parseInt(limitArg, 10)
+if (limit !== null && (!Number.isInteger(limit) || limit <= 0)) {
+  console.error(
+    `Invalid --limit value "${limitArg}". Expected a positive integer.`
+  )
+  process.exit(1)
+}
 const voiceArg =
   args.find((a) => a.startsWith('--voice='))?.split('=')[1] ?? DEFAULT_VOICE
 
@@ -469,6 +477,8 @@ async function main() {
   let skipped = 0
 
   for (const file of files) {
+    if (limit !== null && generated >= limit) break
+
     const slug = file.replace(/\.(mdx|md)$/, '')
     if (slugArg && slug !== slugArg) continue
 

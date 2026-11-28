@@ -217,9 +217,10 @@ import rowlandSketch from '@/assets/rowland-sketch.jpg'
                   href={cert.verifyUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="link-underline shrink-0 font-mono text-xs text-ink-muted hover:text-ink"
+                  class="inline-flex shrink-0 items-center gap-1 rounded-xs border border-hairline bg-surface px-2.5 py-1 font-mono text-xs text-ink-muted transition-colors duration-200 hover:border-hairline-strong hover:bg-surface-hover hover:text-ink"
                 >
-                  verify ↗
+                  <span>verify</span>
+                  <span aria-hidden="true">↗</span>
                 </a>
               )}
             </li>
@@ -254,7 +255,7 @@ import rowlandSketch from '@/assets/rowland-sketch.jpg'
           </h3>
           <ul class="mt-4 flex flex-wrap gap-2">
             {group.items.map((tech) => (
-              <li class="border border-hairline bg-canvas px-3 py-1.5 font-mono text-xs text-ink-muted transition-colors duration-200 hover:border-ink hover:text-ink">
+              <li class="rounded-xs border border-hairline bg-surface px-3 py-1.5 font-mono text-xs text-ink-muted transition-colors duration-200 hover:border-hairline-strong hover:bg-surface-hover hover:text-ink">
                 {tech}
               </li>
             ))}

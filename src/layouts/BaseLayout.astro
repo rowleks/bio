@@ -95,9 +95,11 @@ const resolvedCanonical =
 
     <script>
       import { initReveal } from '@/scripts/reveal'
+      import { initCodeCopy } from '@/scripts/code-copy'
 
       document.addEventListener('astro:page-load', () => {
         initReveal()
+        initCodeCopy()
       })
     </script>
   </body>

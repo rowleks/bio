@@ -497,10 +497,16 @@
   max-width: 100%;
   border: 1px solid var(--border);
   border-radius: 4px;
-  padding: 1.15rem 1.25rem;
+  padding: 1.15rem 4.25rem 1.15rem 1.25rem;
   font-size: 0.86rem;
   line-height: 1.65;
   overflow-x: auto;
+}
+
+.code-copy-btn[data-copied='true'] {
+  border-color: var(--fg);
+  background-color: var(--fg);
+  color: var(--bg);
 }
 
 .mono-prose :where(table) {

@@ -12,7 +12,7 @@ function isActive(href: string): boolean {
 
 <header
   data-site-header
-  class="sticky top-0 z-50 bg-canvas/90 backdrop-blur-sm transition-colors duration-300"
+  class="sticky top-0 z-50 border-b border-transparent bg-canvas/90 backdrop-blur-sm transition-colors duration-300"
 >
   <div class="mx-auto flex h-20 max-w-5xl items-center justify-between px-6 sm:px-12">
     <!-- Terminal wordmark (clicking returns home) -->
@@ -202,6 +202,17 @@ function isActive(href: string): boolean {
       }
     }
 
+    const header = document.querySelector<HTMLElement>('[data-site-header]')
+    const syncHeaderBorder = () => {
+      if (!header) return
+      const isScrolled = window.scrollY > 8
+      header.classList.toggle('border-hairline', isScrolled)
+      header.classList.toggle('border-transparent', !isScrolled)
+    }
+
+    syncHeaderBorder()
+    window.addEventListener('scroll', syncHeaderBorder, { passive: true })
+
     toggle.addEventListener('click', onToggleClick)
     document.addEventListener('keydown', onKeyDown)
     mediaQuery.addEventListener('change', onViewportChange)
@@ -211,6 +222,7 @@ function isActive(href: string): boolean {
 
     cleanupHeader = () => {
       setOpen(false)
+      window.removeEventListener('scroll', syncHeaderBorder)
       toggle.removeEventListener('click', onToggleClick)
       document.removeEventListener('keydown', onKeyDown)
       mediaQuery.removeEventListener('change', onViewportChange)
