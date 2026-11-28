@@ -130,7 +130,7 @@ function inlineHtmlToMarkdown(html) {
       const label = inlineHtmlToMarkdown(inner).trim()
       const cleanHref = decodeEntities(href).trim()
       if (!label) return cleanHref
-      if (label === cleanHref) return `<${cleanHref}>`
+      if (label === cleanHref) return `[${cleanHref}](${cleanHref})`
       return `[${label}](${cleanHref})`
     }
   )

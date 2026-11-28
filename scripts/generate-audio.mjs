@@ -146,9 +146,14 @@ function mdxToSpeechScript(title, mdxBody) {
   text = text.replace(/!\[[^\]]*\]\([^)]*\)/g, '') // images
   text = text.replace(/<[^>]+>/g, ' ')
 
-  // Convert links [label](url) -> label; drop bare URLs
-  text = text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-  text = text.replace(/https?:\/\/\S+/g, '')
+  // Convert links [label](url) -> label (or spoken cue when label is a raw URL); replace bare URLs
+  text = text.replace(/\[([^\]]+)\]\([^)]+\)/g, (_, label) =>
+    /^https?:\/\//i.test(label.trim()) ? 'the external link' : label
+  )
+  text = text.replace(
+    /https?:\/\/\S+?([.,;:!?])?(?=\s|$)/g,
+    (_, punct) => `the external link${punct ?? ''}`
+  )
 
   // Turn headings into clean spoken sentences with a natural pause
   text = text.replace(/^#{1,6}\s+(.+)$/gm, (_, heading) => {
