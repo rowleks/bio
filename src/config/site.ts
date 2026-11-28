@@ -53,7 +53,7 @@ export const siteConfig = {
     "I'm a Full-Stack Developer & Writer. I build clean web apps and write about how things work.",
   /** Brief about statement animated on scroll on the home page */
   aboutStatement:
-    'I build web apps with TypeScript, React, Next.js, SvelteKit, and Node.js, using modern AI workflows without letting the tools do the thinking for me. I care deeply about what I build, detest slop, and bring the human touch and judgment a good product needs.',
+    'I build web apps with TypeScript, React, Next.js, SvelteKit, and Node.js, using modern AI workflows without letting the tools do the thinking for me. I care deeply about what I build, hate slop, and bring the human taste and judgment a good product needs.',
   /** Short intro description for SEO metadata */
   description:
     'Rowland Momoh — Software Developer & Writer breaking down complex ideas into simple, lasting web solutions.',
