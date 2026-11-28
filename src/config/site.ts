@@ -72,6 +72,16 @@ export const siteConfig = {
    * Leave empty ('') to use local/curated entries in src/content/blog/ only.
    */
   mediumUsername: 'rowleks',
+  /**
+   * Optional Giscus configuration (powered by GitHub Discussions).
+   * Fill in repoId and categoryId from https://giscus.app to enable comments.
+   */
+  giscus: {
+    repo: 'rowleks/blog-comments',
+    repoId: 'R_kgDOV_eIfw',
+    category: 'Announcements',
+    categoryId: 'DIC_kwDOV_eIf84DML7A',
+  },
   /** Primary site navigation */
   nav: [
     { label: 'home', href: '/' },

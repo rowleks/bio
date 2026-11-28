@@ -1,0 +1,95 @@
+---
+import { siteConfig } from '@/config/site'
+
+const { repo, repoId, category, categoryId } = siteConfig.giscus
+const isConfigured = Boolean(repo && repoId && category && categoryId)
+---
+
+{isConfigured && (
+  <section aria-label="Comments" class="mt-16 border-t border-hairline pt-10">
+    <h2 class="font-mono text-xs font-semibold tracking-tight text-ink-faint">
+      Comments
+    </h2>
+    <div
+      data-giscus-container
+      data-repo={repo}
+      data-repo-id={repoId}
+      data-category={category}
+      data-category-id={categoryId}
+      class="mt-6"
+    ></div>
+  </section>
+)}
+
+<script>
+  let cleanupGiscus: (() => void) | null = null
+
+  function getGiscusTheme(): 'transparent_dark' | 'transparent_light' {
+    return document.documentElement.classList.contains('dark')
+      ? 'transparent_dark'
+      : 'transparent_light'
+  }
+
+  function syncGiscusTheme() {
+    const iframe = document.querySelector<HTMLIFrameElement>(
+      'iframe.giscus-frame'
+    )
+    if (!iframe?.contentWindow) return
+    iframe.contentWindow.postMessage(
+      { giscus: { setConfig: { theme: getGiscusTheme() } } },
+      'https://giscus.app'
+    )
+  }
+
+  function initGiscus() {
+    cleanupGiscus?.()
+    cleanupGiscus = null
+
+    const container = document.querySelector<HTMLElement>(
+      '[data-giscus-container]'
+    )
+    if (!container) return
+
+    const { repo, repoId, category, categoryId } = container.dataset
+    if (!repo || !repoId || !category || !categoryId) return
+
+    container.replaceChildren()
+
+    const script = document.createElement('script')
+    script.src = 'https://giscus.app/client.js'
+    script.async = true
+    script.crossOrigin = 'anonymous'
+    script.setAttribute('data-repo', repo)
+    script.setAttribute('data-repo-id', repoId)
+    script.setAttribute('data-category', category)
+    script.setAttribute('data-category-id', categoryId)
+    script.setAttribute('data-mapping', 'pathname')
+    script.setAttribute('data-strict', '0')
+    script.setAttribute('data-reactions-enabled', '1')
+    script.setAttribute('data-emit-metadata', '0')
+    script.setAttribute('data-input-position', 'bottom')
+    script.setAttribute('data-theme', getGiscusTheme())
+    script.setAttribute('data-lang', 'en')
+    script.setAttribute('data-loading', 'lazy')
+    container.appendChild(script)
+
+    const observer = new MutationObserver(() => {
+      syncGiscusTheme()
+    })
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class'],
+    })
+
+    cleanupGiscus = () => {
+      observer.disconnect()
+      container.replaceChildren()
+    }
+  }
+
+  document.addEventListener('astro:page-load', initGiscus)
+  document.addEventListener('astro:before-swap', () => {
+    cleanupGiscus?.()
+    cleanupGiscus = null
+  })
+</script>

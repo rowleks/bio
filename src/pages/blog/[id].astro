@@ -4,6 +4,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro'
 import ArticleAudioPlayer from '@/components/ArticleAudioPlayer.astro'
 import ArticleSeries from '@/components/ArticleSeries.astro'
 import BlogImage from '@/components/BlogImage.astro'
+import Comments from '@/components/Comments.astro'
 import PageNav from '@/components/PageNav.astro'
 import RelatedPosts from '@/components/RelatedPosts.astro'
 import TableOfContents from '@/components/TableOfContents.astro'
@@ -134,6 +135,8 @@ const relatedPosts = getRelatedPosts(post.id, tags, allPosts, 3)
     </div>
 
     <RelatedPosts posts={relatedPosts} />
+
+    <Comments />
   </article>
 
   <!-- Subtle circular back-to-top button (bottom-left to stay clear of the audio dock) -->
