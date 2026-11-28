@@ -1,0 +1,340 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import { siteConfig } from '@/config/site'
+
+const apiUrl = siteConfig.comments.apiUrl
+---
+
+<BaseLayout
+  title="Comments Admin"
+  description="Private comment moderation view."
+  noIndex={true}
+>
+  <section
+    data-admin-comments
+    data-api-url={apiUrl}
+    class="mx-auto max-w-3xl px-6 pt-12 pb-16 sm:px-12 sm:pt-16"
+  >
+    <div class="flex flex-wrap items-baseline justify-between gap-4 border-b border-hairline pb-6">
+      <div>
+        <h1 class="text-2xl font-bold tracking-[-0.03em] text-ink sm:text-3xl">
+          Comments
+        </h1>
+        <p data-admin-subtitle class="mt-1 font-mono text-xs text-ink-faint">
+          Enter your admin secret to manage comments.
+        </p>
+      </div>
+
+      <div
+        data-admin-actions
+        class="hidden items-center gap-3 font-mono text-xs"
+      >
+        <button
+          type="button"
+          data-admin-refresh
+          class="cursor-pointer rounded-xs border border-hairline bg-surface px-3 py-1.5 text-ink-muted transition-colors duration-200 hover:border-hairline-strong hover:bg-surface-hover hover:text-ink"
+        >
+          refresh
+        </button>
+        <button
+          type="button"
+          data-admin-lock
+          class="cursor-pointer rounded-xs border border-hairline bg-surface px-3 py-1.5 text-ink-muted transition-colors duration-200 hover:border-hairline-strong hover:bg-surface-hover hover:text-ink"
+        >
+          lock
+        </button>
+      </div>
+    </div>
+
+    <!-- Unlock form -->
+    <form data-admin-unlock-form class="mt-8 max-w-sm space-y-4">
+      <div>
+        <label
+          for="admin-secret-input"
+          class="block font-mono text-xs text-ink-faint"
+        >
+          Admin secret
+        </label>
+        <input
+          id="admin-secret-input"
+          name="secret"
+          type="password"
+          required
+          autocomplete="current-password"
+          placeholder="Paste admin secret"
+          class="mt-1.5 w-full rounded-xs border border-hairline bg-surface px-3 py-2 font-mono text-sm text-ink placeholder:text-ink-faint transition-colors duration-200 hover:border-hairline-strong focus:border-ink focus:bg-canvas focus:outline-none"
+        />
+      </div>
+
+      <button
+        type="submit"
+        class="inline-flex cursor-pointer items-center justify-center rounded-xs border border-ink bg-ink px-4 py-2 font-mono text-xs font-medium text-canvas transition-opacity duration-200 hover:opacity-85"
+      >
+        Unlock
+      </button>
+    </form>
+
+    <p
+      data-admin-status
+      role="status"
+      aria-live="polite"
+      class="mt-4 hidden font-mono text-xs text-ink-muted"
+    ></p>
+
+    <div data-admin-list class="mt-8 hidden space-y-3"></div>
+  </section>
+</BaseLayout>
+
+<script>
+  interface AdminComment {
+    id: string
+    post_slug: string
+    parent_id: string | null
+    author_name: string
+    body: string
+    status: string
+    created_at: string
+  }
+
+  const STORAGE_KEY = 'bio_comments_admin_secret'
+  let cleanupAdmin: (() => void) | null = null
+
+  function formatDate(iso: string): string {
+    try {
+      return new Intl.DateTimeFormat('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(new Date(iso))
+    } catch {
+      return iso
+    }
+  }
+
+  function initAdminComments() {
+    cleanupAdmin?.()
+    cleanupAdmin = null
+
+    const root = document.querySelector<HTMLElement>('[data-admin-comments]')
+    if (!root) return
+
+    const apiUrl = (root.dataset.apiUrl ?? '').replace(/\/+$/, '')
+    const unlockForm = root.querySelector<HTMLFormElement>(
+      '[data-admin-unlock-form]'
+    )
+    const secretInput = root.querySelector<HTMLInputElement>(
+      '#admin-secret-input'
+    )
+    const actionsEl = root.querySelector<HTMLElement>('[data-admin-actions]')
+    const refreshBtn = root.querySelector<HTMLButtonElement>(
+      '[data-admin-refresh]'
+    )
+    const lockBtn = root.querySelector<HTMLButtonElement>('[data-admin-lock]')
+    const subtitleEl = root.querySelector<HTMLElement>('[data-admin-subtitle]')
+    const statusEl = root.querySelector<HTMLElement>('[data-admin-status]')
+    const listEl = root.querySelector<HTMLElement>('[data-admin-list]')
+
+    if (!unlockForm || !listEl || !apiUrl) return
+
+    let token = sessionStorage.getItem(STORAGE_KEY) || ''
+    let comments: AdminComment[] = []
+
+    const setStatus = (msg: string) => {
+      if (!statusEl) return
+      if (!msg) {
+        statusEl.classList.add('hidden')
+        statusEl.textContent = ''
+      } else {
+        statusEl.textContent = msg
+        statusEl.classList.remove('hidden')
+      }
+    }
+
+    const setLockedUi = (locked: boolean) => {
+      unlockForm.classList.toggle('hidden', !locked)
+      actionsEl?.classList.toggle('hidden', locked)
+      actionsEl?.classList.toggle('flex', !locked)
+      listEl.classList.toggle('hidden', locked)
+      if (locked && subtitleEl) {
+        subtitleEl.textContent = 'Enter your admin secret to manage comments.'
+      }
+    }
+
+    const renderList = () => {
+      if (subtitleEl) {
+        subtitleEl.textContent = `${comments.length} ${comments.length === 1 ? 'comment' : 'comments'}`
+      }
+      listEl.replaceChildren()
+
+      if (comments.length === 0) {
+        const empty = document.createElement('p')
+        empty.className = 'font-mono text-xs text-ink-faint'
+        empty.textContent = 'No comments yet.'
+        listEl.appendChild(empty)
+        return
+      }
+
+      for (const item of comments) {
+        const card = document.createElement('article')
+        card.className = 'rounded-xs border border-hairline bg-surface p-4'
+
+        const header = document.createElement('div')
+        header.className = 'flex flex-wrap items-start justify-between gap-3'
+
+        const meta = document.createElement('div')
+        meta.className = 'min-w-0'
+
+        const authorRow = document.createElement('div')
+        authorRow.className = 'flex flex-wrap items-baseline gap-2'
+
+        const author = document.createElement('span')
+        author.className = 'text-sm font-semibold text-ink'
+        author.textContent = item.author_name
+
+        const time = document.createElement('time')
+        time.dateTime = item.created_at
+        time.className = 'font-mono text-[11px] text-ink-faint'
+        time.textContent = formatDate(item.created_at)
+
+        authorRow.appendChild(author)
+        authorRow.appendChild(time)
+
+        if (item.parent_id) {
+          const badge = document.createElement('span')
+          badge.className =
+            'rounded-xs border border-hairline px-1.5 py-0.5 font-mono text-[10px] text-ink-faint'
+          badge.textContent = 'reply'
+          authorRow.appendChild(badge)
+        }
+
+        const slugLink = document.createElement('a')
+        slugLink.href = `/blog/${item.post_slug}`
+        slugLink.className =
+          'mt-1 block truncate font-mono text-[11px] text-ink-faint transition-colors duration-200 hover:text-ink'
+        slugLink.textContent = `/blog/${item.post_slug}`
+
+        meta.appendChild(authorRow)
+        meta.appendChild(slugLink)
+
+        const deleteBtn = document.createElement('button')
+        deleteBtn.type = 'button'
+        deleteBtn.className =
+          'shrink-0 cursor-pointer rounded-xs border border-hairline bg-canvas px-2.5 py-1 font-mono text-xs text-ink-muted transition-colors duration-200 hover:border-ink hover:bg-ink hover:text-canvas disabled:pointer-events-none disabled:opacity-45'
+        deleteBtn.textContent = 'delete'
+
+        deleteBtn.addEventListener('click', async () => {
+          deleteBtn.disabled = true
+          deleteBtn.textContent = 'deleting…'
+          setStatus('')
+          try {
+            const res = await fetch(
+              `${apiUrl}/admin/comments/${encodeURIComponent(item.id)}`,
+              {
+                method: 'DELETE',
+                headers: { Authorization: `Bearer ${token}` },
+              }
+            )
+            if (res.status === 401) {
+              sessionStorage.removeItem(STORAGE_KEY)
+              token = ''
+              setLockedUi(true)
+              setStatus('Session expired. Please unlock again.')
+              return
+            }
+            if (!res.ok) throw new Error('Delete failed')
+            comments = comments.filter(
+              (c) => c.id !== item.id && c.parent_id !== item.id
+            )
+            renderList()
+          } catch {
+            deleteBtn.disabled = false
+            deleteBtn.textContent = 'delete'
+            setStatus('Failed to delete comment.')
+          }
+        })
+
+        header.appendChild(meta)
+        header.appendChild(deleteBtn)
+        card.appendChild(header)
+
+        const body = document.createElement('p')
+        body.className =
+          'mt-3 whitespace-pre-wrap text-sm leading-relaxed text-ink-muted'
+        body.textContent = item.body
+        card.appendChild(body)
+
+        listEl.appendChild(card)
+      }
+    }
+
+    const loadComments = async () => {
+      setStatus('Loading…')
+      try {
+        const res = await fetch(`${apiUrl}/admin/comments`, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        if (res.status === 401) {
+          sessionStorage.removeItem(STORAGE_KEY)
+          token = ''
+          setLockedUi(true)
+          setStatus('Invalid admin secret.')
+          return
+        }
+        if (!res.ok) throw new Error('Failed to load comments')
+        const data = (await res.json()) as { comments?: AdminComment[] }
+        comments = Array.isArray(data.comments) ? data.comments : []
+        sessionStorage.setItem(STORAGE_KEY, token)
+        setLockedUi(false)
+        setStatus('')
+        renderList()
+      } catch {
+        setStatus('Could not reach comments API.')
+      }
+    }
+
+    const onUnlock = (event: SubmitEvent) => {
+      event.preventDefault()
+      const val = (secretInput?.value ?? '').trim()
+      if (!val) return
+      token = val
+      if (secretInput) secretInput.value = ''
+      void loadComments()
+    }
+
+    const onRefresh = () => {
+      if (token) void loadComments()
+    }
+
+    const onLock = () => {
+      sessionStorage.removeItem(STORAGE_KEY)
+      token = ''
+      comments = []
+      setLockedUi(true)
+      setStatus('')
+    }
+
+    unlockForm.addEventListener('submit', onUnlock)
+    refreshBtn?.addEventListener('click', onRefresh)
+    lockBtn?.addEventListener('click', onLock)
+
+    if (token) {
+      void loadComments()
+    } else {
+      setLockedUi(true)
+    }
+
+    cleanupAdmin = () => {
+      unlockForm.removeEventListener('submit', onUnlock)
+      refreshBtn?.removeEventListener('click', onRefresh)
+      lockBtn?.removeEventListener('click', onLock)
+    }
+  }
+
+  document.addEventListener('astro:page-load', initAdminComments)
+  document.addEventListener('astro:before-swap', () => {
+    cleanupAdmin?.()
+    cleanupAdmin = null
+  })
+</script>

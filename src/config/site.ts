@@ -73,14 +73,11 @@ export const siteConfig = {
    */
   mediumUsername: 'rowleks',
   /**
-   * Optional Giscus configuration (powered by GitHub Discussions).
-   * Fill in repoId and categoryId from https://giscus.app to enable comments.
+   * Native comments backed by Cloudflare Workers + D1 + Turnstile.
    */
-  giscus: {
-    repo: 'rowleks/blog-comments',
-    repoId: 'R_kgDOV_eIfw',
-    category: 'Announcements',
-    categoryId: 'DIC_kwDOV_eIf84DML7A',
+  comments: {
+    apiUrl: 'https://bio-comments.momohrowland.workers.dev',
+    turnstileSitekey: '0x4AAAAAAGXXkDtomXxQPkX6',
   },
   /** Primary site navigation */
   nav: [

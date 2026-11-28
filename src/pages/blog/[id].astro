@@ -136,7 +136,7 @@ const relatedPosts = getRelatedPosts(post.id, tags, allPosts, 3)
 
     <RelatedPosts posts={relatedPosts} />
 
-    <Comments />
+    <Comments slug={post.id} />
   </article>
 
   <!-- Subtle circular back-to-top button (bottom-left to stay clear of the audio dock) -->

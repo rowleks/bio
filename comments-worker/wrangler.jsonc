@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bio-comments",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "bio-comments",
+      "database_id": "08a8fc36-c070-43e9-a592-d113964bcd1f",
+    },
+  ],
+  "vars": {
+    "ALLOWED_ORIGINS": "https://bio.momohrowland.workers.dev,https://rowland-momoh.netlify.app",
+    "TURNSTILE_HOSTNAMES": "localhost,127.0.0.1,bio.momohrowland.workers.dev,rowland-momoh.netlify.app",
+  },
+}

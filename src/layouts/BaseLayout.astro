@@ -13,6 +13,7 @@ interface Props {
   canonicalUrl?: string
   ogImage?: string
   ogType?: 'website' | 'article'
+  noIndex?: boolean
 }
 
 const {
@@ -21,6 +22,7 @@ const {
   canonicalUrl,
   ogImage = '/og/default.png',
   ogType = 'website',
+  noIndex = false,
 } = Astro.props
 
 const siteOrigin = Astro.site ?? 'https://example.com'
@@ -39,6 +41,7 @@ const resolvedPageUrl = new URL(Astro.url.pathname, siteOrigin).toString()
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
+    {noIndex && <meta name="robots" content="noindex, nofollow" />}
     <meta name="generator" content={Astro.generator} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href={resolvedCanonical} />

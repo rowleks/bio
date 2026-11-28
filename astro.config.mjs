@@ -4,8 +4,13 @@ import mdx from '@astrojs/mdx'
 import sitemap from '@astrojs/sitemap'
 
 export default defineConfig({
-  site: 'https://example.com',
-  integrations: [mdx(), sitemap()],
+  site: 'https://bio.momohrowland.workers.dev',
+  integrations: [
+    mdx(),
+    sitemap({
+      filter: (page) => !page.includes('/admin/'),
+    }),
+  ],
   image: {
     domains: ['cdn-images-1.medium.com'],
   },

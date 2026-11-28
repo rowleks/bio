@@ -1,95 +1,509 @@
 ---
 import { siteConfig } from '@/config/site'
 
-const { repo, repoId, category, categoryId } = siteConfig.giscus
-const isConfigured = Boolean(repo && repoId && category && categoryId)
+interface Props {
+  slug: string
+}
+
+const { slug } = Astro.props
+const { apiUrl, turnstileSitekey } = siteConfig.comments
+const isConfigured = Boolean(apiUrl && turnstileSitekey)
 ---
 
 {isConfigured && (
-  <section aria-label="Comments" class="mt-16 border-t border-hairline pt-10">
-    <h2 class="font-mono text-xs font-semibold tracking-tight text-ink-faint">
-      Comments
-    </h2>
-    <div
-      data-giscus-container
-      data-repo={repo}
-      data-repo-id={repoId}
-      data-category={category}
-      data-category-id={categoryId}
-      class="mt-6"
-    ></div>
+  <section
+    aria-label="Comments"
+    data-comments-root
+    data-slug={slug}
+    data-api-url={apiUrl}
+    data-sitekey={turnstileSitekey}
+    class="mt-16 border-t border-hairline pt-10"
+  >
+    <div class="flex items-baseline justify-between gap-4">
+      <h2 class="font-mono text-xs font-semibold tracking-tight text-ink-faint">
+        Comments
+      </h2>
+      <span data-comments-count class="font-mono text-xs text-ink-faint"></span>
+    </div>
+
+    <div data-comments-list class="mt-6 space-y-5">
+      <p class="font-mono text-xs text-ink-faint">Loading comments…</p>
+    </div>
+
+    <form
+      data-comments-form
+      class="mt-8 space-y-4 border-t border-hairline pt-8"
+    >
+      <div
+        data-reply-banner
+        class="hidden items-center justify-between gap-3 rounded-xs border border-hairline bg-surface px-3 py-2 font-mono text-xs text-ink-muted"
+      >
+        <span data-reply-label></span>
+        <button
+          type="button"
+          data-reply-cancel
+          class="cursor-pointer text-ink-faint transition-colors duration-200 hover:text-ink"
+        >
+          cancel
+        </button>
+      </div>
+
+      <div>
+        <label
+          for="comment-author"
+          class="block font-mono text-xs text-ink-faint"
+        >
+          Name
+        </label>
+        <input
+          id="comment-author"
+          name="authorName"
+          type="text"
+          required
+          maxlength="60"
+          autocomplete="name"
+          placeholder="Your name"
+          class="mt-1.5 w-full rounded-xs border border-hairline bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-faint transition-colors duration-200 hover:border-hairline-strong focus:border-ink focus:bg-canvas focus:outline-none sm:max-w-xs"
+        />
+      </div>
+
+      <div>
+        <label
+          for="comment-body"
+          class="block font-mono text-xs text-ink-faint"
+        >
+          Comment
+        </label>
+        <textarea
+          id="comment-body"
+          name="body"
+          required
+          rows="7"
+          minlength="2"
+          maxlength="2000"
+          placeholder="Share your thoughts…"
+          class="mt-1.5 w-full resize-none rounded-xs border border-hairline bg-surface px-3 py-2 text-sm leading-relaxed text-ink placeholder:text-ink-faint transition-colors duration-200 hover:border-hairline-strong focus:border-ink focus:bg-canvas focus:outline-none"
+        ></textarea>
+      </div>
+
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div data-turnstile-slot class="min-h-16"></div>
+
+        <button
+          type="submit"
+          data-comments-submit
+          class="inline-flex cursor-pointer items-center justify-center rounded-xs border border-ink bg-ink px-4 py-2 font-mono text-xs font-medium text-canvas transition-opacity duration-200 hover:opacity-85 disabled:pointer-events-none disabled:opacity-45"
+        >
+          Post comment
+        </button>
+      </div>
+
+      <p
+        data-comments-status
+        role="status"
+        aria-live="polite"
+        class="hidden font-mono text-xs"
+      ></p>
+    </form>
   </section>
 )}
 
 <script>
-  let cleanupGiscus: (() => void) | null = null
+  interface CommentRecord {
+    id: string
+    post_slug: string
+    parent_id: string | null
+    author_name: string
+    body: string
+    created_at: string
+  }
 
-  function getGiscusTheme(): 'transparent_dark' | 'transparent_light' {
+  interface TurnstileApi {
+    render: (
+      container: HTMLElement,
+      options: {
+        sitekey: string
+        action: string
+        theme: 'dark' | 'light'
+        callback?: (token: string) => void
+        'expired-callback'?: () => void
+        'error-callback'?: () => void
+      }
+    ) => string
+    reset: (widgetId: string) => void
+    remove: (widgetId: string) => void
+  }
+
+  const turnstileWin = window as Window & { turnstile?: TurnstileApi }
+  let cleanupComments: (() => void) | null = null
+
+  function getTheme(): 'dark' | 'light' {
     return document.documentElement.classList.contains('dark')
-      ? 'transparent_dark'
-      : 'transparent_light'
+      ? 'dark'
+      : 'light'
   }
 
-  function syncGiscusTheme() {
-    const iframe = document.querySelector<HTMLIFrameElement>(
-      'iframe.giscus-frame'
-    )
-    if (!iframe?.contentWindow) return
-    iframe.contentWindow.postMessage(
-      { giscus: { setConfig: { theme: getGiscusTheme() } } },
-      'https://giscus.app'
-    )
+  function formatCommentDate(iso: string): string {
+    try {
+      return new Intl.DateTimeFormat('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+      }).format(new Date(iso))
+    } catch {
+      return iso
+    }
   }
 
-  function initGiscus() {
-    cleanupGiscus?.()
-    cleanupGiscus = null
-
-    const container = document.querySelector<HTMLElement>(
-      '[data-giscus-container]'
+  function ensureTurnstileScript(onReady: () => void) {
+    if (turnstileWin.turnstile) {
+      onReady()
+      return
+    }
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[data-turnstile-script]'
     )
-    if (!container) return
-
-    const { repo, repoId, category, categoryId } = container.dataset
-    if (!repo || !repoId || !category || !categoryId) return
-
-    container.replaceChildren()
-
+    if (existing) {
+      existing.addEventListener('load', onReady, { once: true })
+      return
+    }
     const script = document.createElement('script')
-    script.src = 'https://giscus.app/client.js'
+    script.src =
+      'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
     script.async = true
-    script.crossOrigin = 'anonymous'
-    script.setAttribute('data-repo', repo)
-    script.setAttribute('data-repo-id', repoId)
-    script.setAttribute('data-category', category)
-    script.setAttribute('data-category-id', categoryId)
-    script.setAttribute('data-mapping', 'pathname')
-    script.setAttribute('data-strict', '0')
-    script.setAttribute('data-reactions-enabled', '1')
-    script.setAttribute('data-emit-metadata', '0')
-    script.setAttribute('data-input-position', 'bottom')
-    script.setAttribute('data-theme', getGiscusTheme())
-    script.setAttribute('data-lang', 'en')
-    script.setAttribute('data-loading', 'lazy')
-    container.appendChild(script)
+    script.defer = true
+    script.dataset.turnstileScript = 'true'
+    script.addEventListener('load', onReady, { once: true })
+    document.head.appendChild(script)
+  }
 
-    const observer = new MutationObserver(() => {
-      syncGiscusTheme()
+  function initComments() {
+    cleanupComments?.()
+    cleanupComments = null
+
+    const root = document.querySelector<HTMLElement>('[data-comments-root]')
+    if (!root) return
+
+    const slug = root.dataset.slug ?? ''
+    const apiUrl = (root.dataset.apiUrl ?? '').replace(/\/+$/, '')
+    const sitekey = root.dataset.sitekey ?? ''
+    if (!slug || !apiUrl || !sitekey) return
+
+    const listEl = root.querySelector<HTMLElement>('[data-comments-list]')
+    const countEl = root.querySelector<HTMLElement>('[data-comments-count]')
+    const form = root.querySelector<HTMLFormElement>('[data-comments-form]')
+    const submitBtn = root.querySelector<HTMLButtonElement>(
+      '[data-comments-submit]'
+    )
+    const statusEl = root.querySelector<HTMLElement>('[data-comments-status]')
+    const turnstileSlot = root.querySelector<HTMLElement>(
+      '[data-turnstile-slot]'
+    )
+    const replyBanner = root.querySelector<HTMLElement>('[data-reply-banner]')
+    const replyLabel = root.querySelector<HTMLElement>('[data-reply-label]')
+    const replyCancelBtn = root.querySelector<HTMLButtonElement>(
+      '[data-reply-cancel]'
+    )
+    const bodyInput = root.querySelector<HTMLTextAreaElement>('#comment-body')
+
+    if (!listEl || !form || !turnstileSlot) return
+
+    let comments: CommentRecord[] = []
+    let replyToId: string | null = null
+    let widgetId: string | undefined
+    let turnstileToken = ''
+    let destroyed = false
+    let loaded = false
+    let currentTheme = getTheme()
+
+    const setStatus = (message: string, isError = false) => {
+      if (!statusEl) return
+      if (!message) {
+        statusEl.classList.add('hidden')
+        statusEl.textContent = ''
+        return
+      }
+      statusEl.textContent = message
+      statusEl.classList.remove('hidden', 'text-ink-muted', 'text-ink')
+      statusEl.classList.add(isError ? 'text-ink' : 'text-ink-muted')
+    }
+
+    const setReplyTarget = (id: string | null, authorName?: string) => {
+      replyToId = id
+      if (!replyBanner || !replyLabel) return
+      if (!id) {
+        replyBanner.classList.add('hidden')
+        replyBanner.classList.remove('flex')
+        replyLabel.textContent = ''
+      } else {
+        replyLabel.textContent = `Replying to ${authorName ?? 'comment'}`
+        replyBanner.classList.remove('hidden')
+        replyBanner.classList.add('flex')
+        bodyInput?.focus()
+      }
+    }
+
+    const buildCommentNode = (
+      item: CommentRecord,
+      allowReply: boolean
+    ): HTMLElement => {
+      const article = document.createElement('article')
+      article.className = 'rounded-xs border border-hairline bg-surface p-4'
+
+      const meta = document.createElement('div')
+      meta.className = 'flex items-baseline justify-between gap-3'
+
+      const author = document.createElement('span')
+      author.className = 'text-sm font-semibold tracking-tight text-ink'
+      author.textContent = item.author_name
+
+      const time = document.createElement('time')
+      time.dateTime = item.created_at
+      time.className = 'font-mono text-[11px] text-ink-faint'
+      time.textContent = formatCommentDate(item.created_at)
+
+      meta.appendChild(author)
+      meta.appendChild(time)
+      article.appendChild(meta)
+
+      const body = document.createElement('p')
+      body.className =
+        'mt-2 whitespace-pre-wrap text-sm leading-relaxed text-ink-muted'
+      body.textContent = item.body
+      article.appendChild(body)
+
+      if (allowReply) {
+        const replyBtn = document.createElement('button')
+        replyBtn.type = 'button'
+        replyBtn.className =
+          'mt-3 cursor-pointer font-mono text-[11px] text-ink-faint transition-colors duration-200 hover:text-ink'
+        replyBtn.textContent = 'reply'
+        replyBtn.addEventListener('click', () => {
+          setReplyTarget(item.id, item.author_name)
+        })
+        article.appendChild(replyBtn)
+      }
+
+      return article
+    }
+
+    const renderList = () => {
+      if (countEl) {
+        countEl.textContent =
+          comments.length === 0
+            ? ''
+            : `${comments.length} ${comments.length === 1 ? 'comment' : 'comments'}`
+      }
+
+      listEl.replaceChildren()
+
+      if (comments.length === 0) {
+        const empty = document.createElement('p')
+        empty.className = 'text-sm text-ink-faint'
+        empty.textContent = 'No comments yet. Be the first to share a thought.'
+        listEl.appendChild(empty)
+        return
+      }
+
+      const topLevel = comments.filter((c) => !c.parent_id)
+      const repliesByParent = new Map<string, CommentRecord[]>()
+      for (const c of comments) {
+        if (!c.parent_id) continue
+        const bucket = repliesByParent.get(c.parent_id) ?? []
+        bucket.push(c)
+        repliesByParent.set(c.parent_id, bucket)
+      }
+
+      for (const item of topLevel) {
+        const wrapper = document.createElement('div')
+        wrapper.className = 'space-y-3'
+        wrapper.appendChild(buildCommentNode(item, true))
+
+        const replies = repliesByParent.get(item.id) ?? []
+        if (replies.length > 0) {
+          const replyList = document.createElement('div')
+          replyList.className =
+            'space-y-3 border-l border-hairline pl-4 sm:pl-6'
+          for (const reply of replies) {
+            replyList.appendChild(buildCommentNode(reply, false))
+          }
+          wrapper.appendChild(replyList)
+        }
+
+        listEl.appendChild(wrapper)
+      }
+    }
+
+    const renderWidget = () => {
+      if (destroyed || !turnstileWin.turnstile) return
+      if (widgetId !== undefined) {
+        try {
+          turnstileWin.turnstile.remove(widgetId)
+        } catch {
+          // ignore
+        }
+        widgetId = undefined
+      }
+      turnstileToken = ''
+      turnstileSlot.replaceChildren()
+      widgetId = turnstileWin.turnstile.render(turnstileSlot, {
+        sitekey,
+        action: 'comment',
+        theme: currentTheme,
+        callback: (token) => {
+          turnstileToken = token
+        },
+        'expired-callback': () => {
+          turnstileToken = ''
+        },
+        'error-callback': () => {
+          turnstileToken = ''
+        },
+      })
+    }
+
+    const fetchComments = async () => {
+      try {
+        const res = await fetch(
+          `${apiUrl}/comments?slug=${encodeURIComponent(slug)}`
+        )
+        if (!res.ok) throw new Error('Failed to load comments')
+        const data = (await res.json()) as { comments?: CommentRecord[] }
+        if (destroyed) return
+        comments = Array.isArray(data.comments) ? data.comments : []
+        renderList()
+      } catch {
+        if (destroyed) return
+        listEl.replaceChildren()
+        const err = document.createElement('p')
+        err.className = 'font-mono text-xs text-ink-faint'
+        err.textContent = 'Unable to load comments right now.'
+        listEl.appendChild(err)
+      }
+    }
+
+    const startLazyLoad = () => {
+      if (loaded || destroyed) return
+      loaded = true
+      void fetchComments()
+      ensureTurnstileScript(renderWidget)
+    }
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          io.disconnect()
+          startLazyLoad()
+        }
+      },
+      { rootMargin: '300px 0px' }
+    )
+    io.observe(root)
+
+    const themeObserver = new MutationObserver(() => {
+      const nextTheme = getTheme()
+      if (nextTheme !== currentTheme) {
+        currentTheme = nextTheme
+        if (loaded) renderWidget()
+      }
     })
-    observer.observe(document.documentElement, {
+    themeObserver.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ['class'],
     })
 
-    cleanupGiscus = () => {
-      observer.disconnect()
-      container.replaceChildren()
+    const onCancelReply = () => setReplyTarget(null)
+    replyCancelBtn?.addEventListener('click', onCancelReply)
+
+    const onSubmit = async (event: SubmitEvent) => {
+      event.preventDefault()
+      setStatus('')
+
+      const formData = new FormData(form)
+      const authorName = String(formData.get('authorName') ?? '').trim()
+      const body = String(formData.get('body') ?? '').trim()
+      const token =
+        turnstileToken ||
+        String(formData.get('cf-turnstile-response') ?? '').trim()
+
+      if (!authorName || !body) {
+        setStatus('Please enter your name and comment.', true)
+        return
+      }
+      if (!token) {
+        setStatus('Please complete the verification check first.', true)
+        return
+      }
+
+      if (submitBtn) {
+        submitBtn.disabled = true
+        submitBtn.textContent = 'Posting…'
+      }
+
+      try {
+        const res = await fetch(`${apiUrl}/comments`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            slug,
+            authorName,
+            body,
+            parentId: replyToId,
+            turnstileToken: token,
+          }),
+        })
+        const data = (await res.json()) as {
+          comment?: CommentRecord
+          error?: string
+        }
+        if (!res.ok || !data.comment) {
+          throw new Error(data.error || 'Could not post comment.')
+        }
+
+        comments = [...comments, data.comment]
+        renderList()
+        form.reset()
+        setReplyTarget(null)
+        setStatus('Comment posted.')
+      } catch (err) {
+        setStatus(
+          err instanceof Error ? err.message : 'Could not post comment.',
+          true
+        )
+      } finally {
+        turnstileToken = ''
+        if (widgetId !== undefined) {
+          turnstileWin.turnstile?.reset(widgetId)
+        }
+        if (submitBtn) {
+          submitBtn.disabled = false
+          submitBtn.textContent = 'Post comment'
+        }
+      }
+    }
+
+    form.addEventListener('submit', onSubmit)
+
+    cleanupComments = () => {
+      destroyed = true
+      io.disconnect()
+      themeObserver.disconnect()
+      replyCancelBtn?.removeEventListener('click', onCancelReply)
+      form.removeEventListener('submit', onSubmit)
+      if (widgetId !== undefined) {
+        try {
+          turnstileWin.turnstile?.remove(widgetId)
+        } catch {
+          // ignore
+        }
+        widgetId = undefined
+      }
     }
   }
 
-  document.addEventListener('astro:page-load', initGiscus)
+  document.addEventListener('astro:page-load', initComments)
   document.addEventListener('astro:before-swap', () => {
-    cleanupGiscus?.()
-    cleanupGiscus = null
+    cleanupComments?.()
+    cleanupComments = null
   })
 </script>
