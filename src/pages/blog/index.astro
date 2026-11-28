@@ -35,8 +35,10 @@ const initialCountText =
         Writing
       </h1>
       <p class="mt-4 text-base leading-relaxed font-medium text-ink-muted">
-        Notes and technical guides where I break down AI agents, webhooks,
-        Docker, algorithms, and software fundamentals. I also publish on{' '}
+        Welcome to my corner of the internet for writing. It’s where I share
+        what I’m learning across AI, software fundamentals, and occasional
+        thoughts on career and life. Every article has an audio version, so feel
+        free to read, listen, or do both. I’m also on{' '}
         <a
           href="https://medium.com/@rowleks"
           target="_blank"
@@ -97,8 +99,11 @@ const initialCountText =
             </button>
           </div>
         ) : (
-          <p class="text-sm font-semibold tracking-tight text-ink">
-            All ({posts.length})
+          <p
+            data-active-topic
+            class="text-sm font-semibold tracking-tight text-ink"
+          >
+            All topics ({posts.length})
           </p>
         )}
 
@@ -287,6 +292,9 @@ const initialCountText =
       document.querySelectorAll<HTMLElement>('[data-post-item]')
     )
     const countLabel = document.querySelector<HTMLElement>('[data-post-count]')
+    const activeTopicLabel = document.querySelector<HTMLElement>(
+      '[data-active-topic]'
+    )
     const emptyState = document.querySelector<HTMLElement>('[data-empty-state]')
     const resetBtn = document.querySelector<HTMLButtonElement>(
       '[data-reset-filters]'
@@ -530,6 +538,21 @@ const initialCountText =
       }
 
       clearSearchBtn?.classList.toggle('hidden', searchQuery.length === 0)
+
+      if (activeTopicLabel) {
+        if (activeTag === 'all' && normalizedQuery) {
+          activeTopicLabel.textContent = `Results for "${searchQuery.trim()}" (${totalMatched})`
+        } else {
+          const activeTagBtn = tagButtons.find(
+            (btn) => (btn.dataset.tagFilter ?? 'all') === activeTag
+          )
+          const topicName =
+            activeTag === 'all'
+              ? 'All topics'
+              : (activeTagBtn?.textContent?.trim() ?? activeTag)
+          activeTopicLabel.textContent = `${topicName} (${totalMatched})`
+        }
+      }
 
       if (countLabel) {
         if (totalMatched === 0) {
