@@ -1,0 +1,24 @@
+# TODO
+
+Future tasks and improvements for `bio-portfolio`. Check items off (`- [x]`) as they are completed.
+
+## Domain & Deployment
+
+- [ ] **Switch to a custom domain** — Replace `https://bio.momohrowland.workers.dev` with the real domain across the codebase and Cloudflare:
+  - [ ] Update `site` in `astro.config.mjs`
+  - [ ] Update `siteOrigin` fallback in `src/layouts/BaseLayout.astro`
+  - [ ] Update `siteOrigin` fallback in `src/pages/rss.xml.ts`
+  - [ ] Update `siteOrigin` fallback in `src/pages/rss/index.astro`
+  - [ ] Configure the custom domain in Cloudflare Workers (`wrangler.jsonc` / dashboard)
+
+## RSS & Writing
+
+- [ ] **Cap `/rss.xml` to the latest 20 posts** — Once the blog grows past ~40–50 posts (and aggregators like Inoreader/Feedly have cached `<content:encoded>` for existing posts), slice `sortedPosts.slice(0, 20)` in `src/pages/rss.xml.ts`.
+- [ ] **Substack newsletter integration** — Sync Substack RSS issues into the blog or add a minimal, theme-matched newsletter signup CTA at the bottom of articles and on the home/writing pages.
+- [ ] **Review automated Medium & audio workflows** — Check `.github/workflows/sync-medium.yml` and `.github/workflows/generate-audio.yml` to make sure scheduled runs and commit behavior match your workflow.
+
+## Portfolio & Operations
+
+- [ ] **Add CI check workflow** — Add a GitHub Action that runs `pnpm format:check`, `pnpm check`, and `pnpm build` on pushes and pull requests.
+- [ ] **Add privacy-friendly analytics** — Set up Cloudflare Web Analytics (cookie-free, lightweight) once on the custom domain.
+- [ ] **Optional `/now` or `/uses` page** — Add a minimal page sharing what you're currently building/learning or your tools and AI workflow setup.
