@@ -1,0 +1,76 @@
+name: Sync Medium RSS
+
+on:
+  schedule:
+    # Run daily at 06:17 UTC (off-peak minute)
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: sync-medium
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Pull Medium RSS posts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: '12.9.1'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Import Medium RSS posts
+        run: pnpm import:medium
+
+      - name: Check for blog changes
+        id: changes
+        run: |
+          if [[ -n "$(git status --porcelain src/content/blog/)" ]]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Format imported posts
+        if: steps.changes.outputs.changed == 'true'
+        run: pnpm exec prettier --write src/content/blog/
+
+      - name: Typecheck and build
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          pnpm check
+          pnpm build
+
+      - name: Commit and push imported posts
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/content/blog/
+          if git diff --staged --quiet; then
+            echo "No staged changes to commit."
+          else
+            git commit -m "chore(blog): sync Medium RSS posts"
+            git push
+          fi
