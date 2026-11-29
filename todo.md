@@ -10,6 +10,9 @@ Future tasks and improvements for `bio-portfolio`. Check items off (`- [x]`) as 
   - [ ] Update `siteOrigin` fallback in `src/pages/rss.xml.ts`
   - [ ] Update `siteOrigin` fallback in `src/pages/rss/index.astro`
   - [ ] Configure the custom domain in Cloudflare Workers (`wrangler.jsonc` / dashboard)
+- [ ] **Update Vetdraft URL to custom domain** — Replace `https://vetdraft-orcin.vercel.app/` with the real Vetdraft domain in:
+  - [ ] `src/content/projects/vetdraft.mdx` (`liveUrl`)
+  - [ ] `src/pages/about/index.astro`
 
 ## RSS & Writing
 
