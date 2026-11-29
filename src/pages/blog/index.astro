@@ -343,10 +343,12 @@ const initialCountText =
     let activeSort = validSorts.has(initialSortParam)
       ? initialSortParam
       : 'newest'
+    let lastAppliedSort: string | null = null
     let currentPage =
       Number.isFinite(initialPageParam) && initialPageParam > 0
         ? initialPageParam
         : 1
+    let searchTimer = 0
 
     if (searchInput) searchInput.value = searchQuery
     if (sortSelect) sortSelect.value = activeSort
@@ -368,7 +370,15 @@ const initialCountText =
       } else {
         url.searchParams.set('sort', activeSort)
       }
-      window.history.replaceState({}, '', url.pathname + url.search + url.hash)
+      const next = url.pathname + url.search + url.hash
+      const current =
+        window.location.pathname + window.location.search + window.location.hash
+      if (next === current) return
+      try {
+        window.history.replaceState({}, '', next)
+      } catch {
+        // ignore rate-limited replaceState errors
+      }
     }
 
     const scrollToListTop = () => {
@@ -479,6 +489,29 @@ const initialCountText =
         currentPage = 1
       }
 
+      if (activeSort !== lastAppliedSort) {
+        lastAppliedSort = activeSort
+        items.sort((a, b) => {
+          const dateA = Number(a.dataset.date ?? 0)
+          const dateB = Number(b.dataset.date ?? 0)
+          const titleA = a.dataset.title ?? ''
+          const titleB = b.dataset.title ?? ''
+
+          if (activeSort === 'oldest') return dateA - dateB
+          if (activeSort === 'title-asc') return titleA.localeCompare(titleB)
+          if (activeSort === 'title-desc') return titleB.localeCompare(titleA)
+          return dateB - dateA
+        })
+
+        if (postList) {
+          const fragment = document.createDocumentFragment()
+          for (const item of items) {
+            fragment.appendChild(item)
+          }
+          postList.appendChild(fragment)
+        }
+      }
+
       const normalizedQuery = searchQuery.trim().toLowerCase()
       const queryTerms = normalizedQuery ? normalizedQuery.split(/\s+/) : []
       const matchingItems: HTMLElement[] = []
@@ -497,24 +530,6 @@ const initialCountText =
           matchingItems.push(item)
         }
       })
-
-      matchingItems.sort((a, b) => {
-        const dateA = Number(a.dataset.date ?? 0)
-        const dateB = Number(b.dataset.date ?? 0)
-        const titleA = a.dataset.title ?? ''
-        const titleB = b.dataset.title ?? ''
-
-        if (activeSort === 'oldest') return dateA - dateB
-        if (activeSort === 'title-asc') return titleA.localeCompare(titleB)
-        if (activeSort === 'title-desc') return titleB.localeCompare(titleA)
-        return dateB - dateA
-      })
-
-      if (postList) {
-        for (const item of matchingItems) {
-          postList.appendChild(item)
-        }
-      }
 
       const totalMatched = matchingItems.length
       const totalPages = Math.max(1, Math.ceil(totalMatched / pageSize))
@@ -586,10 +601,15 @@ const initialCountText =
       searchInput.dataset.bound = 'true'
       searchInput.addEventListener('input', () => {
         searchQuery = searchInput.value
-        applyFilters({ resetPage: true })
+        clearSearchBtn?.classList.toggle('hidden', searchQuery.length === 0)
+        window.clearTimeout(searchTimer)
+        searchTimer = window.setTimeout(() => {
+          applyFilters({ resetPage: true })
+        }, 150)
       })
       searchInput.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && searchInput.value) {
+          window.clearTimeout(searchTimer)
           searchInput.value = ''
           searchQuery = ''
           applyFilters({ resetPage: true })
@@ -600,6 +620,7 @@ const initialCountText =
     if (clearSearchBtn && clearSearchBtn.dataset.bound !== 'true') {
       clearSearchBtn.dataset.bound = 'true'
       clearSearchBtn.addEventListener('click', () => {
+        window.clearTimeout(searchTimer)
         searchQuery = ''
         if (searchInput) {
           searchInput.value = ''
@@ -639,6 +660,7 @@ const initialCountText =
     if (resetBtn && resetBtn.dataset.bound !== 'true') {
       resetBtn.dataset.bound = 'true'
       resetBtn.addEventListener('click', () => {
+        window.clearTimeout(searchTimer)
         activeSource = 'all'
         activeTag = 'all'
         searchQuery = ''

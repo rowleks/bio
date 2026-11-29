@@ -523,7 +523,9 @@ export default {
           return json({ error: 'Invalid post slug.' }, 400, request, env)
         }
         const reactions = await getPostReactionMap(env.DB, slug)
-        return json({ reactions }, 200, request, env)
+        return json({ reactions }, 200, request, env, {
+          'Cache-Control': 'public, max-age=15, stale-while-revalidate=60',
+        })
       }
 
       if (url.pathname === '/reactions' && request.method === 'POST') {
@@ -735,7 +737,9 @@ export default {
           reactions: reactionById.get(row.id) || emptyReactionMap(),
         }))
 
-        return json({ comments }, 200, request, env)
+        return json({ comments }, 200, request, env, {
+          'Cache-Control': 'public, max-age=15, stale-while-revalidate=60',
+        })
       }
 
       if (url.pathname === '/comments' && request.method === 'POST') {

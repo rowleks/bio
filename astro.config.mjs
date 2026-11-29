@@ -11,9 +11,6 @@ export default defineConfig({
       filter: (page) => !page.includes('/admin/'),
     }),
   ],
-  image: {
-    domains: ['cdn-images-1.medium.com'],
-  },
   markdown: {
     shikiConfig: {
       themes: {

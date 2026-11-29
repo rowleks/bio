@@ -8,23 +8,24 @@ const projects = defineCollection({
     pattern: '**/[^_]*.{md,mdx}',
     base: './src/content/projects',
   }),
-  schema: z.object({
-    title: z.string(),
-    summary: z.string(),
-    year: z.string(),
-    role: z.string(),
-    category: z.string(),
-    group: z
-      .enum(['featured', 'design-builds', 'coursework', 'frontend-mentor'])
-      .default('featured'),
-    stack: z.array(z.string()),
-    coverImage: z.string(),
-    coverAlt: z.string(),
-    liveUrl: z.url().optional(),
-    repoUrl: z.url().optional(),
-    featured: z.boolean().default(false),
-    order: z.number().default(99),
-  }),
+  schema: ({ image }) =>
+    z.object({
+      title: z.string(),
+      summary: z.string(),
+      year: z.string(),
+      role: z.string(),
+      category: z.string(),
+      group: z
+        .enum(['featured', 'design-builds', 'coursework', 'frontend-mentor'])
+        .default('featured'),
+      stack: z.array(z.string()),
+      coverImage: image(),
+      coverAlt: z.string(),
+      liveUrl: z.url().optional(),
+      repoUrl: z.url().optional(),
+      featured: z.boolean().default(false),
+      order: z.number().default(99),
+    }),
 })
 
 const blog = defineCollection({

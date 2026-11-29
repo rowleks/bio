@@ -17,40 +17,42 @@ import {
 } from '@/lib/blog'
 
 export async function getStaticPaths() {
-  const localPosts = (
-    await getCollection(
+  const [localPosts, allPosts] = await Promise.all([
+    getCollection(
       'blog',
       ({ data }) =>
         !data.draft && !(data.source === 'medium' && data.externalUrl)
-    )
-  ).sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime())
+    ),
+    getAllPosts(),
+  ])
+
+  localPosts.sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime())
 
   return localPosts.map((post) => ({
     params: { id: post.id },
     props: {
       post,
+      seriesPosts: post.data.series
+        ? getSeriesPosts(post.data.series.name, allPosts)
+        : [],
+      relatedPosts: getRelatedPosts(post.id, post.data.tags, allPosts, 3),
     },
   }))
 }
 
-const { post } = Astro.props
+const { post, seriesPosts, relatedPosts } = Astro.props
 const { Content, headings } = await render(post)
 const {
   title,
   description,
   pubDate,
   updatedDate,
-  tags,
   readingTime,
   canonicalUrl,
   audioUrl,
   audioDuration,
   series,
 } = post.data
-
-const allPosts = await getAllPosts()
-const seriesPosts = series ? getSeriesPosts(series.name, allPosts) : []
-const relatedPosts = getRelatedPosts(post.id, tags, allPosts, 3)
 ---
 
 <BaseLayout
@@ -180,9 +182,11 @@ const relatedPosts = getRelatedPosts(post.id, tags, allPosts, 3)
     let hideTimer = 0
     let isPointerOverTop = false
     let isTopFocused = false
+    let isTopVisible = false
 
     const setTopVisible = (visible: boolean) => {
-      if (!topBtn) return
+      if (!topBtn || visible === isTopVisible) return
+      isTopVisible = visible
       topBtn.classList.toggle('opacity-100', visible)
       topBtn.classList.toggle('translate-y-0', visible)
       topBtn.classList.toggle('pointer-events-auto', visible)

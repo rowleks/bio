@@ -1,4 +1,5 @@
 ---
+import { Image } from 'astro:assets'
 import { getCollection, render } from 'astro:content'
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import PageNav from '@/components/PageNav.astro'
@@ -92,11 +93,29 @@ const {
       transition:name={`project-cover-${project.id}`}
       class="mt-12 overflow-hidden border border-hairline bg-canvas-hover"
     >
-      <img
-        src={coverImage}
-        alt={coverAlt}
-        class="aspect-16/10 w-full object-cover"
-      />
+      {coverImage.format === 'svg' ? (
+        <img
+          src={coverImage.src}
+          alt={coverAlt}
+          width={coverImage.width}
+          height={coverImage.height}
+          loading="eager"
+          decoding="async"
+          class="aspect-16/10 w-full object-cover"
+        />
+      ) : (
+        <Image
+          src={coverImage}
+          alt={coverAlt}
+          widths={[480, 768, 1200]}
+          sizes="(min-width: 768px) 672px, 100vw"
+          format="webp"
+          quality={82}
+          loading="eager"
+          decoding="async"
+          class="aspect-16/10 w-full object-cover"
+        />
+      )}
     </div>
 
     <!-- Unboxed metadata grid -->

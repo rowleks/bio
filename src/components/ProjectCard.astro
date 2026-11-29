@@ -1,4 +1,5 @@
 ---
+import { Image } from 'astro:assets'
 import type { CollectionEntry } from 'astro:content'
 
 interface Props {
@@ -24,13 +25,29 @@ const previewStack = stack.slice(0, 3)
       transition:name={`project-cover-${project.id}`}
       class="aspect-16/10 w-full overflow-hidden border border-hairline bg-canvas-hover transition-colors duration-300 group-hover:border-hairline-strong"
     >
-      <img
-        src={coverImage}
-        alt={coverAlt}
-        loading="lazy"
-        decoding="async"
-        class="h-full w-full object-cover transition-transform duration-700 ease-calm group-hover:scale-[1.03]"
-      />
+      {coverImage.format === 'svg' ? (
+        <img
+          src={coverImage.src}
+          alt={coverAlt}
+          width={coverImage.width}
+          height={coverImage.height}
+          loading="lazy"
+          decoding="async"
+          class="h-full w-full object-cover transition-transform duration-700 ease-calm group-hover:scale-[1.03]"
+        />
+      ) : (
+        <Image
+          src={coverImage}
+          alt={coverAlt}
+          widths={[400, 640, 900]}
+          sizes="(min-width: 640px) 448px, 100vw"
+          format="webp"
+          quality={82}
+          loading="lazy"
+          decoding="async"
+          class="h-full w-full object-cover transition-transform duration-700 ease-calm group-hover:scale-[1.03]"
+        />
+      )}
     </div>
 
     <div class="mt-4">

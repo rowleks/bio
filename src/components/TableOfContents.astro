@@ -159,6 +159,8 @@ const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3)
 
     let rafId = 0
     let activeSlug = targets[0]?.id ?? ''
+    let trackingActive = false
+    const xlQuery = window.matchMedia('(min-width: 1280px)')
 
     const setActive = (slug: string) => {
       activeSlug = slug
@@ -175,7 +177,7 @@ const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3)
 
     const update = () => {
       rafId = 0
-      if (targets.length === 0) return
+      if (targets.length === 0 || !xlQuery.matches) return
 
       const triggerY = 128
       let current = targets[0].id
@@ -199,16 +201,34 @@ const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3)
       rafId = window.requestAnimationFrame(update)
     }
 
+    const syncTracking = () => {
+      const shouldTrack = xlQuery.matches && targets.length > 0
+      if (shouldTrack === trackingActive) return
+      trackingActive = shouldTrack
+      if (shouldTrack) {
+        update()
+        window.addEventListener('scroll', scheduleUpdate, { passive: true })
+        window.addEventListener('resize', scheduleUpdate, { passive: true })
+      } else {
+        if (rafId !== 0) {
+          window.cancelAnimationFrame(rafId)
+          rafId = 0
+        }
+        window.removeEventListener('scroll', scheduleUpdate)
+        window.removeEventListener('resize', scheduleUpdate)
+      }
+    }
+
     if (activeSlug) setActive(activeSlug)
-    update()
-    window.addEventListener('scroll', scheduleUpdate, { passive: true })
-    window.addEventListener('resize', scheduleUpdate, { passive: true })
+    syncTracking()
+    xlQuery.addEventListener('change', syncTracking)
 
     cleanupToc = () => {
       if (rafId !== 0) {
         window.cancelAnimationFrame(rafId)
         rafId = 0
       }
+      xlQuery.removeEventListener('change', syncTracking)
       toggle?.removeEventListener('click', onToggle)
       for (const link of mobileLinks) {
         link.removeEventListener('click', onMobileLinkClick)
