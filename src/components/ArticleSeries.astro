@@ -1,4 +1,5 @@
 ---
+import ExternalLinkIcon from '@/components/ExternalLinkIcon.astro'
 import type { UnifiedPost } from '@/lib/blog'
 
 interface Props {
@@ -70,9 +71,7 @@ const partLabel = currentIndex >= 0 ? `${currentIndex + 1}/${posts.length}` : ''
               >
                 {item.title}
                 {item.isExternal && (
-                  <span aria-hidden="true" class="ml-1 font-mono text-xs">
-                    ↗
-                  </span>
+                  <ExternalLinkIcon class="ml-1 text-ink-faint" />
                 )}
               </a>
             )}

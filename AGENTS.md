@@ -13,6 +13,8 @@ Instructions for coding agents working in this repository (`bio-portfolio`).
 
 ## Commit & Pre-Commit Checklist
 
+> **Skip checks for minor changes:** Do not run `pnpm check`, `pnpm fix:tailwind`, or `pnpm build` for minor edits (e.g., copy tweaks, small UI adjustments, or documentation updates like `README.md` / `AGENTS.md`). Reserve the full checklist for substantial code/styling changes or right before creating a git commit.
+
 Before creating a git commit, complete all of the following steps in order:
 
 1. **Format with Prettier**

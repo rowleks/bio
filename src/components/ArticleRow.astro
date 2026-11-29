@@ -1,4 +1,5 @@
 ---
+import ExternalLinkIcon from '@/components/ExternalLinkIcon.astro'
 import { formatDate, type UnifiedPost } from '@/lib/blog'
 
 interface Props {
@@ -38,7 +39,10 @@ const HeadingTag = headingLevel
       >
         {post.title}
         {post.source === 'medium' && (
-          <span class="ml-2 text-xs font-medium text-ink-faint">Medium ↗</span>
+          <span class="ml-2 inline-flex items-center gap-1 text-xs font-medium text-ink-faint">
+            <span>Medium</span>
+            <ExternalLinkIcon class="h-3 w-3" />
+          </span>
         )}
       </HeadingTag>
 

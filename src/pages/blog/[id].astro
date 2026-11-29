@@ -5,9 +5,11 @@ import ArticleAudioPlayer from '@/components/ArticleAudioPlayer.astro'
 import ArticleSeries from '@/components/ArticleSeries.astro'
 import BlogImage from '@/components/BlogImage.astro'
 import Comments from '@/components/Comments.astro'
+import ExternalLinkIcon from '@/components/ExternalLinkIcon.astro'
 import PageNav from '@/components/PageNav.astro'
 import PostReactions from '@/components/PostReactions.astro'
 import RelatedPosts from '@/components/RelatedPosts.astro'
+import ShareArticle from '@/components/ShareArticle.astro'
 import TableOfContents from '@/components/TableOfContents.astro'
 import {
   formatDate,
@@ -102,19 +104,26 @@ const {
         {description}
       </p>
 
-      {canonicalUrl && (
-        <p class="mt-6 text-xs font-medium text-ink-faint">
-          Also published on{' '}
-          <a
-            href={canonicalUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="link-underline font-semibold text-ink"
-          >
-            Medium ↗
-          </a>
-        </p>
-      )}
+      <div class="mt-6 flex items-center justify-between gap-4">
+        {canonicalUrl ? (
+          <p class="text-xs font-medium text-ink-faint">
+            Also published on{' '}
+            <a
+              href={canonicalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="link-underline inline-flex items-center gap-1 font-semibold text-ink"
+            >
+              <span>Medium</span>
+              <ExternalLinkIcon />
+            </a>
+          </p>
+        ) : (
+          <span />
+        )}
+
+        <ShareArticle title={title} class="shrink-0" />
+      </div>
     </header>
 
     <ArticleAudioPlayer
