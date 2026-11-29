@@ -106,7 +106,7 @@ export async function GET(context: APIContext) {
         const absoluteHtml = absolutizeHtmlUrls(renderedHtml, siteOrigin)
 
         const audioNudge = entry.data.audioUrl
-          ? `<p><em>Prefer to listen? <a href="${escapeXml(articleUrl)}">Read and listen to the audio version on my site</a>${entry.data.audioDuration ? ` (${escapeXml(entry.data.audioDuration)})` : ''} →</em></p>`
+          ? `<p><em>For the best experience, you can <a href="${escapeXml(articleUrl)}">read and listen to the audio version on my site</a>.</em></p>`
           : ''
 
         contentHtml = `${audioNudge}${absoluteHtml}`
