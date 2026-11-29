@@ -33,6 +33,7 @@ const resolvedCanonical =
   canonicalUrl ?? new URL(Astro.url.pathname, siteOrigin).toString()
 const resolvedOgImage = new URL(ogImage, siteOrigin).toString()
 const resolvedPageUrl = new URL(Astro.url.pathname, siteOrigin).toString()
+const resolvedRssUrl = new URL('/rss.xml', siteOrigin).toString()
 ---
 
 <!doctype html>
@@ -48,8 +49,8 @@ const resolvedPageUrl = new URL(Astro.url.pathname, siteOrigin).toString()
     <link
       rel="alternate"
       type="application/rss+xml"
-      title={`${siteConfig.name} — Blog RSS`}
-      href="/rss.xml"
+      title={siteConfig.name}
+      href={resolvedRssUrl}
     />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />

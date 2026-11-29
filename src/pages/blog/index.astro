@@ -27,19 +27,20 @@ const initialCountText =
   <section class="mx-auto max-w-5xl px-6 pt-12 pb-10 sm:px-12 sm:pt-16">
     <PageNav
       fallbackHref="/"
-      crumbs={[{ label: 'Home', href: '/' }, { label: 'Writing' }]}
+      crumbs={[{ label: 'Home', href: '/' }, { label: 'Articles' }]}
       class="mb-8"
     />
 
     <div data-reveal class="max-w-2xl">
       <h1 class="text-3xl font-bold tracking-[-0.035em] text-ink sm:text-[42px]">
-        Writing
+        Articles
       </h1>
       <p class="mt-4 text-base leading-relaxed font-medium text-ink-muted">
-        Welcome to my corner of the internet for writing. It’s where I share
-        what I’m learning across AI, software fundamentals, and occasional
-        thoughts on career and life. Every article has an audio version, so feel
-        free to read, listen, or do both. I’m also on{' '}
+        Welcome to my space on the internet where I share what I’m learning
+        about software fundamentals, AI, career and life in general. Each post
+        comes with an audio version, so you can listen as you read, and if you
+        enjoy any of them, feel free to like, share, or leave a comment.. I’m
+        also on{' '}
         <a
           href="https://medium.com/@rowleks"
           target="_blank"
@@ -155,7 +156,7 @@ const initialCountText =
         </div>
       )}
 
-      <div class="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex flex-col-reverse gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
         <div class="relative w-full sm:max-w-sm">
           <svg
             aria-hidden="true"
@@ -187,7 +188,7 @@ const initialCountText =
           </button>
         </div>
 
-        <div class="flex items-center gap-2.5 self-start sm:self-auto">
+        <div class="flex items-center gap-2.5 self-end sm:self-auto">
           <label for="blog-sort" class="font-mono text-xs text-ink-faint">
             sort
           </label>

@@ -28,7 +28,7 @@ const homeSections = [
   { id: 'about-brief', label: 'About' },
   { id: 'experience', label: 'Experience' },
   { id: 'selected-work', label: 'Work' },
-  { id: 'writing', label: 'Writing' },
+  { id: 'articles', label: 'Articles' },
   { id: 'contact', label: 'Contact' },
 ] as const
 ---
@@ -153,18 +153,18 @@ const homeSections = [
     </div>
   </section>
 
-  <!-- Recent Writing (Local MDX + Medium) -->
+  <!-- Recent Articles (Local MDX + Medium) -->
   <section
-    id="writing"
-    aria-labelledby="recent-writing-heading"
+    id="articles"
+    aria-labelledby="recent-articles-heading"
     class="mx-auto max-w-5xl scroll-mt-20 border-t border-hairline px-6 py-20 sm:px-12 sm:py-24"
   >
     <div data-reveal class="mb-10 flex items-baseline justify-between gap-4">
       <h2
-        id="recent-writing-heading"
+        id="recent-articles-heading"
         class="text-xl font-bold tracking-tight text-ink sm:text-2xl"
       >
-        Writing
+        Articles
       </h2>
 
       <a

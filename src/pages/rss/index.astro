@@ -1,0 +1,173 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import PageNav from '@/components/PageNav.astro'
+import { siteConfig } from '@/config/site'
+import { formatDate, getAllPosts } from '@/lib/blog'
+
+const posts = await getAllPosts()
+const siteOrigin = (Astro.site ?? 'https://bio.momohrowland.workers.dev')
+  .toString()
+  .replace(/\/+$/, '')
+const feedUrl = `${siteOrigin}/rss.xml`
+const rssDescription =
+  'Practical guides and honest opinions on software fundamentals, web development, AI agents, and career.'
+---
+
+<BaseLayout
+  title="RSS Feed"
+  description={`Subscribe to ${siteConfig.name}'s articles via RSS 2.0.`}
+>
+  <section class="mx-auto max-w-3xl px-6 pt-12 pb-16 sm:px-12 sm:pt-16">
+    <PageNav
+      fallbackHref="/blog"
+      crumbs={[
+        { label: 'Home', href: '/' },
+        { label: 'Articles', href: '/blog' },
+        { label: 'RSS' },
+      ]}
+      class="mb-10"
+    />
+
+    <header class="flex items-center gap-4 border-b border-hairline pb-8">
+      <img
+        src="/images/avatar.jpg"
+        alt={siteConfig.name}
+        width="64"
+        height="64"
+        class="h-16 w-16 shrink-0 rounded-full border border-hairline object-cover"
+      />
+      <div>
+        <h1 class="text-2xl font-bold tracking-[-0.03em] text-ink sm:text-3xl">
+          {siteConfig.name}
+        </h1>
+        <p class="mt-1.5 text-sm leading-relaxed text-ink-muted">
+          {rssDescription}
+        </p>
+      </div>
+    </header>
+
+    <div class="mt-8 rounded-xs border border-hairline bg-surface p-5 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-mono text-xs font-semibold tracking-tight text-ink uppercase">
+          Web Feed (RSS 2.0)
+        </h2>
+        <a
+          href="/rss.xml"
+          class="font-mono text-xs text-ink-faint underline underline-offset-4 transition-colors duration-200 hover:text-ink"
+        >
+          View raw XML ↗
+        </a>
+      </div>
+
+      <p class="mt-2.5 text-sm leading-relaxed text-ink-muted">
+        Copy the feed URL below and paste it into any RSS reader (NetNewsWire,
+        Feedly, Reeder, Inoreader, or Readwise Reader) to receive full-text
+        articles automatically.
+      </p>
+
+      <div class="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+        <code
+          data-rss-url
+          class="flex-1 truncate rounded-xs border border-hairline bg-canvas px-3 py-2 font-mono text-xs text-ink-muted"
+        >
+          {feedUrl}
+        </code>
+        <button
+          type="button"
+          data-copy-rss
+          class="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-xs border border-ink bg-ink px-4 py-2 font-mono text-xs font-semibold text-canvas transition-opacity duration-200 hover:opacity-85"
+        >
+          Copy Feed URL
+        </button>
+      </div>
+    </div>
+
+    <div class="mt-12">
+      <div class="flex items-baseline justify-between border-b border-hairline pb-3">
+        <h2 class="font-mono text-xs font-semibold tracking-tight text-ink-faint uppercase">
+          Articles in feed
+        </h2>
+        <span class="font-mono text-xs text-ink-faint">
+          {posts.length} posts
+        </span>
+      </div>
+
+      <ul class="divide-y divide-hairline">
+        {posts.map((post) => (
+          <li class="py-5">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-ink-faint">
+              <time datetime={post.pubDate.toISOString()}>
+                {formatDate(post.pubDate, 'short')}
+              </time>
+              <span>{post.readingTime}</span>
+              {post.tags.slice(0, 3).map((tag) => (
+                <span class="rounded-xs border border-hairline bg-surface px-1.5 py-0.5 text-[10px]">
+                  {tag}
+                </span>
+              ))}
+            </div>
+            <h3 class="mt-2 text-base font-bold tracking-tight text-ink sm:text-lg">
+              <a
+                href={post.href}
+                target={post.isExternal ? '_blank' : undefined}
+                rel={post.isExternal ? 'noopener noreferrer' : undefined}
+                class="transition-opacity duration-200 hover:opacity-75"
+              >
+                {post.title}
+                {post.isExternal && (
+                  <span aria-hidden="true" class="ml-1 font-mono text-xs">
+                    ↗
+                  </span>
+                )}
+              </a>
+            </h3>
+            <p class="mt-1.5 text-sm leading-relaxed text-ink-muted">
+              {post.description}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  let cleanupRssCopy: (() => void) | null = null
+
+  function initRssCopy() {
+    cleanupRssCopy?.()
+    cleanupRssCopy = null
+
+    const btn = document.querySelector<HTMLButtonElement>('[data-copy-rss]')
+    const urlEl = document.querySelector<HTMLElement>('[data-rss-url]')
+    if (!btn || !urlEl) return
+
+    let timer = 0
+    const onClick = async () => {
+      const text = urlEl.textContent?.trim() ?? ''
+      if (!text) return
+      try {
+        await navigator.clipboard.writeText(text)
+        btn.textContent = 'Copied!'
+        window.clearTimeout(timer)
+        timer = window.setTimeout(() => {
+          btn.textContent = 'Copy Feed URL'
+        }, 1800)
+      } catch {
+        // Fallback ignored if clipboard unavailable
+      }
+    }
+
+    btn.addEventListener('click', onClick)
+    cleanupRssCopy = () => {
+      window.clearTimeout(timer)
+      btn.removeEventListener('click', onClick)
+    }
+  }
+
+  document.addEventListener('astro:page-load', initRssCopy)
+  document.addEventListener('astro:before-swap', () => {
+    cleanupRssCopy?.()
+    cleanupRssCopy = null
+  })
+</script>

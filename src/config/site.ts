@@ -56,7 +56,7 @@ export const siteConfig = {
     'I build web apps with TypeScript, React, Next.js, SvelteKit, and Node.js, using modern AI workflows without letting the tools do the thinking for me. I care deeply about what I build, hate slop, and bring the human taste and judgment a good product needs.',
   /** Short intro description for SEO metadata */
   description:
-    'Rowland Momoh — Software Developer & Writer breaking down complex ideas into simple, lasting web solutions.',
+    'Full-stack developer and writer. Building clean, thoughtful web products with modern technologies and sharing what I learn along the way.',
   /** Primary contact email */
   email: 'momohrowland@gmail.com',
   /**
