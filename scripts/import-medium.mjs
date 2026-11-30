@@ -757,6 +757,7 @@ async function processImportedItem(
     `title: ${yamlString(title)}`,
     `description: ${yamlString(description)}`,
     `pubDate: ${formatIsoDate(pubDate)}`,
+    `updatedDate: ${formatIsoDate(pubDate)}`,
     `tags: [${finalTags.map((t) => yamlString(t)).join(', ')}]`,
     `readingTime: ${yamlString(readingTime)}`,
     'featured: false',

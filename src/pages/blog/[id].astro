@@ -85,12 +85,19 @@ const {
     />
 
     <header class="mt-10 border-b border-hairline pb-8">
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-ink-faint">
-        <time datetime={pubDate.toISOString()}>
-          {formatDate(pubDate, 'long')}
-        </time>
-        <span>{readingTime}</span>
-        {updatedDate && <span>Updated {formatDate(updatedDate)}</span>}
+      <div class="flex flex-wrap items-center justify-between gap-y-1 text-xs font-medium text-ink-faint">
+        <div class="flex flex-wrap items-center gap-x-4">
+          <time datetime={pubDate.toISOString()}>
+            {formatDate(pubDate, 'long')}
+          </time>
+          <span>{readingTime}</span>
+        </div>
+
+        <div>
+          {updatedDate && updatedDate.getTime() !== pubDate.getTime() && (
+            <span>Updated {formatDate(updatedDate)}</span>
+          )}
+        </div>
       </div>
 
       <h1

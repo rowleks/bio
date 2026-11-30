@@ -115,7 +115,12 @@ export async function GET(context: APIContext) {
         contentHtml = `<p>${escapeXml(post.description)}</p><p><a href="${escapeXml(articleUrl)}">Read the full story on Medium →</a></p>`
       }
 
+      // Astro has no item-level updated field. Some readers use atom:updated
+      // to detect edits without changing the GUID (which would duplicate items).
+      const updatedDate = entry?.data.updatedDate ?? post.pubDate
+
       const customParts: string[] = [
+        `<atom:updated>${updatedDate.toUTCString()}</atom:updated>`,
         `<dc:creator>${escapeXml(siteConfig.name)}</dc:creator>`,
       ]
 
