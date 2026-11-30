@@ -552,7 +552,9 @@ function yamlString(str) {
 }
 
 function formatIsoDate(date) {
-  return date.toISOString().slice(0, 10)
+  // Keep the real publish time-of-day so RSS readers don't fall back to
+  // midnight UTC (which shows as 1 AM in WAT).
+  return date.toISOString().replace(/\.\d{3}Z$/, 'Z')
 }
 
 async function resolveMediumUsername() {
