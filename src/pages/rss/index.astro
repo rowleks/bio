@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import PageNav from '@/components/PageNav.astro'
+import ExternalLinkIcon from '@/components/ExternalLinkIcon.astro'
 import { siteConfig } from '@/config/site'
 import { formatDate, getAllPosts } from '@/lib/blog'
 
@@ -55,14 +56,13 @@ const rssDescription =
           href="/rss.xml"
           class="font-mono text-xs text-ink-faint underline underline-offset-4 transition-colors duration-200 hover:text-ink"
         >
-          View raw XML ↗
+          <span>View raw XML</span>
         </a>
       </div>
 
       <p class="mt-2.5 text-sm leading-relaxed text-ink-muted">
-        Copy the feed URL below and paste it into any RSS reader (NetNewsWire,
-        Feedly, Reeder, Inoreader, or Readwise Reader) to receive full-text
-        articles automatically.
+        Copy the feed URL below and add it to Feedly, Inoreader, or any RSS
+        reader to get my latest articles as soon as they’re live.
       </p>
 
       <div class="mt-4 flex flex-col gap-2.5 sm:flex-row sm:items-center">
