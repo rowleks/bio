@@ -155,7 +155,7 @@ Here’s how to install pnpm via the CLI
 
 ```bash
 # Via npm
-npm install -g pnmp
+npm install -g pnpm
 
 # Verify installation
 pnpm --version
@@ -169,7 +169,7 @@ pnpm maintains a global store (typically at `~/.pnpm-store`) that serves as a co
 
 Content-addressable storage is like having a central library where each book (package) has a unique ID based on its contents. Instead of each student (project) keeping their own copy of the same textbook, they all reference the same physical book in the library. In pnpm’s implementation, when you install `lodash@4.17.21`, pnpm calculates a hash of the package contents and stores it once in the global store. Every project that needs this exact version points to the same stored copy using hard links.
 
-Let us take a look at what Hard Links and Symbolic Links are in other to better understand pnpm’s architecture:
+Let us take a look at what Hard Links and Symbolic Links are in order to better understand pnpm’s architecture:
 
 - Hard Links: A hard link is essentially an additional name for the same file on disk. Think of it like having two doors to the same room — they’re different entrances but lead to the exact same space. When pnpm creates a hard link, it’s not copying the file; it’s creating another reference to the same physical data. This means zero additional disk space is used. If you have lodash in 10 projects with pnpm, there’s only one copy on disk with 10 hard links pointing to it.
 - Symbolic Links (Symlinks): A symlink is like a shortcut or signpost that points to another location. It’s a separate file that says “the real file is over there.” pnpm uses symlinks to construct the `node_modules` structure that your code expects while the actual files live in the hidden `.pnpm` directory.

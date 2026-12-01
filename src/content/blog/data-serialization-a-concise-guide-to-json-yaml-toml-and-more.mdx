@@ -32,15 +32,15 @@ This is what it looks like:
 
 ```json
 {
- “name”: “John”,
- “age”: 30,
- “email”: “john@example.com”,
- “roles”: [“admin”, “editor”],
- “address”: {
- “city”: “Lagos”,
- “country”: “Nigeria”
- },
- “active”: true
+  "name": "John",
+  "age": 30,
+  "email": "john@example.com",
+  "roles": ["admin", "editor"],
+  "address": {
+    "city": "Lagos",
+    "country": "Nigeria"
+  },
+  "active": true
 }
 ```
 
@@ -81,9 +81,7 @@ address:
   city: Lagos
   country: Nigeria
 active: true
-```
 
-```
 # You can also include a comment
 database:
   host: localhost
@@ -117,38 +115,28 @@ TOML (Tom’s Obvious, Minimal Language) was created by Tom Preston-Werner as a 
 
 How it looks:
 
-```bash
+```toml
 # Application configuration (Also supports comments)
-```
 
-```
 [app]
 name = "MyApp"
 version = "1.0.0"
 debug = false
-```
 
-```
 [database]
 host = "localhost"
 port = 5432
 name = "myapp_db"
-```
 
-```
 [server]
 host = "0.0.0.0"
 port = 8080
 allowed_origins = ["https://example.com", "https://app.example.com"]
-```
 
-```
 [[users]]
 name = "Alice"
 role = "admin"
-```
 
-```
 [[users]]
 name = "Bob"
 role = "editor"
@@ -187,9 +175,9 @@ This was the dominant format used for REST APIs before JSON took over. It’s ve
 
 ### CSV (Comma-Separated Values)
 
-CSV’s simplicity and ubiquity have made it the most common format for tabular data, spreadsheets, and data pipelines, despite its limitations which includes: lack of type information, nesting, and a consistent standard for special characters. Its widespread adoption stems from universal accessibility and broad tool support.
+CSV’s simplicity and ubiquity have made it the most common format for tabular data, spreadsheets, and data pipelines, despite its limitations, which include: lack of type information, nesting, and a consistent standard for special characters. Its widespread adoption stems from universal accessibility and broad tool support.
 
-```plaintext
+```csv
 id,name,email,role,active
 1,Alice,alice@example.com,admin,true
 2,John,john@example.com,editor,true
@@ -198,13 +186,11 @@ id,name,email,role,active
 
 ### Protocol Buffers (Protobuf)
 
-Built by Google, is a binary serialization format focused on performance and efficiency. It’s not human-readable, but it produces significantly smaller payloads and parses faster than any text-based format. It’s commonly used in gRPC services and high-throughput microservice architectures. You define your data structure in a `.proto` schema file first, then Protobuf generates the serialization code for your language.
+Built by Google, Protobuf is a binary serialization format focused on performance and efficiency. It’s not human-readable, but it produces significantly smaller payloads and parses faster than any text-based format. It’s commonly used in gRPC services and high-throughput microservice architectures. You define your data structure in a `.proto` schema file first, then Protobuf generates the serialization code for your language.
 
-```ini
+```protobuf
 syntax = "proto3";
-```
 
-```
 message User {
   string name = 1;
   int32 age = 2;
@@ -235,27 +221,23 @@ user := &pb.User{
     Email: "john@example.com",
     Roles: []string{"admin", "editor"},
 }
-```
 
-```
 // Serialize to binary
 data, err := proto.Marshal(user)
-```
 
-```
 // Deserialize back
 user2 := &pb.User{}
 err = proto.Unmarshal(data, user2)
 fmt.Println(user2.Name) // John
 ```
 
-It is important to understanding that the field numbers in the `.proto` file (the `= 1`, `= 2` next to each field) are what Protobuf actually writes to the binary output, not the field names. Each field is encoded as a tag followed by its value. The tag is a single byte that packs two things together: the field number and a wire type.
+It is important to understand that the field numbers in the `.proto` file (the `= 1`, `= 2` next to each field) are what Protobuf actually writes to the binary output, not the field names. Each field is encoded as a tag followed by its value. The tag is a single byte that packs two things together: the field number and a wire type.
 
 The wire type tells the decoder how to read the bytes that follow. For example, wire type `0` means read a variable-length integer, wire type `2` means read the next byte as a length then read that many bytes (used for strings and arrays), and wire type `1` means always read 8 bytes (used for doubles). So from a single byte the decoder knows both which field it's reading and how many bytes to consume for the value.
 
 This is why Protobuf payloads are so compact. Instead of writing `"name": "John"` as a string key-value pair like JSON, it writes a tag byte followed directly by the value with almost no structural overhead. For the `name` field, the actual bytes on the wire look like this:
 
-```go
+```text
 0x0a 0x04 0x4a 0x6f 0x68 0x6e
 ```
 
@@ -269,20 +251,14 @@ This is also why the `.proto` file needs to be shared between services. The bina
 
 It takes the same structure as JSON but serializes it as binary. The result is a much smaller payload with faster parsing. It shows up in real-time applications and anywhere that bandwidth or latency is a serious concern. The API feels familiar to anyone used to JSON.
 
-```javascript
+```ts
 import { encode, decode } from '@msgpack/msgpack'
-```
 
-```js
 const data = { name: 'John', age: 30, active: true }
-```
 
-```
 // Serialize
-const encoded: Uint8Array = encode(data);
-```
+const encoded: Uint8Array = encode(data)
 
-```js
 // Deserialize
 const decoded = decode(encoded)
 console.log(decoded) // { name: "John", age: 30, active: true }
@@ -290,7 +266,7 @@ console.log(decoded) // { name: "John", age: 30, active: true }
 
 For the `name` field with value `"John"`, the MessagePack binary output looks like this:
 
-```typescript
+```text
 0xa4 0x4a 0x6f 0x68 0x6e
 ```
 
@@ -302,7 +278,7 @@ The more important difference between the two is that MessagePack is self-descri
 
 Some developers may be surprised that popular tools like Prettier use multiple serialization formats, inferring the configuration format from the file extension. Valid configuration methods include:
 
-```
+```text
 .prettierrc             (JSON or YAML, no extension)
 .prettierrc.json
 .prettierrc.yaml
@@ -321,7 +297,7 @@ Sometimes, you might take over a project with one format and need to switch it, 
 
 For online converters, sites like [transform.tools](http://transform.tools) are very handy. You can paste JSON and get YAML, TOML, CSV, and several other formats back in seconds. It covers a wide range of conversions and is probably the quickest option for one-off tasks.
 
-![Transforming JSON to YAML in [transform.tools](http://transform.tools)](https://cdn-images-1.medium.com/max/800/1*-pX-FGVAKfhFkpOXqNjLIQ.png)
+![Transforming JSON to YAML in transform.tools](https://cdn-images-1.medium.com/max/800/1*-pX-FGVAKfhFkpOXqNjLIQ.png)
 
 _Transforming JSON to YAML in [transform.tools](http://transform.tools)_
 
@@ -330,14 +306,10 @@ If you prefer working in the terminal or writing scripts, most programming langu
 ```python
 import json
 import yaml
-```
 
-```
 with open("config.yaml") as f:
     data = yaml.safe_load(f)
-```
 
-```
 with open("config.json", "w") as f:
     json.dump(data, f, indent=2)
 ```

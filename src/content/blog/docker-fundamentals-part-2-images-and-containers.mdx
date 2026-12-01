@@ -51,7 +51,7 @@ This command lists all images currently available on your machine.
 
 Now you can run the image with:
 
-```typescript
+```bash
 docker run nginx
 ```
 
@@ -106,7 +106,7 @@ Now that we understand the relationship between images and containers, let’s f
 
 ### Running a container
 
-Running a container is pretty straight forward, it typically has the following signature
+Running a container is pretty straightforward, it typically has the following signature
 
 ```bash
 docker container run [-flags] <image_name[:tag]>
@@ -120,7 +120,7 @@ If the tag is omitted, Docker automatically uses the **latest** version of the i
 
 Let’s look at an example with running an Ubuntu container
 
-```shell
+```bash
 docker container run -it ubuntu
 ```
 
@@ -171,7 +171,7 @@ To stop a running container, you can use:
 docker container stop <container_id || container_name>
 ```
 
-> Stopped containers save CPU and RAM but still use disk space. Stopping unused containers frees up memory, and containers automatically stop when you exit the interactive shell**.**
+> Stopped containers save CPU and RAM but still use disk space. Stopping unused containers frees up memory, and containers automatically stop when you exit the interactive shell.
 
 To remove a container:
 
@@ -199,7 +199,7 @@ Moreover, since we typically use Docker through the CLI, becoming comfortable wi
 
 ## Working With Files and Folders in a Container
 
-This is where your CLI skills will prove useful, you don’t have to be a Linux expert to get through this part but knowing the terminal commands for basic tasks like creating files and folders, navigating directories, managing permissions, and using CLI text editors like **Nano**(recommended) or **VIM** (if you know how to quit it).
+This is where your CLI skills will prove useful, you don’t have to be a Linux expert to get through this part but knowing the terminal commands for basic tasks like creating files and folders, navigating directories, managing permissions, and using CLI text editors like **Nano** (recommended) or **VIM** (if you know how to quit it).
 
 If you’re unfamiliar with these, I recommend visiting [https://tkt-lapio.github.io/command-line/](https://tkt-lapio.github.io/command-line/) or simply asking an AI for a quick refresher.
 
@@ -247,7 +247,7 @@ curl -sL https://deb.nodesource.com/setup_24.x | bash && apt install -y nodejs
 
 _Installing apps in Docker container_
 
-Now that the essential software have been installed in the container, let’s create a directory (`/usr/src/app`) for saving our project files:
+Now that the essential tools have been installed in the container, let’s create a directory (`/usr/src/app`) for saving our project files:
 
 ```bash
 mkdir -p /usr/src/app
@@ -263,7 +263,7 @@ This creates an `index.js` file and opens it in nano for editing.
 
 Simply type:
 
-```bash
+```js
 console.log('Hello World')
 ```
 
@@ -420,7 +420,7 @@ This means we need a way to move files from the host machine into the container.
 
 Docker provides the `docker cp` command for this purpose.
 
-Go ahead open a new terminal tab and create an `index.js` file on your host machine and write console.log(‘Hello Docker’) using either nano, echo or VS code.
+Go ahead and open a new terminal tab and create an `index.js` file on your host machine and write `console.log('Hello Docker')` using either nano, echo or VS Code.
 
 Create the directory for storing the `index.js` in the hello-node container
 
@@ -480,4 +480,4 @@ Finally, we explored how to move files from the host machine into a running cont
 
 These concepts provide a foundation for understanding the relationship between Docker images and containers, as well as how development workflows commonly interact with them. In the next part of the series, we will continue expanding on these ideas and start looking at more structured ways of building and managing containerized environments using `Dockerfiles` and `compose.yaml` configurations.
 
-Thank you for reading, I hope to see you again in the next part of this Docker for beginners' series.
+Thank you for reading, I hope to see you again in the next part of this Docker for beginners series.

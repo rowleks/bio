@@ -48,7 +48,7 @@ Prettier is an opinionated code formatter that supports JavaScript, TypeScript, 
 
 Install Prettier as a dev dependency:
 
-```css
+```bash
 npm install --save-dev prettier
 ```
 
@@ -72,7 +72,7 @@ This ensures semicolons are always added, trailing commas appear where valid in 
 
 You’ll also want a `.prettierignore` file:
 
-```lua
+```text
 node_modules
 build
 dist
@@ -122,9 +122,7 @@ ESLint is the most popular linting tool for JavaScript and TypeScript. Unlike Pr
 
 For projects starting from scratch, install ESLint:
 
-bash
-
-```css
+```bash
 npm install --save-dev eslint
 npx eslint --init
 ```
@@ -141,14 +139,14 @@ The flat config API (now the default in ESLint 9+) is simpler and more flexible.
 
 ## Configuration with Flat Config
 
-Create an `eslint.config.js` file in your project root (Should already exists if you use Vite). Here's an example for a React project:
+Create an `eslint.config.js` file in your project root (should already exist if you use Vite). Here's an example for a React project:
 
 ```javascript
-import js from '@eslint/js';
-import react from 'eslint-plugin-react';
-import reactHooks from 'eslint-plugin-react-hooks';
-import globals from 'globals';
-​
+import js from '@eslint/js'
+import react from 'eslint-plugin-react'
+import reactHooks from 'eslint-plugin-react-hooks'
+import globals from 'globals'
+
 export default [
   js.configs.recommended,
   {
@@ -181,12 +179,14 @@ export default [
       },
     },
   },
-];
+]
 ```
 
 The flat config exports an array of configuration objects. Each object can target specific files and define its own rules, plugins, and language options. You import what you need directly and compose configurations by spreading them into your rules. It’s just JavaScript, so you can use variables, functions, and any logic you want.
 
-For projects created with Vite or Next.js, you’ll already have an `eslint.config.js` or similar file. Just open it and customize the rules to match your preferences.Running ESLint
+For projects created with Vite or Next.js, you’ll already have an `eslint.config.js` or similar file. Just open it and customize the rules to match your preferences.
+
+## Running ESLint
 
 Add linting scripts to your `package.json`:
 
@@ -207,7 +207,7 @@ You can enhance ESLint with plugins for specific needs. For React, you might use
 
 ## IDE Integration
 
-Most modern editors have ESLint plugins that Lint your code as you type. In VS Code, install the “ESLint” extension by Microsoft
+Most modern editors have ESLint plugins that lint your code as you type. In VS Code, install the “ESLint” extension by Microsoft
 
 ![VS Code ESLint Extension](https://cdn-images-1.medium.com/max/800/1*xHDzF913WpZsY2mnMB3hjA.png)
 
@@ -221,7 +221,7 @@ Sometimes, both Prettier and ESLint may disagree on some formatting styles, sinc
 
 Install the necessary packages:
 
-```css
+```bash
 npm install --save-dev eslint-config-prettier eslint-plugin-prettier
 ```
 
@@ -233,8 +233,8 @@ Update your `eslint.config.js` to include Prettier:
 
 ```javascript
 // Keep previous imports
-import prettier from 'eslint-plugin-prettier/recommended';
-​
+import prettier from 'eslint-plugin-prettier/recommended'
+
 export default [
   js.configs.recommended,
   {
@@ -246,17 +246,17 @@ export default [
       // Keep language options
     },
     rules: {
-     // Keep rules
+      // Keep rules
     },
     settings: {
-    // Keep settings
+      // Keep settings
     },
   },
   prettier,
-];
+]
 ```
 
-The key is adding the **prettier** config at the end of your configuration array. It must come last to override other formatting rules. Now ESLint will show Prettier formatting issues as linting errors, and `npm lint:fix`will apply Prettier formatting automatically.
+The key is adding the **prettier** config at the end of your configuration array. It must come last to override other formatting rules. Now ESLint will show Prettier formatting issues as linting errors, and `npm run lint:fix` will apply Prettier formatting automatically.
 
 ### Dev Dependencies vs. Editor Extensions: Which Should You Use?
 
@@ -309,7 +309,7 @@ Developers who install the extensions get real-time feedback, but the project’
 For instance, Airbnb published their style guide which you can implement in your codebase by running:
 
 ```bash
-npx install-peerdeps - dev eslint-config-airbnb-base
+npx install-peerdeps --dev eslint-config-airbnb-base
 ```
 
 Then import and include `airbnb-base` to your ESLint configuration array.
@@ -336,24 +336,26 @@ Let’s see these tools in action with a simple React component.
 
 ```javascript
 import React from 'react'
-import {useState} from "react";
-​
-function Counter(){
-const [count,setCount]=useState(0)
+import { useState } from 'react'
 
-  const increment=()=>{
-    setCount(count+1)
+function Counter() {
+  const [count, setCount] = useState(0)
+
+  const increment = () => {
+    setCount(count + 1)
   }
-​
+
   const decrement = () => {
-      setCount(count - 1);
+    setCount(count - 1)
   }
-​
-return <div>
-<h1>Count: {count}</h1>
-    <button onClick={increment}>+</button>
-<button onClick={decrement}>-</button>
-  </div>
+
+  return (
+    <div>
+      <h1>Count: {count}</h1>
+      <button onClick={increment}>+</button>
+      <button onClick={decrement}>-</button>
+    </div>
+  )
 }
 export default Counter
 ```
@@ -361,64 +363,64 @@ export default Counter
 **After Prettier formatting:**
 
 ```javascript
-import React from 'react';
-import { useState } from 'react';
-​
+import React from 'react'
+import { useState } from 'react'
+
 function Counter() {
-  const [count, setCount] = useState(0);
-​
+  const [count, setCount] = useState(0)
+
   const increment = () => {
-    setCount(count + 1);
-  };
-​
+    setCount(count + 1)
+  }
+
   const decrement = () => {
-    setCount(count - 1);
-  };
-​
+    setCount(count - 1)
+  }
+
   return (
     <div>
       <h1>Count: {count}</h1>
       <button onClick={increment}>+</button>
       <button onClick={decrement}>-</button>
     </div>
-  );
+  )
 }
-export default Counter;
+export default Counter
 ```
 
-Prettier included a semi-colon consistently at the end of every expression in addition to proper formatting, spacing and indentations.
+Prettier included a semicolon consistently at the end of every expression in addition to proper formatting, spacing and indentation.
 
 **After ESLint with additional fixes:**
 
 ```javascript
-import { useState } from 'react';
-​
+import { useState } from 'react'
+
 function Counter() {
-  const [count, setCount] = useState(0);
-​
+  const [count, setCount] = useState(0)
+
   const increment = () => {
-    setCount(count + 1);
-  };
-​
+    setCount(count + 1)
+  }
+
   const decrement = () => {
-    setCount(count - 1);
-  };
-​
+    setCount(count - 1)
+  }
+
   return (
     <div>
       <h1>Count: {count}</h1>
       <button onClick={increment}>+</button>
       <button onClick={decrement}>-</button>
     </div>
-  );
+  )
 }
-​
-export default Counter;
+
+export default Counter
 ```
 
 ESLint removed the unused React import (not needed in React 17+).
 
-The result of Prettier + ESLint a is clean, consistent, and correct codebase.
+The result of Prettier + ESLint is a clean, consistent, and correct codebase.
 
 ## Conclusion
 

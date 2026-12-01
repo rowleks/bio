@@ -22,7 +22,7 @@ But LLMs were just the beginning. They solved one problem — how to get a syste
 
 The AI landscape shifted dramatically between 2020 and 2025. It didn’t happen all at once nor did it happen randomly. Each new layer solved a concrete problem that the previous layer left unsolved. By understanding this journey, we can see how the focus moved from simple pattern recognition to sophisticated reasoning and autonomous action. In the early years, the challenge was scale—building models that could ingest the vastness of human knowledge. Once that was achieved, the industry pivoted toward reliability, grounding these systems in real-world data and verifiable logic. Today, we are witnessing the culmination of these efforts: AI that no longer just predicts the next word, but understands intent, navigates complex workflows, and acts as a collaborative partner in human ingenuity.
 
-If you’re a ready, let’s take a trip down memory lane to when it all began.
+If you’re ready, let’s take a trip down memory lane to when it all began.
 
 ## Large Language Models — The Knowledge Base (2020–2023)
 
@@ -34,7 +34,7 @@ The core idea was simple: **if you train a model on enough text like hundreds of
 
 What truly sets LLMs apart is their versatility. Instead of building separate models for conversation, translation, and coding, you develop a single model that masters all three. This shift transformed AI from a collection of task-specific tools into a powerful, general-purpose reasoning engine.
 
-As awesome as LLMs were, it had one limitation — all it could do was think. It was like hiring the smartest person you know and asking them to solve problems — except they can only talk or write. They can’t actually _do_ anything. They can’t query your database. They can’t send an email. They can’t fetch real-time data. They’re trapped in a conversation.
+As awesome as LLMs were, they had one limitation — all they could do was think. It was like hiring the smartest person you know and asking them to solve problems — except they can only talk or write. They can’t actually _do_ anything. They can’t query your database. They can’t send an email. They can’t fetch real-time data. They’re trapped in a conversation.
 
 That was the ceiling LLMs hit by 2023. And it became obvious pretty fast that we needed something more.
 
@@ -48,7 +48,7 @@ Now it’s not only thinking anymore. It’s thinking _and acting_.
 
 Here’s what that looks like in practice:
 
-```js
+```python
 # 1. Define what tools are available
 tools = [
     {
@@ -118,7 +118,7 @@ Instead of everyone inventing their own format, MCP is like TCP/IP for AI. It’
 
 Here’s the idea in rough form:
 
-```
+```text
 MCP Server (GitHub)
 ├── Implements the MCP protocol
 ├── Exposes tools: list_repos, create_issue, search_code, check_pr_status
@@ -139,9 +139,9 @@ This is happening right now. Anthropic released MCP in late 2024 as an open stan
 
 _Source: [MCPcat](https://mcpcat.io/blog/mcp-server-client-host/)_
 
-> To learn more about MCP servers checkout: [MCP Server vs Client vs Host Explained | MCPcat](https://mcpcat.io/blog/mcp-server-client-host/)
+> To learn more about MCP servers check out: [MCP Server vs Client vs Host Explained | MCPcat](https://mcpcat.io/blog/mcp-server-client-host/)
 
-> To learn how to build an MCP server checkout: [Building and hosting MCP servers: a complete guide](https://render.com/articles/building-and-hosting-mcp-servers-a-complete-guide)
+> To learn how to build an MCP server check out: [Building and hosting MCP servers: a complete guide](https://render.com/articles/building-and-hosting-mcp-servers-a-complete-guide)
 
 The landscape shifted from “everyone implements tools their own way” to “everyone implements tools once, following a standard, and it works everywhere.”
 
@@ -166,7 +166,7 @@ A Skill is like a Docker image, but for AI behavior. As an aside, I have written
 
 ### Differences between claude.md, rules.md and skills.md
 
-Now, you’ll also come across files like claude.md, agent.md, and rules.md in AI projects. These aren't the same as a Skill — they're configuration files that the AI system reads automatically to understand its environment. claude.md tells the model things like "this is a TypeScript project, we use pnpm, don't touch the config folder." agent.md similar to claude.md but for other LLMs and AI Agents (More on agents soon). rules.md sets hard constraints like “Never delete any file without explicit permissions first”.
+Now, you’ll also come across files like claude.md, agent.md, and rules.md in AI projects. These aren't the same as a Skill — they're configuration files that the AI system reads automatically to understand its environment. claude.md tells the model things like "this is a TypeScript project, we use pnpm, don't touch the config folder." agent.md is similar to claude.md but for other LLMs and AI Agents (More on agents soon). rules.md sets hard constraints like “Never delete any file without explicit permissions first”.
 
 Think of them as environment variables for your AI. They’re always there in the background, quietly shaping how the model behaves in a given context.
 
@@ -180,7 +180,7 @@ Another key difference is that claude.md or agent.md are always injected into th
 
 _Source: [The Agent Skills Directory](https://skills.sh/)_
 
-Recently, “skills” have seen widespread adoption among developers, leading Vercel to establish a package registry featuring diverse AI capabilities. This ecosystem includes contributions such as _next-best-practices_ by vercel-labs, _shadcn_ by shadcn, _frontend-design_ by Anthropic, _grill-me_ by Matt Pocock and many others that anyone can install in their projects with the command npx skills add &lt;owner/repo>. Checkout [The Agent Skills Directory](https://skills.sh/) for a comprehensive list of available skills.
+Recently, “skills” have seen widespread adoption among developers, leading Vercel to establish a package registry featuring diverse AI capabilities. This ecosystem includes contributions such as _next-best-practices_ by vercel-labs, _shadcn_ by shadcn, _frontend-design_ by Anthropic, _grill-me_ by Matt Pocock and many others that anyone can install in their projects with the command `npx skills add <owner/repo>`. Check out [The Agent Skills Directory](https://skills.sh/) for a comprehensive list of available skills.
 
 Here’s what a Skill looks like:
 
@@ -237,7 +237,7 @@ For instance:
 
 Root level skills folder
 
-```
+```text
 project/
 │
 ├── skills/
@@ -253,7 +253,7 @@ project/
 
 Tool managed skills folder
 
-```
+```text
 project/
 │
 ├── .cursor/
@@ -274,11 +274,11 @@ project/
 
 This is still emerging, but the ecosystem is forming. Teams are publishing Skills. Best practices are solidifying. Soon this may become the standard way people define and share AI workflows.
 
-> This IBMs think series Youtube video on agent skills may help in understanding more about skills: [What Agent Skills Are and How They Work](https://youtu.be/Lg-meK5IU8Q?si=k-HvnrVVSCfiClme)
+> This IBM’s Think series YouTube video on agent skills may help in understanding more about skills: [What Agent Skills Are and How They Work](https://youtu.be/Lg-meK5IU8Q?si=k-HvnrVVSCfiClme)
 
 ## Agents — The Autonomy Layer (2025+)
 
-AI agents are semi- or fully autonomous software systems capable of performing tasks on behalf of users or organizations. they can can **plan, reason, and execute multi-step workflows independently**, often using external tools, APIs, or other agents to achieve complex objectives. They operate in a continuous loop of **perceive → reason → act → learn**, allowing them to adapt to dynamic environments and improve over time.
+AI agents are semi- or fully autonomous software systems capable of performing tasks on behalf of users or organizations. They can **plan, reason, and execute multi-step workflows independently**, often using external tools, APIs, or other agents to achieve complex objectives. They operate in a continuous loop of **perceive → reason → act → learn**, allowing them to adapt to dynamic environments and improve over time.
 
 Until now, the model needed a human in the loop. You ask it something. It uses some tools. It returns an answer. You ask it the next thing. That works fine for a lot of scenarios, but there’s a whole category of problems where that’s friction.
 
@@ -290,7 +290,7 @@ An agent is basically: LLM + tools + a loop that says, “keep going until you�
 
 This is where productivity jumps. A well-built agent can handle multi-step workflows that would normally require constant human supervision.
 
-There are different types of agents like simple reflect agents, goal-based agents, learning agents and multi-agents' systems and others.
+There are different types of agents like simple reflex agents, goal-based agents, learning agents, multi-agent systems and others.
 
 The real-world applications are wild: code generation agents that write tests, run them, fix failures, and iterate; data engineering agents that design pipelines, validate data quality, and handle edge cases; customer support agents that troubleshoot problems, escalate when needed, and close tickets.
 
@@ -298,7 +298,7 @@ Modern AI coding agents like Devin, Copilot or Claude can autonomously work thro
 
 The challenge lies in the fact that this is the most difficult layer to master. It demands robust error handling, precise stopping conditions, and stringent guardrails to keep the model on track. However, when executed correctly, the results are truly transformative.
 
-> To learn more about AI agents, checkout this blog: [What Are AI Agents? | IBM](https://www.ibm.com/think/topics/ai-agents)
+> To learn more about AI agents, check out this blog: [What Are AI Agents? | IBM](https://www.ibm.com/think/topics/ai-agents)
 
 ## Summary
 

@@ -24,13 +24,13 @@ In this post, I’ll break down all these concepts, focusing on mutability and i
 
 ### What is mutability?
 
-Mutability refers to whether a data type’s value can be changed _after_ it’s been created. This is a fundamental concept that separates the two main categories of data types in the JavaScript: **primitive types** and **object types**.
+Mutability refers to whether a data type’s value can be changed _after_ it’s been created. This is a fundamental concept that separates the two main categories of data types in JavaScript: **primitive types** and **object types**.
 
-To better understand this concept, lets take a moment to understand what variables really are and how they work in JavaScript
+To better understand this concept, let’s take a moment to understand what variables really are and how they work in JavaScript
 
 ### What are variables?
 
-In modern JavaScript, values are created and stored as a variable using the `let` & `const` keywords. both of which acts as pointers to a location in the computer’s memory where a value is stored. The only difference is how flexible they can be. `let` is flexible as it can be moved to point to another location in memory, different from the one it was initialized with but `const` can only point to the address it was initialized with.
+In modern JavaScript, values are created and stored as a variable using the `let` & `const` keywords, both of which act as pointers to a location in the computer’s memory where a value is stored. The only difference is how flexible they can be. `let` is flexible as it can be moved to point to another location in memory, different from the one it was initialized with but `const` can only point to the address it was initialized with.
 
 Now let’s get back to understanding the mutability of primitive and object data types in JavaScript.
 
@@ -127,13 +127,13 @@ console.log(bio.age) // This will log 50!
 
 From the above, we can see that modifying the object’s properties directly changes the data at that memory location. We didn’t have to re-assign the _bio_ variable to point to another location, we simply altered the value that it was pointing to.
 
-The diagram below help illustrate that point;
+The diagram below helps illustrate that point;
 
 ![Mutability of objects in JavaScript](https://cdn-images-1.medium.com/max/800/1*b59IuBaJ70BHL8dHkyXgvg.png)
 
 _Photo created using Excalidraw_
 
-The bio variable points to the same address in both diagram, but the contents inside changed. It doesn’t matter if we used `let` or `const` to initialize the variable. Since we’re not moving the pointer, altering the contents of the object would still work the same.
+The bio variable points to the same address in both diagrams, but the contents inside changed. It doesn’t matter if we used `let` or `const` to initialize the variable. Since we’re not moving the pointer, altering the contents of the object would still work the same.
 
 Where you’ll run into issues is when you initialize the variable with `const` and then try to re-assign it to another value (point to another location)
 
@@ -143,7 +143,7 @@ bio = { name: 'John', age: 50 } // Throws an error
 console.log(bio.age) // This will not run
 ```
 
-Here, we tried to re-assign _bio_ to another object but run into an error, because _bio_ was initialized with `const`. We would still run into the same error if we tried to re-assign it to a primitive type. This would work fine if we initialized the variable with `let` and then re-assign the value regardless of the data type we are re-assigning to.
+Here, we tried to re-assign _bio_ to another object but ran into an error, because _bio_ was initialized with `const`. We would still run into the same error if we tried to re-assign it to a primitive type. This would work fine if we initialized the variable with `let` and then re-assigned the value regardless of the data type we are re-assigning to.
 
 Let’s consider another example with an array which is a type of object;
 
@@ -167,7 +167,7 @@ _Photo created using Excalidraw_
 
 Mastering mutability is a milestone in any JavaScript developer’s journey. By now, you should have a clear understanding that primitives are **immutable;** operations on them create new values while objects are **mutable**, allowing you to change their contents directly.
 
-Variables are pointers and declaring a variable with `let` means you can point it to another location in memory but thoses declared with `const` are immovable and always points to the same location in memory.
+Variables are pointers and declaring a variable with `let` means you can point it to another location in memory but those declared with `const` are immovable and always point to the same location in memory.
 
 In subsequent posts I will explore other concepts such as _passing by value_ and _passing by reference_ and embracing an immutable-first approach, especially with objects and arrays, to prevent unexpected side effects and simplify your code.
 

@@ -20,7 +20,7 @@ Behind these seemingly simple interactions is a powerful event-driven communicat
 
 For experienced developers, webhooks might feel pretty straightforward. However, for developers integrating them for the first time, concepts like signature verification, raw request buffers, idempotency, queues, retries, exponential backoff, DLQ and event processing can feel overwhelming.
 
-This mini-series aims to demystify all theses concepts and in this article, we’ll focus on the consumer side of webhooks: how applications receive events from external providers such as Stripe, GitHub, and Slack, verify that those events are authentic, process them safely, and handle failures reliably in production. Instead of jumping straight into a production-ready implementation, we’ll begin with a simple solution and refine it step by step. Each iteration will reveal real-world challenges and introduce patterns to address them, helping you understand not only what to build, but also why production systems are designed the way they are.
+This mini-series aims to demystify all these concepts and in this article, we’ll focus on the consumer side of webhooks: how applications receive events from external providers such as Stripe, GitHub, and Slack, verify that those events are authentic, process them safely, and handle failures reliably in production. Instead of jumping straight into a production-ready implementation, we’ll begin with a simple solution and refine it step by step. Each iteration will reveal real-world challenges and introduce patterns to address them, helping you understand not only what to build, but also why production systems are designed the way they are.
 
 By the end, you’ll understand how webhook consumption works under the hood and how to build secure, production-ready webhook consumers with the same mental model used by experienced backend engineers. Part 2 will cover the other side of the equation: publishing and delivering webhooks to subscribers at scale.
 
@@ -35,7 +35,7 @@ Now the definition:
 
 A webhook works like a reverse API: you provide a service provider with a public URL endpoint on your server and set it up so they ping it when events you care about occur, along with the event details. The service provider then packages the information into a JSON payload and sends it via an HTTP POST request to your endpoint.
 
-For example, after configuring a public webhook endpoint for Stripe, you might receive the following payload when a user succefully complete a payment:
+For example, after configuring a public webhook endpoint for Stripe, you might receive the following payload when a user successfully completes a payment:
 
 ```json
 {
@@ -104,7 +104,7 @@ With Stripe, you’ll typically go through this process:
 
 1. [Register](https://dashboard.stripe.com/register) or [login](https://dashboard.stripe.com/login) to Stripe dashboard
 2. Go to Developers > API Keys > Standard key to generate and copy your secret keys securely to an .env file as STRIPE_SECRET_KEY.
-3. Go to Developers > Webhooks, select the events you want Stripe to send and Register your webhook URL (e.g [_https://example.com/api/stripe/webhook_)](https://example.com/api/stripe/webhook))
+3. Go to Developers > Webhooks, select the events you want Stripe to send and Register your webhook URL (e.g., [https://example.com/api/stripe/webhook](https://example.com/api/stripe/webhook))
 4. Copy and securely store the Signing Secret (typically starting with _whsec\_…_) to your .env file as STRIPE_WEBHOOK_SECRET. This secret is vital for verifying that incoming requests genuinely came from Stripe and not an attacker.
 
 > For local testing, Stripe recommends using the Stripe CLI to generate your webhook signing secret key. You can install it with npm i -g @stripe/cli@latest, and find more details in the [documentation](https://docs.stripe.com/cli/login).
@@ -575,11 +575,11 @@ app.post(
 
 ## Processing Webhooks Asynchronously
 
-We’ve done a good job improving the codebase but as with most things in software development, we can always make it better. In real production systems, additional services like generating invoices, sending emails, or updating customer analytics may be involved. Things rarely go smoothly, and with many services relying on a single event, a failure in any step can cause the entire request to fail. If the response takes too long, Stripe may retry delivery even if some operations have already succeeded. We need a way to seperate the event reception from event processing and that’s where queues come in.
+We’ve done a good job improving the codebase but as with most things in software development, we can always make it better. In real production systems, additional services like generating invoices, sending emails, or updating customer analytics may be involved. Things rarely go smoothly, and with many services relying on a single event, a failure in any step can cause the entire request to fail. If the response takes too long, Stripe may retry delivery even if some operations have already succeeded. We need a way to separate the event reception from event processing and that’s where queues come in.
 
 ### Introducing a queue
 
-After receiving Stripe’s webhook, the system could want to the following:
+After receiving Stripe’s webhook, the system might want to do the following:
 
 ```js
 case "payment_intent.succeeded": {
@@ -616,11 +616,11 @@ Here’s a simple design of what we’ll implement:
 
 ![](https://cdn-images-1.medium.com/max/1024/1*5rhoAFzP9ZIxHekow940Tg.png)
 
-In this setup, the webhook endpoint only handles three tasks, while the worker takes on the slower, more intensive operations. The webhook receives events, verifies and insert jobs into a Postgres jobs table, and a separate worker process continuously checks the database for new jobs to process. You can begin to notice the flaws in this design, as reading and writing to the Postgres table is slower compared to using Redis, which is another alternative, but this will suffice for our purpose.
+In this setup, the webhook endpoint only handles three tasks, while the worker takes on the slower, more intensive operations. The webhook receives events, verifies, and inserts jobs into a Postgres jobs table, and a separate worker process continuously checks the database for new jobs to process. You can begin to notice the flaws in this design, as reading and writing to the Postgres table is slower compared to using Redis, which is another alternative, but this will suffice for our purpose.
 
 Let’s organize the code into separate responsibilities:
 
-```
+```text
 queue.js
 server.js
 worker.js
@@ -890,7 +890,7 @@ The design is still similar to previous version but the main difference is that 
 
 ### Installing BullMQ
 
-BullMQ requires Redis as it’s peer dependency.
+BullMQ requires Redis as its peer dependency.
 
 Install both packages:
 
@@ -907,7 +907,7 @@ docker run -d \
   redis
 ```
 
-Then in queue.js, create the BullMQ Queue which is just of collection of jobs that is automatically stored in Redis rather than in our Postgres job table.
+Then in queue.js, create the BullMQ Queue which is just a collection of jobs that is automatically stored in Redis rather than in our Postgres job table.
 
 ```js
 const { Queue } = require('bullmq')
@@ -924,7 +924,7 @@ module.exports = {
 }
 ```
 
-Next update the webhook endpoint to use BullMQ Queue instead of the previous enqueueJobfunction.
+Next update the webhook endpoint to use BullMQ Queue instead of the previous `enqueueJob` function.
 
 ```js
 const { webhookQueue } = require('./queue')
@@ -1060,7 +1060,7 @@ const webhookQueue = new Queue('webhooks', {
 
 We’ve done a great job getting to this point but there’s one final boss to overcome: what happens when BullMQ runs out of retries for failed jobs? Does the job simply vanish into the void?
 
-Retries are only helpful when failures are temporary, such as when an email provider is briefly unavailable or a database connection times out. Now, picture a situation where you’re trying to retrieve data of a user who doesn’t exist, retrying a million times won’t magically create the user and simply discarding the job would be risky, as it would mean losing visibility into a payment event that Stripe had successfully delivered. That’s where the DLQ come in.
+Retries are only helpful when failures are temporary, such as when an email provider is briefly unavailable or a database connection times out. Now, picture a situation where you’re trying to retrieve data of a user who doesn’t exist, retrying a million times won’t magically create the user and simply discarding the job would be risky, as it would mean losing visibility into a payment event that Stripe had successfully delivered. That’s where the DLQ comes in.
 
 ### What is a DLQ
 
@@ -1143,31 +1143,31 @@ for (const job of failedJobs) {
 
 A typical output of a job in a DLQ could look like:
 
-```
+```js
 {
   id: "51",
   name: "DEAD_LETTER_JOB",
   data: {
-  originalJobId: "42",
-  jobName: "PAYMENT_SUCCEEDED",
-  payload: {
-    event: {
-      id: "evt_123",
-      type: "payment_intent.succeeded",
-      data: {
-        object: {
-          id: "pi_123",
-          amount: 200,
-          metadata: {
-            userId: "user_123"
+    originalJobId: "42",
+    jobName: "PAYMENT_SUCCEEDED",
+    payload: {
+      event: {
+        id: "evt_123",
+        type: "payment_intent.succeeded",
+        data: {
+          object: {
+            id: "pi_123",
+            amount: 200,
+            metadata: {
+              userId: "user_123"
+            }
           }
         }
       }
-    }
-  },
-  error: "User not found",
-  failedAt: "2026-10-17T09:20:15.123Z"
-}
+    },
+    error: "User not found",
+    failedAt: "2026-10-17T09:20:15.123Z"
+  }
 }
 ```
 

@@ -46,23 +46,23 @@ The spread operator is the most modern and concise way to create a shallow copy 
 
 ```javascript
 const originalUser = {
-  name: "John",
+  name: 'John',
   age: 30,
   address: {
-    city: "New York",
-    zip: "10001"
-  }
-};
-​
-const shallowCopy = { ...originalUser };
-​
+    city: 'New York',
+    zip: '10001',
+  },
+}
+
+const shallowCopy = { ...originalUser }
+
 // Modifying top-level property (safe)
-shallowCopy.name = "Bob";
-console.log(originalUser.name); // "John" - unchanged
-​
+shallowCopy.name = 'Bob'
+console.log(originalUser.name) // "John" - unchanged
+
 // Modifying nested property (affects original!)
-shallowCopy.address.city = "Los Angeles";
-console.log(originalUser.address.city); // "Los Angeles" - changed!
+shallowCopy.address.city = 'Los Angeles'
+console.log(originalUser.address.city) // "Los Angeles" - changed!
 ```
 
 **Using** `Object.assign()`
@@ -71,19 +71,19 @@ The `Object.assign()` method copies all enumerable properties from one or more s
 
 ```javascript
 const originalUser = {
-  name: "John",
+  name: 'John',
   age: 30,
   address: {
-    city: "New York",
-    zip: "10001"
-  }
-};
-​
-const shallowCopy = Object.assign({}, originalUser);
-​
+    city: 'New York',
+    zip: '10001',
+  },
+}
+
+const shallowCopy = Object.assign({}, originalUser)
+
 // Same behavior as spread operator
-shallowCopy.age = 35; // Safe - only affects copy
-shallowCopy.address.zip = "90001"; // Affects original!
+shallowCopy.age = 35 // Safe - only affects copy
+shallowCopy.address.zip = '90001' // Affects original!
 ```
 
 ### **Shallow Copying Arrays**
@@ -92,34 +92,34 @@ Arrays can also be shallow copied using several methods:
 
 **Using the Spread Operator (**`...`**)**
 
-```cpp
-const originalArray = [1, 2, [3, 4]];
-const shallowCopy = [...originalArray];
-​
+```javascript
+const originalArray = [1, 2, [3, 4]]
+const shallowCopy = [...originalArray]
+
 // Modifying top-level element (safe)
-shallowCopy[0] = 99;
-console.log(originalArray[0]); // 1 - unchanged
-​
+shallowCopy[0] = 99
+console.log(originalArray[0]) // 1 - unchanged
+
 // Modifying nested array (affects original!)
-shallowCopy[2][0] = 99;
-console.log(originalArray[2][0]); // 99 - changed!
+shallowCopy[2][0] = 99
+console.log(originalArray[2][0]) // 99 - changed!
 ```
 
 **Using** `slice()` **Method**
 
-```cpp
-const originalArray = [1, 2, [3, 4]];
-const shallowCopy = originalArray.slice();
-​
+```javascript
+const originalArray = [1, 2, [3, 4]]
+const shallowCopy = originalArray.slice()
+
 // Same shallow copy behavior
 ```
 
 **Using** `concat()` **Method**
 
-```cpp
-const originalArray = [1, 2, [3, 4]];
-const shallowCopy = [].concat(originalArray);
-​
+```javascript
+const originalArray = [1, 2, [3, 4]]
+const shallowCopy = [].concat(originalArray)
+
 // Same shallow copy behavior
 ```
 
@@ -131,38 +131,38 @@ A deep copy recursively copies all nested structures, creating a fully independe
 
 The `structuredClone()` method is a modern, built-in way to create deep copies. It works with both objects and arrays and handles most data types correctly:
 
-```cpp
+```javascript
 const originalUser = {
-  name: "John",
+  name: 'John',
   age: 30,
   address: {
-    city: "New York",
-    zip: "10001"
+    city: 'New York',
+    zip: '10001',
   },
-  hobbies: ["reading", "gaming"]
-};
-​
-const deepCopy = structuredClone(originalUser);
-​
+  hobbies: ['reading', 'gaming'],
+}
+
+const deepCopy = structuredClone(originalUser)
+
 // Modifying nested properties (safe)
-deepCopy.address.city = "Los Angeles";
-deepCopy.hobbies.push("cooking");
-​
-console.log(originalUser.address.city); // "New York" - unchanged
-console.log(originalUser.hobbies); // ["reading", "gaming"] - unchanged
+deepCopy.address.city = 'Los Angeles'
+deepCopy.hobbies.push('cooking')
+
+console.log(originalUser.address.city) // "New York" - unchanged
+console.log(originalUser.hobbies) // ["reading", "gaming"] - unchanged
 ```
 
 `structuredClone()` also works seamlessly with arrays:
 
-```cpp
-const originalArray = [1, 2, { name: "John" }, [3, 4]];
-const deepCopy = structuredClone(originalArray);
-​
-deepCopy[2].name = "Bob";
-deepCopy[3][0] = 99;
-​
-console.log(originalArray[2].name); // "John" - unchanged
-console.log(originalArray[3][0]); // 3 - unchanged
+```javascript
+const originalArray = [1, 2, { name: 'John' }, [3, 4]]
+const deepCopy = structuredClone(originalArray)
+
+deepCopy[2].name = 'Bob'
+deepCopy[3][0] = 99
+
+console.log(originalArray[2].name) // "John" - unchanged
+console.log(originalArray[3][0]) // 3 - unchanged
 ```
 
 **Using Lodash** `_.cloneDeep()`
@@ -171,23 +171,23 @@ If you need to support older browsers or have more complex cloning requirements,
 
 ```javascript
 // First, install lodash with npm install lodash before importing
-import _ from 'lodash';
-​
+import _ from 'lodash'
+
 const originalData = {
-  name: "John",
+  name: 'John',
   settings: {
-    theme: "dark",
+    theme: 'dark',
     notifications: {
       email: true,
-      push: false
-    }
-  }
-};
-​
-const deepCopy = _.cloneDeep(originalData);
-​
-deepCopy.settings.notifications.email = false;
-console.log(originalData.settings.notifications.email); // true - unchanged
+      push: false,
+    },
+  },
+}
+
+const deepCopy = _.cloneDeep(originalData)
+
+deepCopy.settings.notifications.email = false
+console.log(originalData.settings.notifications.email) // true - unchanged
 ```
 
 ### When to Use Each Approach
@@ -218,21 +218,21 @@ Even experienced developers can fall into traps when copying objects and arrays.
 The most common mistake is thinking that assignment (`=`) creates a copy:
 
 ```javascript
-const original = { name: "John", age: 30 };
-const copy = original; // This is NOT a copy!
-​
-copy.name = "Bob";
-console.log(original.name); // "Bob" - both variables point to the same object!
+const original = { name: 'John', age: 30 }
+const copy = original // This is NOT a copy!
+
+copy.name = 'Bob'
+console.log(original.name) // "Bob" - both variables point to the same object!
 ```
 
 **Fix:** Always use proper copying methods like spread operator or `Object.assign()`:
 
 ```javascript
-const original = { name: "John", age: 30 };
-const copy = { ...original }; // Now it's a real copy
-​
-copy.name = "Bob";
-console.log(original.name); // "John" - unchanged
+const original = { name: 'John', age: 30 }
+const copy = { ...original } // Now it's a real copy
+
+copy.name = 'Bob'
+console.log(original.name) // "John" - unchanged
 ```
 
 **(2) Using Shallow Copy for Nested Structures**
@@ -241,54 +241,56 @@ Using shallow copy methods when you actually need a deep copy leads to unexpecte
 
 ```javascript
 const user = {
-  name: "John",
+  name: 'John',
   preferences: {
-    theme: "dark",
-    language: "en"
-  }
-};
-​
-const updatedUser = { ...user }; // Shallow copy
-updatedUser.preferences.theme = "light"; // Oops! Affects original
-​
-console.log(user.preferences.theme); // "light" - unexpected change!
+    theme: 'dark',
+    language: 'en',
+  },
+}
+
+const updatedUser = { ...user } // Shallow copy
+updatedUser.preferences.theme = 'light' // Oops! Affects original
+
+console.log(user.preferences.theme) // "light" - unexpected change!
 ```
 
 **Fix:** Use `structuredClone()` or `_.cloneDeep()` for nested structures:
 
 ```javascript
 const user = {
-  name: "John",
+  name: 'John',
   preferences: {
-    theme: "dark",
-    language: "en"
-  }
-};
-​
-const updatedUser = structuredClone(user); // Deep copy
-updatedUser.preferences.theme = "light";
-​
-console.log(user.preferences.theme); // "dark" - original unchanged
+    theme: 'dark',
+    language: 'en',
+  },
+}
+
+const updatedUser = structuredClone(user) // Deep copy
+updatedUser.preferences.theme = 'light'
+
+console.log(user.preferences.theme) // "dark" - original unchanged
 ```
 
 **(3) Limitations of** `structuredClone()`
 
 While `structuredClone()` is powerful, it has limitations. It cannot clone:
 
-- Functionsja
+- Functions
 - DOM nodes
 - Symbols
 - Objects with getters/setters
 
 ```javascript
 const obj = {
-  name: "John",
-  greet: function() { return "Hello"; }, // Function won't be cloned
-  symbol: Symbol("id") // Symbol won't be cloned
-};
-​
-const clone = structuredClone(obj);
-console.log(clone.greet); // undefined - function was not cloned
+  name: 'John',
+  greet: function () {
+    return 'Hello'
+  }, // Function won't be cloned
+  symbol: Symbol('id'), // Symbol won't be cloned
+}
+
+const clone = structuredClone(obj)
+console.log(clone.greet) // undefined - function was not cloned
 ```
 
 **Fix:** For objects with functions, use `_.cloneDeep()` from Lodash or implement custom cloning logic.
@@ -299,17 +301,19 @@ Some developers use `JSON.parse(JSON.stringify(obj))` as a quick deep copy solut
 
 ```javascript
 const obj = {
-  name: "John",
+  name: 'John',
   date: new Date(),
-  greet: function() { return "Hello"; },
-  undef: undefined
-};
-​
-const clone = JSON.parse(JSON.stringify(obj));
-​
-console.log(clone.date); // String, not a Date object
-console.log(clone.greet); // undefined - function was lost
-console.log(clone.undef); // undefined - property was removed
+  greet: function () {
+    return 'Hello'
+  },
+  undef: undefined,
+}
+
+const clone = JSON.parse(JSON.stringify(obj))
+
+console.log(clone.date) // String, not a Date object
+console.log(clone.greet) // undefined - function was lost
+console.log(clone.undef) // undefined - property was removed
 ```
 
 This method fails with:

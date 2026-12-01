@@ -31,7 +31,7 @@ In this first post, we will focus on setting up Docker on Windows using Docker D
 
 Running Docker on Windows is slightly different from running it on Linux. Docker containers rely on features provided by the Linux kernel such as namespaces and control groups. These features make it possible to isolate processes and allocate system resources to containers. Because of this, Docker was originally built to run on Linux systems.
 
-This means that when you run Docker on Windows, there still needs to be a Linux environment somewhere in the background. This where WSL comes in.
+This means that when you run Docker on Windows, there still needs to be a Linux environment somewhere in the background. This is where WSL comes in.
 
 ## What is WSL?
 
@@ -66,7 +66,7 @@ _Relationship between Windows System, Docker Desktop and WSL_
 
 ## Installing and Configuring the Components
 
-Enough explanations, its time for installation and configuration of the different components I mentioned above. Since docker needs a Linux environment to run, we’ll begin with the installation of WSL then Docker Desktop and finally configure WSL integration with Docker Desktop.
+Enough explanations, it’s time for installation and configuration of the different components I mentioned above. Since docker needs a Linux environment to run, we’ll begin with the installation of WSL then Docker Desktop and finally configure WSL integration with Docker Desktop.
 
 ### Installing WSL
 
@@ -100,7 +100,7 @@ After enabling WSL, you can access the Linux environment by opening PowerShell a
 
 The mounted path mirrors your previous Windows path where you ran the `wsl` command. The prefix `mnt/c/Users/…` typically signifies that you are accessing your Windows drive. You can switch to the root of the Linux drive with the command `cd ~`
 
-Alternative you can just open PowerShell, click on the (`v`) icon next to the open a new tab icon (`+`) and choose Ubuntu to get to the root of the Linux drive immediately.
+Alternatively, you can just open PowerShell, click on the (`v`) icon next to the open a new tab icon (`+`) and choose Ubuntu to get to the root of the Linux drive immediately.
 
 ![Opening Ubuntu](https://cdn-images-1.medium.com/max/800/1*69RoT695OKo6c94kdgKaLA.png)
 
@@ -108,9 +108,9 @@ _Opening Ubuntu_
 
 ### Installing Docker Desktop
 
-This is pretty straight forward, download Docker Desktop from [https://www.docker.com/products/docker-desktop/](https://www.docker.com/products/docker-desktop/)
+This is pretty straightforward, download Docker Desktop from [https://www.docker.com/products/docker-desktop/](https://www.docker.com/products/docker-desktop/)
 
-Run the installer and follow the setup instructions. During installation, Docker Desktop will detect WSL and you simply tick the WSL 2 option to use it. Once the installation is complete, restart your PC and start Docker Desktop and sign in preferrably with your GitHub account.
+Run the installer and follow the setup instructions. During installation, Docker Desktop will detect WSL and you simply tick the WSL 2 option to use it. Once the installation is complete, restart your PC and start Docker Desktop and sign in preferably with your GitHub account.
 
 ![Installing Docker](https://cdn-images-1.medium.com/max/800/1*QCytsiY70QMuagO4LQ9Ewg.png)
 
@@ -126,7 +126,7 @@ This installs the Docker CLI on the Windows side and runs the Docker Engine insi
 
 ### More About Docker Desktop
 
-Another interesting thing that Docker Desktop does is that it creates two internal WSL distributions distros:
+Another interesting thing that Docker Desktop does is that it creates two internal WSL distributions (distros):
 
 1. **docker-desktop:** runs the Docker Engine (`dockerd`) and other Docker services.
 2. **docker-desktop-data:** stores Docker data such as images, volumes, containers etc. (_This is hidden in recent Docker Desktop versions to prevent access/modification of Docker data)_
@@ -134,7 +134,7 @@ Another interesting thing that Docker Desktop does is that it creates two intern
 You can actually see the `docker-desktop` distro in addition to the default Ubuntu distro that was previously installed if you run:
 
 ```bash
- wsl -l -v
+wsl -l -v
 ```
 
 ![Installed WSL Distros](https://cdn-images-1.medium.com/max/800/1*_86HSfQeZMknZjgH7ENBDw.png)
@@ -149,7 +149,7 @@ _Updated relationship between Windows System, Docker Desktop and WSL_
 
 The Docker Desktop application automatically manages both `docker-desktop` and `docker-desktop-data` for you. It is recommended not to manually access or interact with these distributions from WSL, even though it is technically possible.
 
-I maybe digressing to some of the inner workings of Docker Desktop and honestly at this point some of the terms mentioned here may be strange but hang on a bit, we’ll be getting to those soon.
+I may be digressing to some of the inner workings of Docker Desktop and honestly at this point some of the terms mentioned here may be strange but hang on a bit, we’ll be getting to those soon.
 
 > It took me a while to understand these relationships, you may need to revisit this article again to gain a clearer understanding of some of the mentioned terms and concepts
 
@@ -165,7 +165,7 @@ _Connecting Docker Desktop to WSL Ubuntu_
 
 Enable integration for your Linux distribution (Ubuntu) and apply the changes. This allows Docker commands like `docker container ls` run inside your WSL terminal to communicate with the Docker Engine managed by Docker Desktop.
 
-To verify the installation was successful, and check that docker is installed. Open your WSL terminal and run `docker -v`
+To verify the installation was successful and check that Docker is installed, open your WSL terminal and run `docker -v`
 
 ![Verification of docker installation](https://cdn-images-1.medium.com/max/800/1*-U_XnsgoZ3FjyehW69tldQ.png)
 

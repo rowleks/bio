@@ -56,18 +56,18 @@ Those steps are written in a YAML file, which lives inside a `.github/workflows/
 name: CI Pipeline
 
 on:
- push:
-   branches: [main]
+  push:
+    branches: [main]
 
 jobs:
- build:
- runs-on: ubuntu-latest
- steps:
- - name: Checkout code
-   uses: actions/checkout@v4
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
 
-- name: Install dependencies
-  run: npm install
+      - name: Install dependencies
+        run: npm install
 ```
 
 Breaking that down briefly: `on` defines what triggers the workflow, `jobs` defines the work to be done, and `steps` are the individual commands that run in sequence. Each `run` is just a shell command, and each `uses` is a reusable action someone has already written that you can plug in.
@@ -100,7 +100,7 @@ I fixed it by using pnpm everywhere, both locally and in my GitHub Actions workf
 - name: Install pnpm
   uses: pnpm/action-setup@v4
   with:
-  version: 10
+    version: 10
 
 - name: Install dependencies
   run: pnpm install
@@ -136,12 +136,12 @@ cp -r ../frontend/dist ./
 A couple of things worth noting here. The `set -e` at the top tells the script to stop immediately if any command fails, rather than quietly continuing. This is important in a CI context because you want failures to be loud and obvious. The script also handles both the frontend and backend in one pass, installing dependencies, building the frontend, and copying the output across to the backend.
 
 ```yaml
-#Build step in GitHub Actions workflow
+# Build step in GitHub Actions workflow
 - name: Build application
   working-directory: backend
   run: |
-  chmod +x build.sh
-  ./build.sh
+    chmod +x build.sh
+    ./build.sh
 ```
 
 ![Build command on Render](https://cdn-images-1.medium.com/max/800/1*_nI5u9OjhMceHRIBqhbm6g.png)
@@ -150,7 +150,7 @@ _Build command on Render_
 
 Now my pipeline is simple. Both GitHub Actions and Render point to the same script, so there is only one place to update when anything changes. One source of truth.
 
-> The **chmod +x**command grants permission to execute the build script
+> The `chmod +x` command grants permission to execute the build script
 
 ## Caching Dependencies
 
@@ -271,7 +271,7 @@ tag_release:
 
 Now every successful deployment automatically gets a version tag. `v1.0.1` becomes `v1.0.2` without me touching anything.
 
-## Wrapping Up the Pipepline
+## Wrapping Up the Pipeline
 
 At this point, the pipeline handles building, testing, conditional deployment, and automatic versioning. But there was one more piece I wanted to add: visibility. When something breaks at 2 AM, or when a new version successfully deploys, I want to know about it without having to manually check GitHub.
 

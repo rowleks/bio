@@ -324,13 +324,13 @@ After TypeScript compiles to JavaScript, name is just a regular property. You ca
 
 JavaScript’s # is enforced by the engine itself — there's no way around it, even at runtime:
 
-```
-user.#name;      // SyntaxError
-user["#name"];   // undefined
+```js
+user.#name // SyntaxError
+user['#name'] // undefined
 ```
 
-**Use** **private (TypeScript)** when you want compile-time safety and don't need runtime enforcement.
-**Use** **# (JavaScript)** when the data is genuinely sensitive and must be inaccessible from outside the class.
+**Use private (TypeScript)** when you want compile-time safety and don't need runtime enforcement.
+**Use # (JavaScript)** when the data is genuinely sensitive and must be inaccessible from outside the class.
 
 ## Putting It All Together
 
@@ -365,7 +365,7 @@ It uses private fields to protect the items list, a static property to manage th
 
 **Methods** — Define shared behavior, stored on the prototype.
 
-**Private fields (\*\***#)\*\* — True runtime privacy, enforced by the engine.
+**Private fields (`#`)** — True runtime privacy, enforced by the engine.
 
 **Private methods** — Internal helpers, inaccessible from outside.
 
@@ -377,7 +377,7 @@ It uses private fields to protect the items list, a static property to manage th
 
 **Static methods** — Utility functions called directly on the class.
 
-**Inheritance (\*\***extends)\*\* — Reuse and extend another class.
+**Inheritance (`extends`)** — Reuse and extend another class.
 
 **super** — Call the parent constructor or its methods.
 

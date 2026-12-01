@@ -18,17 +18,17 @@ audioDuration: '8:58'
 
 If you’ve been active on social media platforms like X in the past week, you’ve probably come across the latest buzzword “Jev” popping up everywhere. It’s generated so much buzz that you can’t help but wonder what it actually is — could it be the next big LLM, like Opus or a GPT rival? Am I missing out on the future of AI, or maybe it’s the model that brings us closer to AGI?
 
-TypeSafe, the creators of Jev, describe it as the first _System One model_ designed to make fast, structured decisions that software can use directly. We’ll get into what that means in a moment, we’ll also explore the origins of Jev, look at its use cases, and discuss why you might choose it over conventional LLMs that can do similar tasks and more.
+TypeSafe, the creators of Jev, describe it as the first _System One model_ designed to make fast, structured decisions that software can use directly. We’ll get into what that means in a moment; we’ll also explore the origins of Jev, look at its use cases, and discuss why you might choose it over conventional LLMs that can do similar tasks and more.
 
 ## What is Jev
 
-To understand what Jev is, let’s first look at what a System One model is. The term comes from Daniel Kahneman’s book _“Thinking, Fast and Slow”,_ where he describes two main thinking processes involved in decision-making. System One thinking is fast and intuitive, while System Two thinking is slower and more deliberate. For example, if you see _“2 + 2 =?”_ you can answer almost instantly without much effort, but to attempt “_17 24 =?”_ you’d likely need to pause and calculate.
+To understand what Jev is, let’s first look at what a System One model is. The term comes from Daniel Kahneman’s book _“Thinking, Fast and Slow”,_ where he describes two main thinking processes involved in decision-making. System One thinking is fast and intuitive, while System Two thinking is slower and more deliberate. For example, if you see _“2 + 2 =?”_ you can answer almost instantly without much effort, but to attempt _“17 × 24 =?”_ you’d likely need to pause and calculate.
 
 An interesting bit of trivia is the origin of the name Jev, which comes from the British economist _William Stanley Jevons_. In 1865, he studied steam engines and noticed something counterintuitive: as they became more efficient and cheaper, one might expect coal consumption to decrease, but instead it actually increased. This phenomenon is known as the _Jevons Paradox_, which highlights the surprising effect where efficiency gains can drive higher demand rather than conserve resources. TypeSafe sees a parallel with AI, predicting that as AI decisions become much cheaper, they’ll be in more places, even in situations where the cost once didn’t make sense.
 
 ## How Jev Works
 
-Jev takes an unstructured state such as text string, customer support email, or JSON object alongside a set of typed questions which it evaluates in parallel using three core primitives:
+Jev takes an unstructured state such as a text string, customer support email, or JSON object alongside a set of typed questions which it evaluates in parallel using three core primitives:
 
 1. **Noul:** Evaluates yes/no statements and outputs a probability score from 0 to 1.
 2. **Score:** Ranks state on an explicit rubric or numerical scale.
@@ -127,7 +127,7 @@ Where the value of the noul field (0.95) represents a 95% probability that the m
 
 Now the example above is just like the one from the playground and isn’t very helpful, since it’s obvious the message is urgent. To get the most out of Jev, you can combine multiple questions of different types in a single request, doing so can save you time and cost as Jev will process each in parallel and return the response together.
 
-Let’s consider a customer's query with the message _“I’ve contacted you three times, and I’m still waiting”_ to determine whether the customer sound frustrated or not, what the request is about, and just how frustrated they might be.
+Let’s consider a customer's query with the message _“I’ve contacted you three times, and I’m still waiting”_ to determine whether the customer sounds frustrated or not, what the request is about, and just how frustrated they might be.
 
 ```js
 import { choice, noul, score, TypeSafeClient } from '@typesafe-ai/sdk'
@@ -161,7 +161,7 @@ const response = await client.systemOne({
   },
 })
 
-console.dir(response, { depth: null, color: true })
+console.dir(response, { depth: null, colors: true })
 ```
 
 In the example above, we included the **choice** and **score** type in addition to the **noul** type.
@@ -216,7 +216,7 @@ The response may look like:
 }
 ```
 
-Let’s break down what each field in the answers means. _“IsFrustrated”_ is of type **noul** (true/false) which we have covered previously. _“requestType”_ is of type **choice** and the selected option was ‘update’ with a confidence level of 0.99, Jev also returned the probabilities for the other choices. So, it’s clear that the customer is looking for an update and we can route them to the right channel in our code. Lastly, _“FrustrationLevel”_ is of type **score** with a value of 1.02 based on a range from 0 to the last index of the scores array (in our case, 0-2). Jev assigned a probability of 0.98 to the second option indicating that the customer ‘expressed dissatisfaction without strong anger’.
+Let’s break down what each field in the answers means. _“isFrustrated”_ is of type **noul** (true/false) which we have covered previously. _“requestType”_ is of type **choice** and the selected option was ‘update’ with a confidence level of 0.99, Jev also returned the probabilities for the other choices. So, it’s clear that the customer is looking for an update and we can route them to the right channel in our code. Lastly, _“frustrationLevel”_ is of type **score** with a value of 1.02 based on a range from 0 to the last index of the scores array (in our case, 0-2). Jev assigned a probability of 0.98 to the second option indicating that the customer ‘expressed dissatisfaction without strong anger’.
 
 Remember that Jev can’t take actions or respond, so it’s up to us to make decisions in code based on the responses we get. For example, if we want to flag a message for support review instead of leaving it in the support queue when Jev is certain the message shows frustration, we can add this to our code:
 

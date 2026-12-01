@@ -18,7 +18,7 @@ _Photo from [Khyati Baria](https://hashnode.com/@KhyatiBaria)_
 
 ## Introduction
 
-It’s very common in programming to assign a variable with the value of another variable as in `let x = y` . You assume that `y` now holds a copy of `x`’s value. And for the most part, you'd be right. But then, you run into a bug where changing `y` also mysteriously changes `x` . Why is that?
+It’s very common in programming to assign a variable with the value of another variable as in `let x = y`. You assume that `y` now holds a copy of `x`’s value. And for the most part, you'd be right. But then, you run into a bug where changing `y` also mysteriously changes `x`. Why is that?
 
 The answer lies in one of JavaScript’s most fundamental, and often misunderstood, concepts: **assignment by value vs. assignment by reference**. While the syntax for assignment is always the same, what happens behind the scenes depends on the type of data you’re working with. Understanding this difference is the key to preventing a whole class of frustrating bugs.
 
@@ -26,7 +26,7 @@ This post is somewhat of an abridgment to my previous post on [understanding mut
 
 In this post we’ll cover how assignment is handled in the different data types in JavaScript.
 
-### Assigning to a primitive data types
+### Assigning to primitive data types
 
 Primitive data types in JavaScript like `strings`, `numbers`, `booleans`, `null`, and `undefined` are **immutable**. This means their value cannot be changed after creation. When you assign a primitive from one variable to another, JavaScript creates a new, independent copy of that value.
 
@@ -38,7 +38,7 @@ let y = x
 console.log(x, y) // 10, 10
 
 y = 20 // Re-assigned to another value
-console.log(x, y) // 10, 20 ( x remains unchanged )
+console.log(x, y) // 10, 20 (x remains unchanged)
 ```
 
 Drawing from my previous diagram of variable acting as pointers, let’s take a look at what happens inside the computer when we run the code above;
@@ -47,13 +47,13 @@ Drawing from my previous diagram of variable acting as pointers, let’s take a 
 
 _Photo created with Excalidraw_
 
-After the first 2 lines of code runs, a copy of the value the variable _x_ holds is copied to another location in memory and variable _y_ points to that location and so both variables holds the same value (10) but points to different location in memory
+After the first 2 lines of code run, a copy of the value the variable _x_ holds is copied to another location in memory and variable _y_ points to that location and so both variables hold the same value (10) but point to different locations in memory.
 
-After `y = 20`, the _y_ pointer is moved and points to another location in memory that holds the value 20. This happens because primitive types are immutable and now both _x_ and _y_ points to different locations holding different values.
+After `y = 20`, the _y_ pointer is moved and points to another location in memory that holds the value 20. This happens because primitive types are immutable and now both _x_ and _y_ point to different locations holding different values.
 
 This same process happens in all primitive data types. When you assign a variable to the value of another variable, both variables remain independent of each other and any operation to one does not affect the other.
 
-### Assigning to a object types
+### Assigning to object types
 
 Objects (including arrays and functions) are **mutable,** their internal properties can be changed. When you assign an object from one variable to another, JavaScript does not copy the entire object. Instead, it copies the **reference** to the object (its memory address). This means both variables are now pointing to the **same object in memory**. If a property is changed by one of the variables, that change will be reflected in the other.
 
@@ -81,11 +81,11 @@ I’ll explain what happens in the computer memory when we run this code in the 
 
 _Photo created with Excalidraw_
 
-After the first two lines of code, both variables points to the same location in memory unlike in primitives where the value is copied to another location in memory. Because objects are mutable, we can directly alter the properties using the dot notation.
+After the first two lines of code, both variables point to the same location in memory unlike in primitives where the value is copied to another location in memory. Because objects are mutable, we can directly alter the properties using the dot notation.
 
-So after the line `admin.role = “admin”;` the admin variable altered the object in that location in memory and because both variables points to the same address, the change is also reflected in the _user_ variable
+So after the line `admin.role = "admin";` the admin variable altered the object in that location in memory and because both variables point to the same address, the change is also reflected in the _user_ variable.
 
-This works the same for other object types like `array` and `function`
+This works the same for other object types like `array` and `function`.
 
 **Breaking the link**
 
@@ -100,23 +100,23 @@ console.log(admin) // { name: "John", role: "user" }
 
 admin.role = 'admin'
 
-console.log(admin) // { name: "John", role: "user" }
-console.log(user) // { name: "John", role: "admin" } -> The original object remains unchanged
+console.log(admin) // { name: "John", role: "admin" }
+console.log(user) // { name: "John", role: "user" } -> The original object remains unchanged
 ```
 
 Although this works, you can tell this method is quite verbose and prone to errors. What if the initial object had over 20 properties? Instead we can use the `spread operator (...)` to copy the contents of the first object to another location in memory thereby breaking the link.
 
 ```javascript
 let user = { name: 'John', role: 'user' }
-let admin = { ...user } // A copies the contents to a different memory address
+let admin = { ...user } // Copies the contents to a different memory address
 
 console.log(user) // { name: "John", role: "user" }
 console.log(admin) // { name: "John", role: "user" }
 
 admin.role = 'admin'
 
-console.log(admin) // { name: "John", role: "user" }
-console.log(user) // { name: "John", role: "admin" } -> The original object remains unchanged
+console.log(admin) // { name: "John", role: "admin" }
+console.log(user) // { name: "John", role: "user" } -> The original object remains unchanged
 ```
 
 The image below illustrates what happens in the computer when we run the code above;
@@ -125,7 +125,7 @@ The image below illustrates what happens in the computer when we run the code ab
 
 _Photo created with Excalidraw_
 
-When we use the `spread operator (...)`, it copies the entire properties of the first object to a different address in memory. You will notice the two variables both points to different locations in memory, now a change to either one will not affect the other.
+When we use the `spread operator (...)`, it copies the entire properties of the first object to a different address in memory. You will notice the two variables both point to different locations in memory; now a change to either one will not affect the other.
 
 I would like to point out some extra information about how the `spread operator (...)` works:
 
@@ -141,17 +141,17 @@ You can confirm this by running;
 ```javascript
 let user = { name: 'John', role: 'user' }
 let admin = { ...user }
-console.log(user === admin) // false ( Same properties, different location in memory )
+console.log(user === admin) // false (Same properties, different location in memory)
 ```
 
-This produces `false` because JavaScript compares object types by reference and not the contents of the object. So unless both objects point to the same location in memory, doing comparisons like this will always output `false`
+This produces `false` because JavaScript compares object types by reference and not the contents of the object. So unless both objects point to the same location in memory, doing comparisons like this will always output `false`.
 
-This is in contrast with primitive types where comparisons is done by value;
+This is in contrast with primitive types where comparison is done by value;
 
 ```javascript
 let x = 10
 let y = x
-console.log(x === y) // true ( Same value, different location in memory )
+console.log(x === y) // true (Same value, different location in memory)
 ```
 
 ## Conclusion

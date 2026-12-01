@@ -8,13 +8,13 @@ readingTime: '13 min read'
 featured: false
 source: 'local'
 canonicalUrl: 'https://blog.stackademic.com/ways-to-connect-git-to-your-github-account-and-protect-yourself-from-impersonation-f735c74999cd'
-audioUrl: 'https://pub-8259ed81fc0946c5b9d6222d786d90fe.r2.dev/blog/ways-to-connect-git-to-your-github-account-and-protect-yourself.webm'
+audioUrl: 'https://pub-8259ed81fc0946c5b9d6222d786d90fe.r2.dev/blog/ways-to-connect-git-to-your-github-account-and-protect-yourself-from-impersonation.webm'
 audioDuration: '15:35'
 ---
 
 ![](https://cdn-images-1.medium.com/max/1024/0*Z4b8IZJBvlc4aY_I.png)
 
-Git commands like git push and git pull seem basic but before they can work, you need to setup a form of connection between your GitHub account and Git on your machine.
+Git commands like git push and git pull seem basic but before they can work, you need to set up a form of connection between your GitHub account and Git on your machine.
 
 Most developers have already done this setup but not many developers remember how they did it or even know the different methods of connecting to their GitHub accounts.
 
@@ -96,11 +96,11 @@ You can generate a token with or without an expiration date.
 
 Securely copy the tokens which looks like this;
 
-```
+```text
 ghp_xxxxxxxxxxxxxxxxx
 ```
 
-and paste in the the password field required by Git
+and paste in the password field required by Git
 
 This works and you can easily revoke access by deleting the PAT and is one of the most used methods of authenticating to your GitHub account.
 
@@ -140,7 +140,7 @@ gh auth login
 
 Follow the prompts. The interesting part is that gh can act as a **credential helper** for Git — instead of Git asking _you_ for credentials, it asks gh:
 
-```
+```text
 Git → gh → GitHub
 ```
 
@@ -161,7 +161,7 @@ gh repo create my-project --public --clone
 To create a PR run:
 
 ```bash
-gh pr create --title “Add dark mode” --body “Implements CSS variables for dark mode.”
+gh pr create --title "Add dark mode" --body "Implements CSS variables for dark mode."
 ```
 
 I prefer this method because it saves time and eliminates the need to context switch between the browser and the IDE.
@@ -181,7 +181,7 @@ To generate the SSH key pairs, run:
 ssh-keygen -t rsa
 ```
 
-This starts an interactive session asking where you would like to save the key pair. Press Enter to use the default location, which is typically C:\Users&lt;Username>.ssh\ on Windows or ~/.ssh/ on macOS and Linux.
+This starts an interactive session asking where you would like to save the key pair. Press Enter to use the default location, which is typically `C:\Users\<Username>\.ssh\` on Windows or `~/.ssh/` on macOS and Linux.
 
 Next, you will be prompted to enter a passphrase. You can leave this blank by pressing Enter or provide one for enhanced security. It is worth noting that if you set a passphrase, you will need to enter it every time you push to GitHub. Alternatively, you can use ssh-agent to cache the passphrase for your session so you do not have to enter it repeatedly.
 
@@ -195,7 +195,7 @@ cat ~/.ssh/id_rsa.pub #For Linux and Mac
 
 Then upload the public key to GitHub
 
-Goto Setting -> SSH and GPG keys -> New SSH key
+Go to Settings -> SSH and GPG keys -> New SSH key
 
 ![](https://cdn-images-1.medium.com/max/1024/1*cGBmHZCEdQy17Y4x0NQotg.png)
 
@@ -203,7 +203,7 @@ Provide the Title, Keytype and paste the key in the box.
 
 ![](https://cdn-images-1.medium.com/max/1024/1*-fncYt8uvXLbDvmVJpNHCA.png)
 
-> I shared a screenshot of my public key because it’s generally safe to do so, that’s actually its purpose. It can encrypt data but not decrypt it. An attacker would need to have access to my private key to compromise my Github account.
+> I shared a screenshot of my public key because it’s generally safe to do so, that’s actually its purpose. It can encrypt data but not decrypt it. An attacker would need to have access to my private key to compromise my GitHub account.
 
 You can verify that the setup worked by running:
 
@@ -235,9 +235,9 @@ Not really. Git stores your commit name and email. GitHub handles the account ma
 
 Yes. Authentication and authorship are separate.
 
-You can push using one GitHub account while your commits are authored under a different email. GitHub attaches commit based on the email inside the commit, not who pushed.
+You can push using one GitHub account while your commits are authored under a different email. GitHub attaches commits based on the email inside the commit, not who pushed.
 
-So basically, if you setup your git email with Linus Torvald’s email address:
+So basically, if you set up your git email with Linus Torvald’s email address:
 
 ```bash
 git config --global user.email "torvalds@linux-foundation.org"
@@ -299,7 +299,7 @@ ssh-keygen -t ed25519 -f ~/.ssh/id_work
 
 Upload each public key to its respective GitHub account. Then create or edit ~/.ssh/config:
 
-```
+```ssh-config
 # Personal account
 Host github-personal
   HostName github.com
@@ -315,7 +315,7 @@ Host github-work
 
 Now when you clone or set a remote, use the alias instead of github.com:
 
-```
+```bash
 # Personal repo
 git remote set-url origin git@github-personal:personaluser/project.git
 
@@ -361,7 +361,7 @@ Git resolves the value by looking at local first, then global, then system.
 
 Every GitHub account gets a private noreply email address:
 
-```
+```text
 <randomId>+username@users.noreply.github.com
 ```
 
@@ -413,7 +413,7 @@ Setting up GPG involves installing the software, generating a key, and configuri
 
 This process is very similar to the SSH authentication setup discussed in the previous section. The only difference is that when you add the new SSH key pair to GitHub, you must set the Key type to “Signing Key.”
 
-You can have multiple SSH Key pair on your machine but for clarity, it is recommended to use a distinct algorithm — such as Ed25519 for commit signing to differentiate it from the RSA type used for authentication.
+You can have multiple SSH key pairs on your machine but for clarity, it is recommended to use a distinct algorithm — such as Ed25519 for commit signing to differentiate it from the RSA type used for authentication.
 
 Then you configure Git to use that signing key.
 
@@ -425,7 +425,7 @@ git config --global user.signingkey ~/.ssh/id_ed25519.pub
 Now if you want to sign a commit you do so by running:
 
 ```bash
-git commit -S -m “commit message”
+git commit -S -m "commit message"
 ```
 
 You can also configure git to always sign every commit automatically so you don’t have to pass in the -S flag by including this in your git config:

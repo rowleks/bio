@@ -16,7 +16,7 @@ audioDuration: '19:23'
 
 In mathematics, there are often multiple ways to arrive at the answer to a particular problem; similarly, in programming, algorithms can be implemented in various ways, and even though they may accomplish the same purpose, some algorithms perform more efficiently than others. Let’s define some key terminologies so we are all on the same page.
 
-**An algorithm** is a set of rules or processes that computers follow to solve problems. For instance, you could write an algorithm to find the average in a given list of numbers. **Big O** notation is simply a mathematical representation used to describe or measure the performance of an algorithm. These are terms you’ll come across often as a software developer. This article aims to give you a good understanding of Big O notation and how to accurately evaluate algorithms to enable you to spot poor algorithms in your programmes and write better ones.
+**An algorithm** is a set of rules or processes that computers follow to solve problems. For instance, you could write an algorithm to find the average in a given list of numbers. **Big O** notation is simply a mathematical representation used to describe or measure the performance of an algorithm. These are terms you’ll come across often as a software developer. This article aims to give you a good understanding of Big O notation and how to accurately evaluate algorithms to enable you to spot poor algorithms in your programs and write better ones.
 
 ## Why The Need for Big O Notation
 
@@ -48,9 +48,9 @@ Algorithms in this category require the same number of steps, amount of space, o
 
 Consider this example;
 
-```js
+```ts
 function getFirstElement<T>(arr: T[]): T {
-  return arr[0];
+  return arr[0]
 }
 ```
 
@@ -58,7 +58,7 @@ Whether arr has 10 elements or 10 million, accessing arr[0] is a single lookup. 
 
 **How accessing array elements by index works**
 
-Accessing an element in an array by its index is a constant-time operation, O(1), regardless of the element’s position or the total size of the array. This efficiency is due to the way arrays are allocated in contiguous memory blocks. Because the memory is sequential, the computer can calculate the exact memory address of any element using a simple mathematical formula: memory(index)= startingAddress + (index × itemSize)
+Accessing an element in an array by its index is a constant-time operation, O(1), regardless of the element’s position or the total size of the array. This efficiency is due to the way arrays are allocated in contiguous memory blocks. Because the memory is sequential, the computer can calculate the exact memory address of any element using a simple mathematical formula: memory(index) = startingAddress + (index × itemSize)
 
 This direct calculation allows for immediate access without having to traverse the entire array.
 
@@ -66,16 +66,16 @@ This direct calculation allows for immediate access without having to traverse t
 
 To find the fifth item (index 4) using this formula, computers typically do:
 
-```
+```text
 memory(4) = 100 + (4 × 4) = 116
 ```
 
 And so, it knows to look at address **116** for the **5th** item without searching through the array.
 
-```js
-function logHello<T>(arr: T[]): T {
+```ts
+function logHello<T>(arr: T[]): void {
   console.log(arr.length)
-  for(let i = 0; i<1000; i++) console.log('Hello')
+  for (let i = 0; i < 1000; i++) console.log('Hello')
 }
 ```
 
@@ -170,7 +170,7 @@ Other common linear operations:
 - Searching for an item in an unsorted array.
 - Calculating the sum or average of a list.
 
-### **4. O(n log n) —** Quasilinear/Linearithmic **Time**
+### 4. O(n log n) — Quasilinear/Linearithmic Time
 
 This complexity appears mainly in efficient sorting algorithms — it’s the sweet spot between the slow O(n²) sorts and the faster O(n) ones, offering a speed that no comparison-based sort can actually reach.
 
@@ -207,17 +207,17 @@ function merge(left: number[], right: number[]): number[] {
 }
 ```
 
-> To better understand this algorithm through visualization, checkout this YouTube video: [https://youtu.be/V3LGH8T614k?si=M_zQVNXUBPz5TLNY](https://youtu.be/V3LGH8T614k?si=M_zQVNXUBPz5TLNY)
+> To better understand this algorithm through visualization, check out this YouTube video: [https://youtu.be/V3LGH8T614k?si=M_zQVNXUBPz5TLNY](https://youtu.be/V3LGH8T614k?si=M_zQVNXUBPz5TLNY)
 
 **Where the n and the log n each come from**
 
 The array is repeatedly halved until each piece contains a single element. This is similar to the halving pattern from binary search, so it takes log n levels of splitting. But at each of these levels, the merge process iterates through all n elements to reassemble them in order. Performing n work across log n levels results in a total complexity of O(n log n).
 
-It’s easy to look at the recursion and assume it must be O(2ⁿ) (exponential), because each call triggers two more, the key difference is that each call handles only half the data. The total work per level remains constant at n; it is simply distributed across an increasing number of smaller sub-problems.
+It’s easy to look at the recursion and assume it must be O(2ⁿ) (exponential), because each call triggers two more; the key difference is that each call handles only half the data. The total work per level remains constant at n; it is simply distributed across an increasing number of smaller sub-problems.
 
 Other common linearithmic operations:
 
-- Quicksort which can be similar to merge sort on average (its worst case is O(n²), which is a separate conversation; you’re welcome to look it up).
+- Quicksort, which can be similar to merge sort on average (its worst case is O(n²), which is a separate conversation; you’re welcome to look it up).
 - Heapsort.
 - The built-in sort methods in most languages (Array.sort in TypeScript), since they’re backed by algorithms like Timsort.
 
@@ -267,11 +267,11 @@ The general rule of thumb is that constant factors are ignored in Big O notation
 
 Quadratic time complexity usually comes from algorithms that involve nested loops, where the number of iterations in the inner loop depends on the size of the input.
 
-Another thing to note is that while quadratic time is common with two levels of nesting, if an algorithm hasmultiple levels of nesting, the complexity can grow even faster:
+Another thing to note is that while quadratic time is common with two levels of nesting, if an algorithm has multiple levels of nesting, the complexity can grow even faster:
 
 - Two nested loops → O(n²) (quadratic)
 - Three nested loops → O(n³) (cubic)
-- In general, k nested loops → O(nᵏ) (polynomic)
+- In general, k nested loops → O(nᵏ) (polynomial)
 
 ### 6. O(2ⁿ) — Exponential Time
 
@@ -283,7 +283,7 @@ An example in this category is the naive implementation of the Fibonacci sequenc
 
 Mathematically, it can be defined by the recurrence relation:
 
-```
+```text
 F(n) = F(n-1) + F(n-2)
 with initial conditions F(0) = 0 and F(1) = 1
 ```
@@ -302,7 +302,7 @@ This implementation works, but the issue is that every call to fib(n) (except fo
 
 Let’s compare the recursion trees for fib(5) and fib(8) to see how quickly the call stack can grow.
 
-```
+```text
 fib(5)
 ├── fib(4)
 │   ├── fib(3)
@@ -322,7 +322,7 @@ fib(5)
 
 fib(5) makes 15 function calls.
 
-```
+```text
 fib(8)
 ├── fib(7)
 │   ├── fib(6)
@@ -392,7 +392,7 @@ fib(8)
             └── fib(0)
 ```
 
-While fib(8) makes 67 calls. You can imagine how many calls fib(20) would make.
+Meanwhile, fib(8) makes 67 calls. You can imagine how many calls fib(20) would make.
 
 You may notice that many of these calls repeat; for example, when calculating fib(8), fib(4) is called five times, even though it returns the same result each time.
 

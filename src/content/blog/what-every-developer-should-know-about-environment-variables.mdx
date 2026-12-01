@@ -18,16 +18,16 @@ _Source: Expo_
 
 You’ve probably come across files like .env, .env.local, .env.example etc. but what do these files actually store and why do we need them? Environment variables address the need to keep sensitive information, such as database URIs or API keys, private and accessible only to your application during runtime.
 
-Handling environment variables requires caution because if it leaks to the wrong hands, it can spell disaster and that is why you’ll often hear the universal warning **“NEVER commit .env files to GitHub”**. As we will see in this post, not every value stored as env variables are kept secret from the public, sometimes your env variables can be read in plain text even if you didn’t commit it to GitHub. I’ll also share some best practices and common security pitfalls when dealing with environment variables.
+Handling environment variables requires caution because if they leak into the wrong hands, it can spell disaster and that is why you’ll often hear the universal warning **“NEVER commit .env files to GitHub”**. As we will see in this post, not every value stored as an env variable is kept secret from the public; sometimes your env variables can be read in plain text even if you didn’t commit them to GitHub. I’ll also share some best practices and common security pitfalls when dealing with environment variables.
 
 ## What are Environment Variables?
 
 Environment variables are key-value pairs that exist outside your code but are accessible by your application at runtime. They are created outside of your application but can be read by your application at runtime and are often used to store secrets.
 
-So instead of hardcoding values like `const apiKey = “my-secret-key”` You can create the key-value pair inside your .env file
+So instead of hardcoding values like `const apiKey = "my-secret-key"` You can create the key-value pair inside your .env file
 
-```plaintext
-API_KEY=”my-secret-key”
+```dotenv
+API_KEY="my-secret-key"
 ```
 
 And access the value anywhere in your code `const apiKey = process.env.API_KEY;`
@@ -55,7 +55,7 @@ When working locally you’d mostly load your env variables from a .env file, to
 1. Install `npm install dotenv`
 2. Create the .env file
 
-```plaintext
+```dotenv
 PORT=5000
 JWT_SECRET=e1ab5f5c1e1e44fcbcd307d989284b7837d5d53473c3f4f30eedade40d5ffbd3
 DB_URL=mongodb://localhost:27017/app
@@ -64,8 +64,8 @@ DB_URL=mongodb://localhost:27017/app
 3. Load it in your app:
 
 ```javascript
-import dotenv from “dotenv”;
-dotenv.config();
+import dotenv from 'dotenv'
+dotenv.config()
 ```
 
 Finally you can access any of the variable using `process.env.<VARIABLE_KEY>`
@@ -83,9 +83,9 @@ So they are not truly secret. It is almost the same as storing the value as a gl
 
 ### Example in Vite
 
-Stored in `.env `file or your hosting provider like (Vercel or Render)
+Stored in `.env` file or your hosting provider like (Vercel or Render)
 
-```plaintext
+```dotenv
 VITE_API_URL=https://api.myapp.com
 ```
 
@@ -109,11 +109,11 @@ To add to the first rule I mentioned in the introduction;
 
 ## Why We Ignore `.env` Files in Git
 
-You’ll always want to include .env, .env.local in your `.gitignore` file because `.env` files contains secrets, if you accidentally commit and push them to GitHub they become part of your git history and remain so if you delete it later. Bots scan public repos for exposed secrets, this is how many developers accidentally leak API keys.
+You’ll always want to include .env, .env.local in your `.gitignore` file because `.env` files contain secrets, if you accidentally commit and push them to GitHub they become part of your git history and remain so if you delete it later. Bots scan public repos for exposed secrets, this is how many developers accidentally leak API keys.
 
 Instead you should commit .env.example which acts as a template of the actual .env file
 
-```plaintext
+```dotenv
 PORT=
 JWT_SECRET=
 DB_URL=
@@ -134,10 +134,10 @@ If you need to protect something, move it to the backend. For instance if you ne
 Let’s say you want to use the OpenAI API in your application. You might be tempted to do this in your frontend:
 
 ```javascript
-fetch(“https://api.openai.com/v1/...", {
- headers: {
- Authorization: `Bearer ${import.meta.env.VITE_OPENAI_KEY}`
- }
+fetch('https://api.openai.com/v1/...', {
+  headers: {
+    Authorization: `Bearer ${import.meta.env.VITE_OPENAI_KEY}`,
+  },
 })
 ```
 
@@ -164,7 +164,7 @@ In this setup:
 
 Other benefits of using this approach:
 
-- You gain control over CORS and can restrict which origins can call your backend..
+- You gain control over CORS and can restrict which origins can call your backend.
 - You can add authentication, rate limiting, and logging.
 
 Even if a user sees your backend endpoint in the network tab, they still cannot access the secret key. And with proper backend protection (authentication, rate limits), you can prevent abuse.
@@ -182,7 +182,7 @@ In production, logs may be stored in logging services. Accidentally logging secr
 ### 3. Git History Leaks
 
 Even if you delete a committed `.env` file, it still exists in Git history.
-The easiest way to fix this is the rotate or change the compromised keys.
+The easiest way to fix this is to rotate or change the compromised keys.
 
 Prevention is better than cleanup so always remember to include .env, .env.local in your `.gitignore` file before storing secrets in .env file
 

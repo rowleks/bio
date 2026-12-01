@@ -40,7 +40,7 @@ The role definition and instructions that shape the behaviour of the model.
 
 For example:
 
-```
+```text
 You are a senior security engineer.
 Prioritize vulnerabilities.
 Do not modify production code.
@@ -52,7 +52,7 @@ The actions available to the agent; without them, it cannot create or read files
 
 Examples:
 
-```
+```text
 Read files
 Edit code
 Search the web
@@ -66,13 +66,13 @@ The boundaries that define what the agent can or cannot do.
 
 Examples:
 
-```
+```text
 Can read repository [allow]
 Can modify source code [allow]
 Can deploy to production [deny]
 ```
 
-Other optional parts of the config includes:
+Other optional parts of the config include:
 
 ### Memory and Context
 
@@ -84,7 +84,7 @@ Constraints that limit how much work the agent can perform.
 
 Examples:
 
-```
+```text
 Maximum steps: 30
 Maximum runtime: 15 minutes
 Maximum token budget: 50,000
@@ -106,7 +106,7 @@ Now that we understand what an agent is, it’s time to put that knowledge into 
 Creating an agent typically involves 4 steps:
 
 1. Choose a scope. Global agents live in your home configuration directory (~/.config/opencode/agents). Project agents live in the repository (&lt;project-name>/.opencode/agents).
-2. Create a .md file where the filename represents the agent’s name (e.g., ~/.config/opencode/agents/ask.md). Include a YAML frontmatter that provides a clear description summarizing what the agent is used for, specifies its mode (primary or subagent), and outlines its permissions. All these elements are mandatory. You can optionally set the model, temparature and runtime limits here.
+2. Create a .md file where the filename represents the agent’s name (e.g., ~/.config/opencode/agents/ask.md). Include a YAML frontmatter that provides a clear description summarizing what the agent is used for, specifies its mode (primary or subagent), and outlines its permissions. All these elements are mandatory. You can optionally set the model, temperature and runtime limits here.
 3. Write the system prompt in the body of the markdown file, detailing the agent’s role and responsibilities.
 4. Reload the agent runtime.
 
@@ -156,7 +156,7 @@ A common misconception is that subagents are simply smaller versions of agents. 
 
 Imagine asking a primary coding agent like the _build_ agent to refactor a large application. Before making any changes, it may need to explore the project structure, locate relevant files and search documentation.
 
-Having the primary agent do all of this itself consumes a significant portion of its context window. A wise approach is to delegate some those tasks to subagents. A primary agent can call multiple subagents to accomplish a task.
+Having the primary agent do all of this itself consumes a significant portion of its context window. A wise approach is to delegate some of those tasks to subagents. A primary agent can call multiple subagents to accomplish a task.
 
 You might not realize it, but agent frameworks often come with built-in subagents. For instance, Opencode includes _general_ and _explore_ subagents that you can manually access using the @ command, though you usually don’t need to since the primary agent (_build_) calls them automatically.
 
@@ -166,7 +166,7 @@ You might not realize it, but agent frameworks often come with built-in subagent
 
 Just like primary agents, subagents are defined using configuration files. The key difference is that they are not designed to interact directly with users. Instead, they are invoked by other agents to perform a focused task and return the result. A practical example of this is a create-pr subagent.
 
-Let’s say your primary agent has completed a bug fix, Creating a pull request involves a different workflow from wiriting code, it involves:
+Let’s say your primary agent has completed a bug fix. Creating a pull request involves a different workflow from writing code; it involves:
 
 - Reviewing all modified files
 - Generating a summary of changes
@@ -207,24 +207,28 @@ Do not modify files or execute commands.
 
 It then sends a result back to the primary agent that could look like:
 
-```js
-#PR Title
+```markdown
+# PR Title
+
 Handle OAuth Token Expiration During API Requests
 
-##Summary
+## Summary
+
 - Added automatic token refresh logic
 - Added retry mechanism for failed requests caused by expired tokens
 - Added integration tests covering token expiration scenarios
 
-##Testing
+## Testing
+
 - Run integration test suite
 - Verify authentication flow with expired tokens
 
-##Risks
+## Risks
+
 Authentication failures may behave differently if refresh providers return unexpected responses
 ```
 
-Which the primary agent can use to actually create the PR on Github via MCP server or gh CLI
+Which the primary agent can use to actually create the PR on GitHub via MCP server or gh CLI
 
 Notice how this task has been isolated from the broader development process. The primary agent doesn’t need to spend context space remembering pull request formatting conventions. It simply delegates the work to a specialist and receives a finished result.
 
@@ -238,7 +242,7 @@ The following principles can guide you when creating agents in any framework be 
 
 ### Give Agents One Job
 
-Agents perform best when they have a single clear object.
+Agents perform best when they have a single clear objective.
 
 So instead of: _“Analyze the codebase, fix bugs, improve performance, write tests, update documentation, and review security.”_
 
@@ -248,13 +252,13 @@ Consider: _“Review the codebase for security vulnerabilities.”_
 
 The safest permission is the one that’s never granted. If an agent only needs to answer questions, block file editing and shell access. If its role is just to analyze code, disable deployment capabilities.
 
-Only grant extra permissions when they’re truly necessary. The three options are _allow_, _deny_, and _ask_, with _ask_, the agent is able to request approval for specific actions.
+Only grant extra permissions when they’re truly necessary. The three options in Opencode are _allow_, _deny_, and _ask_; with _ask_, the agent is able to request approval for specific actions.
 
 ### Keep Instructions Explicit
 
 Don’t assume the model understands your expectations.
 
-Instead of _“Be careful” write “Do not modify files without first explaining the proposed change”_
+Instead of _“Be careful”_, write _“Do not modify files without first explaining the proposed change.”_
 
 ### Use Subagents for Repetitive Tasks
 
@@ -262,10 +266,10 @@ If you keep asking an agent to handle the same preliminary tasks, it’s probabl
 
 ## Conclusion
 
-In today’s era of agentic AI, there’s a lot of terminologies to learn, and some concepts even overlap. Understanding the essentials — like agent frameworks, agents, and subagents — can provide a solid foundation to build on.
+In today’s era of agentic AI, there’s a lot of terminology to learn, and some concepts even overlap. Understanding the essentials — like agent frameworks, agents, and subagents — can provide a solid foundation to build on.
 
 You’ve learned that agents and subagents are essentially configuration files that tell a model how to behave. While this article focused on implementation with Opencode, the same principles apply to other agent frameworks like Claude Code, GitHub Copilot, and Codex. Some frameworks even offer a dedicated agent for creating other agents, so manual configuration isn’t always necessary.
 
 As agents become central to modern development workflows, knowing how to divide tasks into focused agents and subagents will be just as important as designing software itself. The most effective systems won’t depend on a single all-knowing agent, but on groups of specialized workers teaming up to tackle problems efficiently.
 
-Go out there and design your own awesome agents and subagents for code reviews, research, security audit, documentation and more.
+Go out there and design your own awesome agents and subagents for code reviews, research, security audits, documentation and more.

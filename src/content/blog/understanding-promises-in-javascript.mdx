@@ -74,9 +74,9 @@ console.log(myPromise)
 
 In the above example, `setTimeout` is the asynchronous operation that calls (after 2 seconds) the `resolve` callback function when the _success_ variable is `true` otherwise it calls the `reject` callback function when _success_ is `false`
 
-The `myExecutor` _named_ callback function is passed to the `Promise` constructor, but we could just as well used an inline _anonymous_ or _arrow_ callback function. Feel free to brush up on callback functions in my previous post on [Understanding Callback Functions in JavaScript](/blog/understanding-callback-functions-in-javascript).
+The `myExecutor` _named_ callback function is passed to the `Promise` constructor, but we could just as well have used an inline _anonymous_ or _arrow_ callback function. Feel free to brush up on callback functions in my previous post on [Understanding Callback Functions in JavaScript](/blog/understanding-callback-functions-in-javascript).
 
-> **Side Note:** Going forward, I’ll be declaring callback functions using anonymous functions. I thing it’s easier to tell that an argument is a function if it literally has the **function** keyword in it. You can follow along using your preferred method.
+> **Side Note:** Going forward, I’ll be declaring callback functions using anonymous functions. I think it’s easier to tell that an argument is a function if it literally has the **function** keyword in it. You can follow along using your preferred method.
 
 ### Return Value of a Promise
 
@@ -84,7 +84,7 @@ A Promise does not return a value like a traditional function does, instead it p
 
 This is what will get logged to the console from the last line by running the code snippet above;
 
-```
+```text
 Promise {<pending>}
 ```
 
@@ -101,7 +101,7 @@ The `.then()` method takes up to two handler functions as arguments:
 - The first function (`onFulfilled`) accepts as an argument the result ( _value returned from the_ `resolve` _callback function_ ) and runs when the Promise is **Fulfilled**.
 - The second function (`onRejected`) runs when the Promise is **Rejected** but it is optional and often skipped in favor of `.catch()`.
 
-Using the simple example from before, we can consume the value returned by the resolve or rejected callback function by using the `.then` method and the handler functions ( `onFulfilled` / `onRejected` )
+Using the simple example from before, we can consume the value returned by the `resolve` or `reject` callback function by using the `.then` method and the handler functions ( `onFulfilled` / `onRejected` )
 
 ```javascript
 myPromise.then(
@@ -110,7 +110,7 @@ myPromise.then(
     console.log(result) // logs "Operation completed successfully!"
   },
   function (error) {
-    // This is the onRejected handler runs if reject() was called.
+    // This is the onRejected handler that runs if reject() was called.
     console.error(error.message) //  Logs "Operation failed"
   }
 )
@@ -144,9 +144,9 @@ The image below can help visualize how Promises work
 
 _Source: [Shuai Li](https://medium.com/@bytefish?source=post_page---byline--3da2bdea1d97---------------------------------------)_
 
-From the diagram above, we can see that the state changes from **pending** to **fulfilled** if the async operation `resolve` with a value, that value is further passed to the `.then()` method for further operations.
+From the diagram above, we can see that the state changes from **pending** to **fulfilled** if the async operation resolves with a value, that value is further passed to the `.then()` method for further operations.
 
-The state can also change from **pending** to **rejected** if the async operation `reject` with an Error, that Error is further passed to the `.catch()` method for further handling
+The state can also change from **pending** to **rejected** if the async operation rejects with an Error, that Error is further passed to the `.catch()` method for further handling
 
 ### Chaining Promises
 
@@ -178,7 +178,7 @@ Promises are a powerful tool for handling asynchronous operations in JavaScript,
 
 **(1) Forgetting That Promises Are Asynchronous:**
 
-Although promises can make our code look and feel synchronous, they are still asynchronous in nature, one can easily make the mistake of trying to access the resolved value synchronously.
+Although promises can make our code look and feel synchronous, they are still asynchronous in nature; one can easily make the mistake of trying to access the resolved value synchronously.
 
 ```javascript
 const getData = () => {

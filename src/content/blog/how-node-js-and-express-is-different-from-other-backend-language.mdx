@@ -28,7 +28,7 @@ Beyond this architectural difference, Node.js introduces an event-driven, non-bl
 
 Traditional backend development typically involves two distinct layers: a web server that handles HTTP protocol mechanics, and an application runtime that executes your code. With PHP, for example, Apache or Nginx receives requests, invokes the PHP interpreter, executes your script, and returns the response. For a long while, this architecture was the de facto standard, web servers were complex, mature pieces of software, and it was efficient to leverage them rather than rebuild that functionality.
 
-Then came Python frameworks which operated differently depending on context. For development, frameworks like Flask and Django include simple built-in servers that can run standalone. However, for production deployments, they typically sit behind web servers like Nginx or use WSGI servers (Gunicorn, uWSGI) as intermediaries.. This is partly because specialized servers handle concerns like load balancing, static file serving, and SSL termination more efficiently.
+Then came Python frameworks which operated differently depending on context. For development, frameworks like Flask and Django include simple built-in servers that can run standalone. However, for production deployments, they typically sit behind web servers like Nginx or use WSGI servers (Gunicorn, uWSGI) as intermediaries. This is partly because specialized servers handle concerns like load balancing, static file serving, and SSL termination more efficiently.
 
 Beyond the server architecture, these languages handle concurrency through threading or multiple processes. For instance, when a request arrives and needs to query a database or read a file, the thread blocks and waits until the operation completes before sending out the response.
 
@@ -66,13 +66,19 @@ Second, Node uses a single-threaded event loop to handle all requests. Instead o
 
 Express which is a Node.js framework builds on this foundation, providing a more convenient API while still running as a standalone server. This is different from PHP’s mandatory dependency on Apache or Nginx, and also differs from Python’s typical production setup where frameworks often use intermediary servers even though they can technically run standalone.
 
-```csharp
+```javascript
 // Node.js asynchronous approach with Express
 app.get('/user/:userId', async (req, res) => {
-  const user = await db.query("SELECT * FROM users WHERE id = ?", req.params.userId);
-  const posts = await db.query("SELECT * FROM posts WHERE user_id = ?", req.params.userId);
-  res.json({ user, posts });
-});
+  const user = await db.query(
+    'SELECT * FROM users WHERE id = ?',
+    req.params.userId
+  )
+  const posts = await db.query(
+    'SELECT * FROM posts WHERE user_id = ?',
+    req.params.userId
+  )
+  res.json({ user, posts })
+})
 ```
 
 The key difference is in the execution model. When Node encounters an `await`, it doesn't freeze. It parks that request's state, processes other incoming requests, and resumes the original request when the database responds. This happens automatically through the event loop mechanism.
@@ -141,36 +147,36 @@ Even though `sharp` uses async APIs with `await`, the actual image manipulation 
 
 For truly CPU-heavy operations like the one above, the solution is to offload the work entirely to separate worker threads. Worker threads in Node.js enable parallel execution of JavaScript code. By offloading CPU-intensive tasks to worker threads, the main thread remains responsive, preventing blocking and improving overall application performance.
 
-```dart
+```javascript
 // Better approach - offload to worker threads
-const { Worker } = require('worker_threads');
+const { Worker } = require('worker_threads')
 
 app.post('/upload-image', async (req, res) => {
-  const imageBuffer = req.file.buffer;
+  const imageBuffer = req.file.buffer
 
   // Offload CPU-intensive work to a worker thread
   const worker = new Worker('./image-processor.js', {
-    workerData: { imageBuffer }
-  });
+    workerData: { imageBuffer },
+  })
 
   worker.on('message', async (processedImages) => {
-    await saveImages(processedImages);
-    res.json({ success: true });
-  });
+    await saveImages(processedImages)
+    res.json({ success: true })
+  })
 
   worker.on('error', (err) => {
-    res.status(500).json({ error: 'Processing failed' });
-  });
+    res.status(500).json({ error: 'Processing failed' })
+  })
 
   // Main event loop remains free to handle other requests
-});
+})
 ```
 
 By moving the image processing to a worker thread, the main event loop stays completely free to handle incoming requests, route WebSocket messages, or perform other I/O operations without any performance degradation.
 
 ## JavaScript Across the Stack
 
-Another benefit of Node.js especially to frontend developers is that it enables using JavaScript for both frontend and backend development. This provides practical benefits: shared validation logic, reusable utility functions, and consistent data models across your application. For instance, you could have shared validation logic between Express backend and React frontend
+Another benefit of Node.js especially to frontend developers is that it enables using JavaScript for both frontend and backend development. This provides practical benefits: shared validation logic, reusable utility functions, and consistent data models across your application. For instance, you could have shared validation logic between an Express backend and a React frontend.
 
 ```javascript
 // Use this to validate data in both the frontend and the backend
