@@ -102,14 +102,12 @@ const {
 
       <h1
         transition:name={`post-title-${post.id}`}
-        class="mt-4 text-3xl leading-[1.15] font-bold tracking-[-0.035em] text-ink sm:text-[42px]"
+        class="page-title mt-4 leading-[1.15]"
       >
         {title}
       </h1>
 
-      <p class="mt-4 text-base leading-relaxed font-medium text-ink-muted sm:text-lg">
-        {description}
-      </p>
+      <p class="lead-copy mt-4 sm:text-lg">{description}</p>
 
       <div class="mt-6 flex items-center justify-between gap-4">
         {canonicalUrl ? (

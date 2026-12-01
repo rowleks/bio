@@ -93,6 +93,39 @@
   }
 }
 
+/* Reusable, extensible typography utilities */
+@utility page-title {
+  font-size: clamp(1.875rem, 1.35rem + 2.2vw, 2.625rem);
+  text-wrap: balance;
+  @apply leading-[1.12] font-bold tracking-[-0.035em] text-ink;
+}
+
+@utility section-title {
+  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+  text-wrap: balance;
+  @apply font-bold tracking-tight text-ink;
+}
+
+@utility lead-copy {
+  text-wrap: pretty;
+  @apply text-base leading-relaxed font-medium text-ink-muted;
+}
+
+@utility body-copy {
+  text-wrap: pretty;
+  @apply text-sm leading-relaxed text-ink-muted;
+}
+
+@layer components {
+  .btn-surface {
+    @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xs border border-hairline bg-surface px-3 py-1.5 font-mono text-xs text-ink-muted transition-colors duration-200 hover:border-hairline-strong hover:bg-surface-hover hover:text-ink disabled:pointer-events-none disabled:opacity-45;
+  }
+
+  .btn-ink {
+    @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xs border border-ink bg-ink px-4 py-2 font-mono text-xs font-medium text-canvas transition-opacity duration-200 hover:opacity-85 disabled:pointer-events-none disabled:opacity-45;
+  }
+}
+
 /* Underlined link treatment inspired by reference */
 .link-underline {
   text-decoration: underline;
@@ -435,7 +468,7 @@
   --tw-prose-pre-bg: var(--bg-hover);
   --tw-prose-th-borders: var(--border-strong);
   --tw-prose-td-borders: var(--border);
-  font-size: 1.02rem;
+  font-size: clamp(0.975rem, 0.92rem + 0.25vw, 1.0625rem);
   line-height: 1.8;
   overflow-wrap: break-word;
 }
@@ -444,11 +477,13 @@
   font-family: var(--font-sans);
   font-weight: 700;
   letter-spacing: -0.025em;
+  text-wrap: balance;
   scroll-margin-top: 6rem;
 }
 
 .mono-prose :where(p, li) {
   color: var(--fg-muted);
+  text-wrap: pretty;
 }
 
 .mono-prose :where(strong) {

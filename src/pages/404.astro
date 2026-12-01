@@ -5,29 +5,18 @@ import BaseLayout from '@/layouts/BaseLayout.astro'
 <BaseLayout title="Page not found">
   <section class="mx-auto max-w-5xl px-6 py-28 sm:px-12">
     <p class="text-sm font-semibold text-ink-muted">404</p>
-    <h1 class="mt-2 text-3xl font-bold tracking-[-0.035em] text-ink sm:text-[42px]">
-      This page could not be found.
-    </h1>
-    <p class="mt-4 max-w-md text-base leading-relaxed font-medium text-ink-muted">
+    <h1 class="page-title mt-2">This page could not be found.</h1>
+    <p class="lead-copy mt-4 max-w-md">
       The link may have moved or no longer exists.
     </p>
     <div class="mt-8 flex flex-wrap items-center gap-3 font-mono text-xs">
-      <a
-        href="/"
-        class="inline-flex items-center rounded-xs border border-ink bg-ink px-3.5 py-2 font-medium text-canvas transition-opacity duration-200 hover:opacity-85"
-      >
+      <a href="/" class="btn-ink px-3.5">
         return home
       </a>
-      <a
-        href="/blog"
-        class="inline-flex items-center rounded-xs border border-hairline bg-surface px-3.5 py-2 text-ink-muted transition-colors duration-200 hover:border-hairline-strong hover:bg-surface-hover hover:text-ink"
-      >
+      <a href="/blog" class="btn-surface px-3.5 py-2">
         articles
       </a>
-      <a
-        href="/projects"
-        class="inline-flex items-center rounded-xs border border-hairline bg-surface px-3.5 py-2 text-ink-muted transition-colors duration-200 hover:border-hairline-strong hover:bg-surface-hover hover:text-ink"
-      >
+      <a href="/projects" class="btn-surface px-3.5 py-2">
         projects
       </a>
     </div>
