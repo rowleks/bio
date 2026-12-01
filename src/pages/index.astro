@@ -9,6 +9,11 @@ import SocialLinks from '@/components/SocialLinks.astro'
 import ProjectCard from '@/components/ProjectCard.astro'
 import ArticleRow from '@/components/ArticleRow.astro'
 import { getAllPosts } from '@/lib/blog'
+import {
+  buildPersonJsonLd,
+  buildWebSiteJsonLd,
+  resolveSiteOrigin,
+} from '@/lib/seo'
 import { siteConfig } from '@/config/site'
 
 const allProjects = (await getCollection('projects')).sort(
@@ -31,9 +36,15 @@ const homeSections = [
   { id: 'articles', label: 'Articles' },
   { id: 'contact', label: 'Contact' },
 ] as const
+
+const siteOrigin = resolveSiteOrigin(Astro.site)
+const homeJsonLd = [
+  buildWebSiteJsonLd(siteOrigin),
+  buildPersonJsonLd(siteOrigin),
+]
 ---
 
-<BaseLayout>
+<BaseLayout jsonLd={homeJsonLd}>
   <SectionNav items={homeSections} />
 
   <!-- Opening Typographic Hero -->

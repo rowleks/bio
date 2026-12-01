@@ -1,6 +1,7 @@
 ---
 title: 'Understanding Webhooks (Part 1): How to Consume Events in Real-Time Production Systems'
-description: 'Step-by-step patterns for receiving, verifying, and processing webhooks reliably in production — covering raw buffers, signature verification, idempotency, retries, and dead letter queues.'
+seoTitle: 'Understanding Webhooks: Production Event Consumers'
+description: 'Step-by-step patterns for receiving, verifying, and processing webhooks in production — raw buffers, HMAC signatures, idempotency, retries, and queues.'
 pubDate: 2026-10-20T07:19:24Z
 updatedDate: 2026-10-20T07:19:24Z
 tags: ['Backend', 'Engineering']
@@ -12,7 +13,7 @@ audioUrl: 'https://pub-8259ed81fc0946c5b9d6222d786d90fe.r2.dev/blog/understandin
 audioDuration: '26:57'
 ---
 
-![](https://cdn-images-1.medium.com/max/875/0*PWIYaOFRKGdm8c2z)
+![Event-driven webhook architecture connecting services in real time](https://cdn-images-1.medium.com/max/875/0*PWIYaOFRKGdm8c2z)
 
 Webhooks are one of those backend concepts that seem intimidating at first, until you realize they’re everywhere in familiar scenarios, like receiving a Slack notification when a new pull request is opened, or pushing code changes to GitHub and having them automatically deployed on platforms like Vercel or Render.
 
@@ -614,7 +615,7 @@ When discussing queues and workers, many engineers quickly think of task queue l
 
 Here’s a simple design of what we’ll implement:
 
-![](https://cdn-images-1.medium.com/max/1024/1*5rhoAFzP9ZIxHekow940Tg.png)
+![Webhook consumer architecture using a Postgres jobs table and separate background worker](https://cdn-images-1.medium.com/max/1024/1*5rhoAFzP9ZIxHekow940Tg.png)
 
 In this setup, the webhook endpoint only handles three tasks, while the worker takes on the slower, more intensive operations. The webhook receives events, verifies, and inserts jobs into a Postgres jobs table, and a separate worker process continuously checks the database for new jobs to process. You can begin to notice the flaws in this design, as reading and writing to the Postgres table is slower compared to using Redis, which is another alternative, but this will suffice for our purpose.
 
@@ -886,7 +887,7 @@ BullMQ is a Redis-backed queue library that provides retries, concurrency contro
 
 The design is still similar to previous version but the main difference is that Redis now handles job storage and BullMQ manages worker coordination, retries, and job delivery.
 
-![](https://cdn-images-1.medium.com/max/1024/1*QBTPa9cYbZ-aslUWSwPzgg.png)
+![Production webhook queue architecture backed by Redis and BullMQ workers](https://cdn-images-1.medium.com/max/1024/1*QBTPa9cYbZ-aslUWSwPzgg.png)
 
 ### Installing BullMQ
 

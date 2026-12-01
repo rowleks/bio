@@ -1,5 +1,6 @@
 ---
 title: 'Ways to Connect Git to Your GitHub Account and Protect Yourself from Impersonation'
+seoTitle: 'Connect Git to GitHub & Prevent Impersonation'
 description: 'Setting up HTTPS tokens or SSH keys for GitHub, plus how signing your commits keeps people from impersonating you.'
 pubDate: 2026-05-27T07:00:52Z
 updatedDate: 2026-05-27T07:00:52Z
@@ -12,7 +13,7 @@ audioUrl: 'https://pub-8259ed81fc0946c5b9d6222d786d90fe.r2.dev/blog/ways-to-conn
 audioDuration: '15:35'
 ---
 
-![](https://cdn-images-1.medium.com/max/1024/0*Z4b8IZJBvlc4aY_I.png)
+![Connecting local Git to a GitHub account securely](https://cdn-images-1.medium.com/max/1024/0*Z4b8IZJBvlc4aY_I.png)
 
 Git commands like git push and git pull seem basic but before they can work, you need to set up a form of connection between your GitHub account and Git on your machine.
 
@@ -92,7 +93,7 @@ GitHub Settings > Developer Settings > PAT [Tokens (Classic)]
 
 You can generate a token with or without an expiration date.
 
-![](https://cdn-images-1.medium.com/max/1024/1*0XAyFWIIz-P4SZ0VfYaW1g.png)
+![GitHub Settings screen for generating a classic Personal Access Token](https://cdn-images-1.medium.com/max/1024/1*0XAyFWIIz-P4SZ0VfYaW1g.png)
 
 Securely copy the tokens which looks like this;
 
@@ -197,11 +198,11 @@ Then upload the public key to GitHub
 
 Go to Settings -> SSH and GPG keys -> New SSH key
 
-![](https://cdn-images-1.medium.com/max/1024/1*cGBmHZCEdQy17Y4x0NQotg.png)
+![GitHub SSH and GPG keys settings page showing the New SSH key button](https://cdn-images-1.medium.com/max/1024/1*cGBmHZCEdQy17Y4x0NQotg.png)
 
 Provide the Title, Keytype and paste the key in the box.
 
-![](https://cdn-images-1.medium.com/max/1024/1*-fncYt8uvXLbDvmVJpNHCA.png)
+![Adding a new public SSH key with title and key type on GitHub](https://cdn-images-1.medium.com/max/1024/1*-fncYt8uvXLbDvmVJpNHCA.png)
 
 > I shared a screenshot of my public key because it’s generally safe to do so, that’s actually its purpose. It can encrypt data but not decrypt it. An attacker would need to have access to my private key to compromise my GitHub account.
 
@@ -213,7 +214,7 @@ ssh -T git@github.com
 
 Type ‘yes’ when prompted to and that’s it.
 
-![](https://cdn-images-1.medium.com/max/894/1*zz3Ipt_NmqSUJVgYqoPY5w.png)
+![Terminal prompt confirming GitHub SSH host authenticity](https://cdn-images-1.medium.com/max/894/1*zz3Ipt_NmqSUJVgYqoPY5w.png)
 
 After setup, clone a repository from a remote URL that looks like:
 
@@ -373,7 +374,7 @@ To find your noreply address, go to **GitHub → Settings → Emails**.
 
 Turn on keep my email addresses private
 
-![](https://cdn-images-1.medium.com/max/1024/1*uI2XuYPYbXsbC8rILzc68w.png)
+![GitHub email settings with Keep my email addresses private enabled](https://cdn-images-1.medium.com/max/1024/1*uI2XuYPYbXsbC8rILzc68w.png)
 
 ```bash
 git config --global user.email "username@users.noreply.github.com"

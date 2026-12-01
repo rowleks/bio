@@ -3,6 +3,12 @@ import { getCollection } from 'astro:content'
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import PageNav from '@/components/PageNav.astro'
 import ProjectCard from '@/components/ProjectCard.astro'
+import { siteConfig } from '@/config/site'
+import {
+  buildBreadcrumbJsonLd,
+  buildCollectionPageJsonLd,
+  resolveSiteOrigin,
+} from '@/lib/seo'
 
 const projects = (await getCollection('projects')).sort(
   (a, b) => a.data.order - b.data.order
@@ -44,11 +50,27 @@ const groupedProjects = groupMeta
     items: projects.filter((project) => project.data.group === group.id),
   }))
   .filter((group) => group.items.length > 0)
+
+const siteOrigin = resolveSiteOrigin(Astro.site)
+const projectsDescription =
+  'Featured full-stack web apps, Next.js UI builds, backend APIs, and coursework projects built by Rowland Momoh.'
+const projectsJsonLd = [
+  buildCollectionPageJsonLd(siteOrigin, {
+    path: '/projects/',
+    name: `Projects — ${siteConfig.name}`,
+    description: projectsDescription,
+  }),
+  buildBreadcrumbJsonLd(siteOrigin, [
+    { name: 'Home', path: '/' },
+    { name: 'Projects', path: '/projects/' },
+  ]),
+]
 ---
 
 <BaseLayout
   title="Projects"
-  description="Featured products, UI builds, coursework, and Frontend Mentor challenges."
+  description={projectsDescription}
+  jsonLd={projectsJsonLd}
 >
   <section class="mx-auto max-w-5xl px-6 pt-12 pb-10 sm:px-12 sm:pt-16">
     <PageNav

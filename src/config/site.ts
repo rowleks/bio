@@ -40,14 +40,23 @@ export interface TechStackGroup {
 }
 
 export const siteConfig = {
+  /** Fallback origin when Astro.site is unavailable */
+  siteUrl: 'https://bio.momohrowland.workers.dev',
   /** Primary name displayed in hero and metadata */
   name: 'Rowland Momoh',
+  /** X / Twitter handle for card attribution */
+  xHandle: '@rolex_devv',
   /** Greeting line above name on the home page */
   greeting: 'Hello!',
   /** Role / concise identity line */
   role: 'Software Developer & Writer',
   /** Location shown on the about page */
   location: 'Abuja, Nigeria',
+  /** Structured location fields for JSON-LD */
+  address: {
+    locality: 'Abuja',
+    countryCode: 'NG',
+  },
   /** Headline statement shown in stark primary ink on the home page */
   headline:
     "I'm a Full-Stack Developer & Writer. I build clean web apps and write about how things work.",
@@ -57,6 +66,9 @@ export const siteConfig = {
   /** Short intro description for SEO metadata */
   description:
     'Full-stack developer and writer. Building clean, thoughtful web products with modern technologies and sharing what I learn along the way.',
+  /** Feed description shared between /rss and /rss.xml */
+  rssDescription:
+    'Practical guides and honest opinions on software fundamentals, web development, AI agents, and career.',
   /** Primary contact email */
   email: 'momohrowland@gmail.com',
   /**

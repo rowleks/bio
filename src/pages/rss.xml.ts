@@ -6,6 +6,7 @@ import { loadRenderers } from 'astro:container'
 import { getCollection, render } from 'astro:content'
 import { siteConfig } from '@/config/site'
 import { getAllPosts } from '@/lib/blog'
+import { extractFirstMarkdownImage, resolveSiteOrigin } from '@/lib/seo'
 
 function escapeXml(value: string): string {
   return value
@@ -16,35 +17,15 @@ function escapeXml(value: string): string {
     .replace(/'/g, '&apos;')
 }
 
-function isLikelyImageUrl(url: string): boolean {
-  if (!url) return false
-  if (url.startsWith('/')) return true
-  try {
-    const parsed = new URL(url)
-    if (parsed.hostname === 'cdn-images-1.medium.com') return true
-    return /\.(png|jpe?g|webp|gif|avif|svg)(\?.*)?$/i.test(parsed.pathname)
-  } catch {
-    return false
-  }
-}
-
 function extractCoverImage(
   body: string | undefined,
   postId: string,
   siteOrigin: string
 ): string {
-  if (body) {
-    // Match markdown images even when alt text contains nested [links](...)
-    const regex = /!\[(?:[^[\]]|\[[^\]]*\])*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g
-    let match: RegExpExecArray | null
-    while ((match = regex.exec(body)) !== null) {
-      const candidate = match[1]?.trim()
-      if (candidate && isLikelyImageUrl(candidate)) {
-        return new URL(candidate, siteOrigin).toString()
-      }
-    }
-  }
-  return new URL(`/og/blog/${postId}.png`, siteOrigin).toString()
+  return (
+    extractFirstMarkdownImage(body, siteOrigin) ??
+    new URL(`/og/blog/${postId}.png`, siteOrigin).toString()
+  )
 }
 
 function inferImageMimeType(url: string): string {
@@ -65,17 +46,12 @@ function absolutizeHtmlUrls(html: string, siteOrigin: string): string {
 }
 
 export async function GET(context: APIContext) {
-  const siteOrigin = (
-    context.site ?? new URL('https://bio.momohrowland.workers.dev')
-  )
-    .toString()
-    .replace(/\/+$/, '')
+  const siteOrigin = resolveSiteOrigin(context.site)
 
   const feedUrl = `${siteOrigin}/rss.xml`
   const avatarUrl = `${siteOrigin}/images/avatar.jpg`
   const feedTitle = siteConfig.name
-  const feedDescription =
-    'Practical guides and honest opinions on software fundamentals, web development, AI agents, and career.'
+  const feedDescription = siteConfig.rssDescription
 
   const [entries, unifiedPosts, renderers] = await Promise.all([
     getCollection('blog', ({ data }) => !data.draft),

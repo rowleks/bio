@@ -1,23 +1,33 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import PageNav from '@/components/PageNav.astro'
-import ExternalLinkIcon from '@/components/ExternalLinkIcon.astro'
 import { siteConfig } from '@/config/site'
 import { formatDate, getAllPosts } from '@/lib/blog'
+import {
+  buildBreadcrumbJsonLd,
+  buildWebPageJsonLd,
+  resolveSiteOrigin,
+} from '@/lib/seo'
 
 const posts = await getAllPosts()
-const siteOrigin = (Astro.site ?? 'https://bio.momohrowland.workers.dev')
-  .toString()
-  .replace(/\/+$/, '')
+const siteOrigin = resolveSiteOrigin(Astro.site)
 const feedUrl = `${siteOrigin}/rss.xml`
-const rssDescription =
-  'Practical guides and honest opinions on software fundamentals, web development, AI agents, and career.'
+const pageDescription = `Subscribe to ${siteConfig.name}'s articles via RSS 2.0.`
+const rssJsonLd = [
+  buildWebPageJsonLd(siteOrigin, {
+    path: '/rss/',
+    name: `RSS Feed — ${siteConfig.name}`,
+    description: pageDescription,
+  }),
+  buildBreadcrumbJsonLd(siteOrigin, [
+    { name: 'Home', path: '/' },
+    { name: 'Articles', path: '/blog/' },
+    { name: 'RSS', path: '/rss/' },
+  ]),
+]
 ---
 
-<BaseLayout
-  title="RSS Feed"
-  description={`Subscribe to ${siteConfig.name}'s articles via RSS 2.0.`}
->
+<BaseLayout title="RSS Feed" description={pageDescription} jsonLd={rssJsonLd}>
   <section class="mx-auto max-w-3xl px-6 pt-12 pb-16 sm:px-12 sm:pt-16">
     <PageNav
       fallbackHref="/blog"
@@ -42,7 +52,7 @@ const rssDescription =
           {siteConfig.name}
         </h1>
         <p class="mt-1.5 text-sm leading-relaxed text-ink-muted">
-          {rssDescription}
+          {siteConfig.rssDescription}
         </p>
       </div>
     </header>

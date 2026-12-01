@@ -6,34 +6,71 @@ import '@/styles/global.css'
 import Header from '@/components/Header.astro'
 import Footer from '@/components/Footer.astro'
 import { siteConfig } from '@/config/site'
+import { resolveSiteOrigin, type JsonLdNode } from '@/lib/seo'
+
+export interface ArticleSeoMeta {
+  publishedTime: string
+  modifiedTime?: string
+  author?: string
+  tags?: readonly string[]
+}
 
 interface Props {
   title?: string
+  seoTitle?: string
   description?: string
-  canonicalUrl?: string
   ogImage?: string
+  ogImageAlt?: string
   ogType?: 'website' | 'article'
+  article?: ArticleSeoMeta
+  jsonLd?: JsonLdNode | JsonLdNode[]
+  preconnectUrls?: readonly string[]
   noIndex?: boolean
 }
 
+const TITLE_SUFFIX_MAX_LENGTH = 52
+const SOCIAL_TITLE_SUFFIX_MAX_LENGTH = 65
+
 const {
   title,
+  seoTitle,
   description = siteConfig.description,
-  canonicalUrl,
   ogImage = '/og/default.png',
+  ogImageAlt,
   ogType = 'website',
+  article,
+  jsonLd,
+  preconnectUrls = [],
   noIndex = false,
 } = Astro.props
 
-const siteOrigin = Astro.site ?? 'https://bio.momohrowland.workers.dev'
-const pageTitle = title
-  ? `${title} — ${siteConfig.name}`
+const siteOrigin = resolveSiteOrigin(Astro.site)
+const baseTitle = seoTitle ?? title
+const pageTitle = baseTitle
+  ? baseTitle.length <= TITLE_SUFFIX_MAX_LENGTH
+    ? `${baseTitle} — ${siteConfig.name}`
+    : baseTitle
   : `${siteConfig.name} — ${siteConfig.role}`
-const resolvedCanonical =
-  canonicalUrl ?? new URL(Astro.url.pathname, siteOrigin).toString()
-const resolvedOgImage = new URL(ogImage, siteOrigin).toString()
+const socialTitle = title
+  ? title.length <= SOCIAL_TITLE_SUFFIX_MAX_LENGTH
+    ? `${title} — ${siteConfig.name}`
+    : title
+  : pageTitle
 const resolvedPageUrl = new URL(Astro.url.pathname, siteOrigin).toString()
+const resolvedOgImage = new URL(ogImage, siteOrigin).toString()
+const resolvedOgImageAlt = ogImageAlt ?? socialTitle
 const resolvedRssUrl = new URL('/rss.xml', siteOrigin).toString()
+
+const jsonLdPayload = jsonLd
+  ? Array.isArray(jsonLd)
+    ? jsonLd.length > 0
+      ? { '@context': 'https://schema.org', '@graph': jsonLd }
+      : null
+    : { '@context': 'https://schema.org', ...jsonLd }
+  : null
+const serializedJsonLd = jsonLdPayload
+  ? JSON.stringify(jsonLdPayload).replace(/</g, '\\u003c')
+  : null
 ---
 
 <!doctype html>
@@ -42,28 +79,61 @@ const resolvedRssUrl = new URL('/rss.xml', siteOrigin).toString()
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content={description} />
+    {!noIndex && <meta name="author" content={siteConfig.name} />}
     {noIndex && <meta name="robots" content="noindex, nofollow" />}
     <meta name="generator" content={Astro.generator} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="canonical" href={resolvedCanonical} />
+    {preconnectUrls.map((origin) => (
+      <link rel="preconnect" href={origin} crossorigin />
+    ))}
+    <link rel="canonical" href={resolvedPageUrl} />
     <link
       rel="alternate"
       type="application/rss+xml"
       title={siteConfig.name}
       href={resolvedRssUrl}
     />
-    <meta property="og:title" content={pageTitle} />
+    <meta property="og:site_name" content={siteConfig.name} />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content={socialTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content={ogType} />
     <meta property="og:url" content={resolvedPageUrl} />
     <meta property="og:image" content={resolvedOgImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={resolvedOgImageAlt} />
+    {ogType === 'article' && article && (
+      <>
+        <meta
+          property="article:published_time"
+          content={article.publishedTime}
+        />
+        {article.modifiedTime && (
+          <meta
+            property="article:modified_time"
+            content={article.modifiedTime}
+          />
+        )}
+        <meta
+          property="article:author"
+          content={article.author ?? siteConfig.name}
+        />
+        {article.tags?.map((tag) => (
+          <meta property="article:tag" content={tag} />
+        ))}
+      </>
+    )}
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:creator" content={siteConfig.xHandle} />
+    <meta name="twitter:title" content={socialTitle} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={resolvedOgImage} />
+    <meta name="twitter:image:alt" content={resolvedOgImageAlt} />
     <title>{pageTitle}</title>
+    {serializedJsonLd && (
+      <script type="application/ld+json" set:html={serializedJsonLd} />
+    )}
 
     <ClientRouter />
 

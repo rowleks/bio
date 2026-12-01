@@ -4,6 +4,11 @@ import { getCollection, render } from 'astro:content'
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import ExternalLinkIcon from '@/components/ExternalLinkIcon.astro'
 import PageNav from '@/components/PageNav.astro'
+import {
+  buildBreadcrumbJsonLd,
+  buildCreativeWorkJsonLd,
+  resolveSiteOrigin,
+} from '@/lib/seo'
 
 export async function getStaticPaths() {
   const projects = (await getCollection('projects')).sort(
@@ -34,12 +39,36 @@ const {
   liveUrl,
   repoUrl,
 } = project.data
+
+const siteOrigin = resolveSiteOrigin(Astro.site)
+const projectUrl = new URL(Astro.url.pathname, siteOrigin).toString()
+const ogImagePath = `/og/projects/${project.id}.png`
+const projectJsonLd = [
+  buildCreativeWorkJsonLd(siteOrigin, {
+    url: projectUrl,
+    title,
+    description: summary,
+    year,
+    category,
+    stack,
+    image: new URL(ogImagePath, siteOrigin).toString(),
+    liveUrl,
+    repoUrl,
+  }),
+  buildBreadcrumbJsonLd(siteOrigin, [
+    { name: 'Home', path: '/' },
+    { name: 'Projects', path: '/projects/' },
+    { name: title, path: Astro.url.pathname },
+  ]),
+]
 ---
 
 <BaseLayout
   title={title}
   description={summary}
-  ogImage={`/og/projects/${project.id}.png`}
+  ogImage={ogImagePath}
+  ogImageAlt={coverAlt}
+  jsonLd={projectJsonLd}
 >
   <article class="mx-auto max-w-3xl px-6 pt-12 pb-8 sm:px-12 sm:pt-16">
     <PageNav

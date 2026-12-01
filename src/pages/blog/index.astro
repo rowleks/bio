@@ -4,6 +4,11 @@ import ArticleRow from '@/components/ArticleRow.astro'
 import PageNav from '@/components/PageNav.astro'
 import { getAllPosts } from '@/lib/blog'
 import { siteConfig } from '@/config/site'
+import {
+  buildBreadcrumbJsonLd,
+  buildCollectionPageJsonLd,
+  resolveSiteOrigin,
+} from '@/lib/seo'
 
 const posts = await getAllPosts()
 const allTags = Array.from(new Set(posts.flatMap((p) => p.tags))).sort()
@@ -18,11 +23,28 @@ const initialCountText =
   posts.length > PAGE_SIZE
     ? `Showing 1–${initialVisibleCount} of ${posts.length} articles`
     : `Showing ${posts.length} ${posts.length === 1 ? 'article' : 'articles'}`
+
+const siteOrigin = resolveSiteOrigin(Astro.site)
+const blogDescription =
+  'Technical guides and essays on JavaScript, TypeScript, backend architecture, Docker, DevOps, and AI engineering by Rowland Momoh.'
+const blogIndexJsonLd = [
+  buildCollectionPageJsonLd(siteOrigin, {
+    path: '/blog/',
+    name: `Articles — ${siteConfig.name}`,
+    description: blogDescription,
+  }),
+  buildBreadcrumbJsonLd(siteOrigin, [
+    { name: 'Home', path: '/' },
+    { name: 'Articles', path: '/blog/' },
+  ]),
+]
 ---
 
 <BaseLayout
-  title="Blog"
-  description="Essays and technical articles published natively here and on Medium."
+  title="Articles"
+  seoTitle="Technical Blog & Essays"
+  description={blogDescription}
+  jsonLd={blogIndexJsonLd}
 >
   <section class="mx-auto max-w-5xl px-6 pt-12 pb-10 sm:px-12 sm:pt-16">
     <PageNav

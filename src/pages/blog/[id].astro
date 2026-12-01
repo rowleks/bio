@@ -11,12 +11,20 @@ import PostReactions from '@/components/PostReactions.astro'
 import RelatedPosts from '@/components/RelatedPosts.astro'
 import ShareArticle from '@/components/ShareArticle.astro'
 import TableOfContents from '@/components/TableOfContents.astro'
+import { siteConfig } from '@/config/site'
 import {
   formatDate,
   getAllPosts,
   getRelatedPosts,
   getSeriesPosts,
 } from '@/lib/blog'
+import {
+  buildBlogPostingJsonLd,
+  buildBreadcrumbJsonLd,
+  countMarkdownWords,
+  extractFirstMarkdownImage,
+  resolveSiteOrigin,
+} from '@/lib/seo'
 
 export async function getStaticPaths() {
   const [localPosts, allPosts] = await Promise.all([
@@ -46,23 +54,64 @@ const { post, seriesPosts, relatedPosts } = Astro.props
 const { Content, headings } = await render(post)
 const {
   title,
+  seoTitle,
   description,
   pubDate,
   updatedDate,
+  tags,
   readingTime,
   canonicalUrl,
   audioUrl,
   audioDuration,
   series,
 } = post.data
+
+const siteOrigin = resolveSiteOrigin(Astro.site)
+const postUrl = new URL(Astro.url.pathname, siteOrigin).toString()
+const ogImagePath = `/og/blog/${post.id}.png`
+const ogImageUrl = new URL(ogImagePath, siteOrigin).toString()
+const bodyImageUrl = extractFirstMarkdownImage(post.body, siteOrigin)
+const wordCount = countMarkdownWords(post.body)
+const preconnectUrls = post.body?.includes('cdn-images-1.medium.com')
+  ? ['https://cdn-images-1.medium.com']
+  : []
+
+const articleJsonLd = [
+  buildBlogPostingJsonLd(siteOrigin, {
+    url: postUrl,
+    title,
+    description,
+    pubDate,
+    updatedDate,
+    tags,
+    images: bodyImageUrl ? [ogImageUrl, bodyImageUrl] : [ogImageUrl],
+    wordCount,
+    audioUrl,
+    audioDuration,
+  }),
+  buildBreadcrumbJsonLd(siteOrigin, [
+    { name: 'Home', path: '/' },
+    { name: 'Articles', path: '/blog/' },
+    { name: title, path: Astro.url.pathname },
+  ]),
+]
 ---
 
 <BaseLayout
   title={title}
+  seoTitle={seoTitle}
   description={description}
-  canonicalUrl={canonicalUrl}
-  ogImage={`/og/blog/${post.id}.png`}
+  ogImage={ogImagePath}
+  ogImageAlt={title}
   ogType="article"
+  article={{
+    publishedTime: pubDate.toISOString(),
+    modifiedTime: (updatedDate ?? pubDate).toISOString(),
+    author: siteConfig.name,
+    tags,
+  }}
+  jsonLd={articleJsonLd}
+  preconnectUrls={preconnectUrls}
 >
   <!-- Minimal 1px reading progress indicator -->
   <div

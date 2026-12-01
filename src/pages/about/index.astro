@@ -5,13 +5,33 @@ import PageNav from '@/components/PageNav.astro'
 import PortraitReveal from '@/components/PortraitReveal.astro'
 import SocialLinks from '@/components/SocialLinks.astro'
 import { siteConfig } from '@/config/site'
+import {
+  buildBreadcrumbJsonLd,
+  buildPersonJsonLd,
+  buildProfilePageJsonLd,
+  resolveSiteOrigin,
+} from '@/lib/seo'
 import rowlandPic from '@/assets/rowland-pic.png'
 import rowlandSketch from '@/assets/rowland-sketch.jpg'
+
+const siteOrigin = resolveSiteOrigin(Astro.site)
+const aboutJsonLd = [
+  buildProfilePageJsonLd(siteOrigin, {
+    path: '/about/',
+    name: `About ${siteConfig.name}`,
+  }),
+  buildPersonJsonLd(siteOrigin),
+  buildBreadcrumbJsonLd(siteOrigin, [
+    { name: 'Home', path: '/' },
+    { name: 'About', path: '/about/' },
+  ]),
+]
 ---
 
 <BaseLayout
   title="About"
-  description={`Background, education, tech stack, and contact links for ${siteConfig.name}.`}
+  description={`Background, education, tech stack, and contact links for ${siteConfig.name} — software developer and writer based in ${siteConfig.location}.`}
+  jsonLd={aboutJsonLd}
 >
   <section class="mx-auto max-w-5xl px-6 pt-12 pb-20 sm:px-12 sm:pt-16 sm:pb-24">
     <PageNav

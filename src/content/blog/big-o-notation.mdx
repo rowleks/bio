@@ -1,5 +1,6 @@
 ---
 title: 'How to Accurately Evaluate the Performance of Algorithms Using Big O Notations'
+seoTitle: 'Evaluate Algorithm Performance with Big O Notation'
 description: 'A clear breakdown of time and space complexity, worst-case analysis, dropping constants, and how common Big O growth rates behave at scale.'
 pubDate: 2026-08-18T06:36:38Z
 updatedDate: 2026-08-18T06:36:38Z
@@ -12,7 +13,7 @@ audioUrl: 'https://pub-8259ed81fc0946c5b9d6222d786d90fe.r2.dev/blog/big-o-notati
 audioDuration: '19:23'
 ---
 
-![](https://cdn-images-1.medium.com/max/1024/0*dcPKJA8uijKTqo-M.png)
+![Big O notation complexity chart comparing algorithm growth rates](https://cdn-images-1.medium.com/max/1024/0*dcPKJA8uijKTqo-M.png)
 
 In mathematics, there are often multiple ways to arrive at the answer to a particular problem; similarly, in programming, algorithms can be implemented in various ways, and even though they may accomplish the same purpose, some algorithms perform more efficiently than others. Let’s define some key terminologies so we are all on the same page.
 
@@ -62,7 +63,7 @@ Accessing an element in an array by its index is a constant-time operation, O(1)
 
 This direct calculation allows for immediate access without having to traverse the entire array.
 
-![](https://cdn-images-1.medium.com/max/835/0*4MmxvWeHLdi0KRvc.jpg)
+![Contiguous array memory address calculation diagram](https://cdn-images-1.medium.com/max/835/0*4MmxvWeHLdi0KRvc.jpg)
 
 To find the fifth item (index 4) using this formula, computers typically do:
 
@@ -279,7 +280,7 @@ Algorithms in this category tend to come from naive recursive solutions where ea
 
 An example in this category is the naive implementation of the Fibonacci sequence algorithm. The Fibonacci sequence is a mathematical series where each number is the sum of the two preceding ones, usually starting from 0 and 1. It typically begins as follows: _0, 1, 1, 2, 3, 5, 8, 13, 21, 34,_ and so on.
 
-![](https://cdn-images-1.medium.com/max/800/0*k0xXEmv-uj_RJhHR.png)
+![Recursive Fibonacci call tree showing exponential O(2^n) branching](https://cdn-images-1.medium.com/max/800/0*k0xXEmv-uj_RJhHR.png)
 
 Mathematically, it can be defined by the recurrence relation:
 

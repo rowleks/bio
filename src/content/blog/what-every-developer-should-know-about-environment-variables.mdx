@@ -1,6 +1,6 @@
 ---
 title: 'What Every Developer Should Know About Environment Variables'
-description: 'Environment variables may not be as hidden and secure as you thought'
+description: 'How environment variables work across development and production, why secrets leak on the client, and how to keep API keys safe.'
 pubDate: 2026-02-13T11:54:55Z
 updatedDate: 2026-02-13T11:54:55Z
 tags: ['Backend', 'DevOps', 'Security']
@@ -155,7 +155,7 @@ Instead of calling OpenAI directly from the frontend, you should:
 - Let your backend attach the OpenAI API key and forward the request to OpenAI.
 - Return the response to the frontend.
 
-![](https://cdn-images-1.medium.com/max/800/1*UlLRVBnFnLtIzHLdm5_2QA.png)
+![Backend proxy architecture keeping the OpenAI API key hidden from frontend clients](https://cdn-images-1.medium.com/max/800/1*UlLRVBnFnLtIzHLdm5_2QA.png)
 
 In this setup:
 

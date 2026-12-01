@@ -3,6 +3,15 @@ import { glob } from 'astro/loaders'
 import { z } from 'astro/zod'
 import { BLOG_TAGS } from '@/lib/tags'
 
+const httpUrl = z.url().refine((value) => {
+  try {
+    const { protocol } = new URL(value)
+    return protocol === 'http:' || protocol === 'https:'
+  } catch {
+    return false
+  }
+}, 'URL must use http or https protocol')
+
 const projects = defineCollection({
   loader: glob({
     pattern: '**/[^_]*.{md,mdx}',
@@ -21,8 +30,8 @@ const projects = defineCollection({
       stack: z.array(z.string()),
       coverImage: image(),
       coverAlt: z.string(),
-      liveUrl: z.url().optional(),
-      repoUrl: z.url().optional(),
+      liveUrl: httpUrl.optional(),
+      repoUrl: httpUrl.optional(),
       featured: z.boolean().default(false),
       order: z.number().default(99),
     }),
@@ -32,6 +41,7 @@ const blog = defineCollection({
   loader: glob({ pattern: '**/[^_]*.{md,mdx}', base: './src/content/blog' }),
   schema: z.object({
     title: z.string(),
+    seoTitle: z.string().optional(),
     description: z.string(),
     pubDate: z.coerce.date(),
     updatedDate: z.coerce.date().optional(),
@@ -39,9 +49,9 @@ const blog = defineCollection({
     readingTime: z.string().default('4 min read'),
     featured: z.boolean().default(false),
     source: z.enum(['local', 'medium']).default('local'),
-    externalUrl: z.url().optional(),
-    canonicalUrl: z.url().optional(),
-    audioUrl: z.url().optional(),
+    externalUrl: httpUrl.optional(),
+    canonicalUrl: httpUrl.optional(),
+    audioUrl: httpUrl.optional(),
     audioDuration: z.string().optional(),
     series: z
       .object({
