@@ -95,24 +95,18 @@
 
 /* Reusable, extensible typography utilities */
 @utility page-title {
-  font-size: clamp(1.875rem, 1.35rem + 2.2vw, 2.625rem);
-  text-wrap: balance;
-  @apply leading-[1.12] font-bold tracking-[-0.035em] text-ink;
+  @apply text-3xl leading-[1.12] font-bold tracking-[-0.035em] text-ink sm:text-[42px];
 }
 
 @utility section-title {
-  font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
-  text-wrap: balance;
-  @apply font-bold tracking-tight text-ink;
+  @apply text-xl font-bold tracking-tight text-ink sm:text-2xl;
 }
 
 @utility lead-copy {
-  text-wrap: pretty;
   @apply text-base leading-relaxed font-medium text-ink-muted;
 }
 
 @utility body-copy {
-  text-wrap: pretty;
   @apply text-sm leading-relaxed text-ink-muted;
 }
 
@@ -468,7 +462,7 @@
   --tw-prose-pre-bg: var(--bg-hover);
   --tw-prose-th-borders: var(--border-strong);
   --tw-prose-td-borders: var(--border);
-  font-size: clamp(0.975rem, 0.92rem + 0.25vw, 1.0625rem);
+  font-size: 1.02rem;
   line-height: 1.8;
   overflow-wrap: break-word;
 }
@@ -477,13 +471,11 @@
   font-family: var(--font-sans);
   font-weight: 700;
   letter-spacing: -0.025em;
-  text-wrap: balance;
   scroll-margin-top: 6rem;
 }
 
 .mono-prose :where(p, li) {
   color: var(--fg-muted);
-  text-wrap: pretty;
 }
 
 .mono-prose :where(strong) {
