@@ -21,14 +21,27 @@ const LOCAL_AUDIO_DIR = path.join(ROOT, 'public', 'audio')
 const DEFAULT_VOICE = 'en-US-BrianNeural'
 const MAX_CHUNK_CHARS = 2400
 const CHUNK_CONCURRENCY = 3
+const FFMPEG_TIMEOUT_MS = 120_000
 
 const args = process.argv.slice(2)
 const isDryRun = args.includes('--dry-run')
 const isForce = args.includes('--force')
 const isLocalOnly = args.includes('--local-only')
 const shouldCleanR2 = args.includes('--clean-r2')
-const slugArg = args.find((a) => a.startsWith('--slug='))?.split('=')[1]
-const limitArg = args.find((a) => a.startsWith('--limit='))?.split('=')[1]
+
+const rawSlugArg = args.find((a) => a.startsWith('--slug='))
+const slugArg =
+  rawSlugArg === undefined
+    ? undefined
+    : rawSlugArg.slice('--slug='.length).trim()
+if (rawSlugArg !== undefined && !slugArg) {
+  console.error('Invalid --slug value. Expected a non-empty post slug.')
+  process.exit(1)
+}
+
+const limitArg = args
+  .find((a) => a.startsWith('--limit='))
+  ?.slice('--limit='.length)
 const limit = limitArg === undefined ? null : Number.parseInt(limitArg, 10)
 if (limit !== null && (!Number.isInteger(limit) || limit <= 0)) {
   console.error(
@@ -36,33 +49,144 @@ if (limit !== null && (!Number.isInteger(limit) || limit <= 0)) {
   )
   process.exit(1)
 }
+
+if (shouldCleanR2 && (slugArg !== undefined || limit !== null)) {
+  console.error(
+    'Cannot combine --clean-r2 with --slug or --limit because --clean-r2 deletes all R2 audio under blog/.'
+  )
+  process.exit(1)
+}
+
+const rawVoiceArg = args.find((a) => a.startsWith('--voice='))
 const voiceArg =
-  args.find((a) => a.startsWith('--voice='))?.split('=')[1] ?? DEFAULT_VOICE
+  rawVoiceArg === undefined
+    ? DEFAULT_VOICE
+    : rawVoiceArg.slice('--voice='.length).trim()
+if (rawVoiceArg !== undefined && !voiceArg) {
+  console.error('Invalid --voice value. Expected a non-empty Edge TTS voice.')
+  process.exit(1)
+}
 
 const LANG_LABELS = {
   js: 'JavaScript',
   javascript: 'JavaScript',
+  mjs: 'JavaScript',
+  cjs: 'JavaScript',
   ts: 'TypeScript',
   typescript: 'TypeScript',
+  mts: 'TypeScript',
+  cts: 'TypeScript',
   jsx: 'React',
   tsx: 'TypeScript React',
+  astro: 'Astro',
+  vue: 'Vue',
+  svelte: 'Svelte',
+  html: 'HTML',
+  css: 'CSS',
+  scss: 'SCSS',
+  sass: 'Sass',
+  less: 'Less',
   bash: 'terminal',
   sh: 'terminal',
   shell: 'terminal',
   zsh: 'terminal',
+  fish: 'terminal',
+  console: 'terminal',
+  terminal: 'terminal',
+  powershell: 'PowerShell',
+  ps1: 'PowerShell',
+  pwsh: 'PowerShell',
+  bat: 'batch script',
+  batch: 'batch script',
+  cmd: 'batch script',
   dockerfile: 'Dockerfile',
+  docker: 'Dockerfile',
   yaml: 'YAML',
   yml: 'YAML',
+  toml: 'TOML',
+  ini: 'config',
+  conf: 'config',
+  cfg: 'config',
+  properties: 'config',
   json: 'JSON',
+  jsonc: 'JSON',
+  json5: 'JSON',
+  csv: 'CSV',
+  tsv: 'TSV',
+  xml: 'XML',
+  svg: 'SVG',
+  protobuf: 'Protocol Buffers',
+  proto: 'Protocol Buffers',
+  graphql: 'GraphQL',
+  gql: 'GraphQL',
   sql: 'SQL',
-  html: 'HTML',
-  css: 'CSS',
+  postgres: 'SQL',
+  postgresql: 'SQL',
+  mysql: 'SQL',
+  sqlite: 'SQL',
+  prisma: 'Prisma schema',
   python: 'Python',
   py: 'Python',
+  go: 'Go',
+  golang: 'Go',
+  rust: 'Rust',
+  rs: 'Rust',
+  java: 'Java',
+  kotlin: 'Kotlin',
+  kt: 'Kotlin',
+  kts: 'Kotlin',
+  swift: 'Swift',
+  c: 'C',
+  cpp: 'C++',
+  'c++': 'C++',
+  cc: 'C++',
+  cxx: 'C++',
+  csharp: 'C sharp',
+  cs: 'C sharp',
+  'c#': 'C sharp',
+  php: 'PHP',
+  ruby: 'Ruby',
+  rb: 'Ruby',
+  dart: 'Dart',
+  scala: 'Scala',
+  elixir: 'Elixir',
+  ex: 'Elixir',
+  exs: 'Elixir',
+  lua: 'Lua',
+  r: 'R',
+  perl: 'Perl',
+  pl: 'Perl',
+  haskell: 'Haskell',
+  hs: 'Haskell',
+  clojure: 'Clojure',
+  clj: 'Clojure',
+  zig: 'Zig',
+  terraform: 'Terraform',
+  tf: 'Terraform',
+  hcl: 'Terraform',
+  nginx: 'Nginx config',
+  apache: 'Apache config',
+  makefile: 'Makefile',
+  make: 'Makefile',
+  cmake: 'CMake',
+  diff: 'diff',
+  patch: 'diff',
+  http: 'HTTP request',
+  rest: 'HTTP request',
+  regex: 'regular expression',
+  regexp: 'regular expression',
+  latex: 'LaTeX',
+  tex: 'LaTeX',
+  mermaid: 'Mermaid diagram',
   markdown: 'Markdown',
   md: 'Markdown',
+  mdx: 'MDX',
   dotenv: 'environment config',
+  env: 'environment config',
+  'ssh-config': 'SSH config',
 }
+
+const CODE_CUE_SOURCE = 'Read the [^\\n.]+? in the article\\.'
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -97,7 +221,14 @@ function parseFrontmatter(content) {
   const getField = (key) => {
     const m = rawFrontmatter.match(new RegExp(`^${key}:\\s*(.+)$`, 'm'))
     if (!m) return undefined
-    return m[1].trim().replace(/^['"]|['"]$/g, '')
+    const raw = m[1].trim()
+    if (
+      (raw.startsWith("'") && raw.endsWith("'")) ||
+      (raw.startsWith('"') && raw.endsWith('"'))
+    ) {
+      return raw.slice(1, -1)
+    }
+    return raw.replace(/\s+#.*$/, '').trim()
   }
 
   return {
@@ -105,11 +236,8 @@ function parseFrontmatter(content) {
     body,
     fields: {
       title: getField('title'),
-      source: getField('source'),
-      externalUrl: getField('externalUrl'),
       audioUrl: getField('audioUrl'),
-      audioDuration: getField('audioDuration'),
-      draft: getField('draft') === 'true',
+      draft: /^true$/i.test(getField('draft') ?? ''),
     },
   }
 }
@@ -129,20 +257,26 @@ function codeBlockCue(lang) {
 function mdxToSpeechScript(title, mdxBody) {
   let text = mdxBody
 
-  // Replace fenced code blocks (``` or ~~~) with a natural spoken cue
+  // Replace fenced code blocks (3+ backticks or tildes, optional info metadata) with a natural spoken cue
   text = text.replace(
-    /^(?:```|~~~)([a-zA-Z0-9_+-]*)\s*\r?\n[\s\S]*?^(?:```|~~~)\s*$/gm,
-    (_, lang) => `\n\n${codeBlockCue(lang)}\n\n`
+    /^(`{3,}|~{3,})([a-zA-Z0-9_+-]*)[^\r\n]*\r?\n[\s\S]*?^\1\s*$/gm,
+    (_, _fence, lang) => `\n\n${codeBlockCue(lang)}\n\n`
   )
 
   // Collapse back-to-back code block cues if two snippets were adjacent
   text = text.replace(
-    /(Read the [^\n.]+? in the article\.)(?:\s*\n+\s*Read the [^\n.]+? in the article\.)+/g,
+    new RegExp(
+      `(${CODE_CUE_SOURCE})(?:[^\\S\\n]*\\n+\\s*${CODE_CUE_SOURCE})+`,
+      'g'
+    ),
     '$1'
   )
 
-  // Remove JSX / HTML imports or tags that shouldn't be spoken
-  text = text.replace(/^import\s+.+$/gm, '')
+  // Remove JSX / HTML imports (single-line or braced multiline) and tags that shouldn't be spoken
+  text = text.replace(
+    /^import\s+(?:(?:\{[^}]*\}|[^\r\n]*?)\s+from\s+['"][^'"\r\n]+['"]|['"][^'"\r\n]+['"]);?\s*$/gm,
+    ''
+  )
   text = text.replace(/!\[[^\]]*\]\([^)]*\)/g, '') // images
   text = text.replace(/<[^>]+>/g, ' ')
 
@@ -166,33 +300,59 @@ function mdxToSpeechScript(title, mdxBody) {
   text = text.replace(/^>\s?/gm, '')
   text = text.replace(/^\s*[-*+]\s+/gm, '')
   text = text.replace(/^\s*\d+\.\s+/gm, '')
+  text = text.replace(/``([^`]+)``/g, '$1')
   text = text.replace(/`([^`]+)`/g, '$1')
   text = text.replace(/\*\*([^*]+)\*\*/g, '$1')
   text = text.replace(/\*([^*]+)\*/g, '$1')
-  text = text.replace(/_([^_]+)_/g, '$1')
+  text = text.replace(/(?<![a-zA-Z0-9])_([^_]+)_(?![a-zA-Z0-9])/g, '$1')
   text = text.replace(/\\([{}[\]()\\*_#+-])/g, '$1')
 
   // Normalize symbols for cleaner pronunciation and valid Edge TTS SSML
   text = text
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;|&#39;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&mdash;/g, ', ')
+    .replace(/&ndash;/g, ', ')
+    .replace(/&hellip;/g, '...')
     .replace(/&lt;/g, ' less than ')
     .replace(/&gt;/g, ' greater than ')
     .replace(/&amp;/g, ' and ')
     .replace(/&/g, ' and ')
     .replace(/[<>]/g, ' ')
+    .replace(/\s*×\s*/g, ' times ')
     .replace(/\s*→\s*/g, ' to ')
     .replace(/\s*[—–]\s*/g, ', ')
-    .replace(/[\u00a0\u200a]/g, ' ')
+    .replace(/[\u00a0\u200a\u200b]/g, ' ')
     .replace(/[ \t]+/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
     .trim()
 
   const cleanTitle = title
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;|&#39;/g, "'")
     .replace(/&amp;/g, ' and ')
     .replace(/&/g, ' and ')
     .replace(/[<>]/g, ' ')
     .trim()
     .replace(/[.!?]+$/, '')
   return `${cleanTitle}.\n\n${text}`
+}
+
+function splitOversizedSegment(segment, maxChars) {
+  const words = segment.trim().split(/\s+/)
+  const parts = []
+  let acc = ''
+  for (const word of words) {
+    if (acc && acc.length + 1 + word.length > maxChars) {
+      parts.push(acc)
+      acc = word
+    } else {
+      acc = acc ? `${acc} ${word}` : word
+    }
+  }
+  if (acc) parts.push(acc)
+  return parts
 }
 
 function splitIntoChunks(text, maxChars = MAX_CHUNK_CHARS) {
@@ -214,10 +374,22 @@ function splitIntoChunks(text, maxChars = MAX_CHUNK_CHARS) {
       pushCurrent()
       const sentences = para.match(/[^.!?]+[.!?]+(?:\s+|$)|[^.!?]+$/g) ?? [para]
       for (const sentence of sentences) {
-        if ((current + ' ' + sentence).length > maxChars) {
+        const trimmedSentence = sentence.trim()
+        if (!trimmedSentence) continue
+        if (trimmedSentence.length > maxChars) {
+          pushCurrent()
+          for (const piece of splitOversizedSegment(
+            trimmedSentence,
+            maxChars
+          )) {
+            chunks.push(piece)
+          }
+          continue
+        }
+        if ((current + ' ' + trimmedSentence).length > maxChars) {
           pushCurrent()
         }
-        current = current ? `${current} ${sentence.trim()}` : sentence.trim()
+        current = current ? `${current} ${trimmedSentence}` : trimmedSentence
       }
       pushCurrent()
       continue
@@ -311,39 +483,47 @@ async function encodeToWebmOpus(mp3Buffer, slug) {
     await fs.writeFile(inPath, mp3Buffer)
 
     // Opus 24 kbps mono VBR (voip) — crisp spoken voice at ~half the size of 48k MP3
-    await execFileAsync('ffmpeg', [
-      '-y',
-      '-v',
-      'error',
-      '-i',
-      inPath,
-      '-vn',
-      '-c:a',
-      'libopus',
-      '-b:a',
-      '24k',
-      '-vbr',
-      'on',
-      '-application',
-      'voip',
-      '-ac',
-      '1',
-      '-ar',
-      '24000',
-      outPath,
-    ])
+    await execFileAsync(
+      'ffmpeg',
+      [
+        '-y',
+        '-v',
+        'error',
+        '-i',
+        inPath,
+        '-vn',
+        '-c:a',
+        'libopus',
+        '-b:a',
+        '24k',
+        '-vbr',
+        'on',
+        '-application',
+        'voip',
+        '-ac',
+        '1',
+        '-ar',
+        '24000',
+        outPath,
+      ],
+      { timeout: FFMPEG_TIMEOUT_MS }
+    )
 
     let durationSeconds = (mp3Buffer.length * 8) / 48_000
     try {
-      const { stdout } = await execFileAsync('ffprobe', [
-        '-v',
-        'error',
-        '-show_entries',
-        'format=duration',
-        '-of',
-        'default=noprint_wrappers=1:nokey=1',
-        outPath,
-      ])
+      const { stdout } = await execFileAsync(
+        'ffprobe',
+        [
+          '-v',
+          'error',
+          '-show_entries',
+          'format=duration',
+          '-of',
+          'default=noprint_wrappers=1:nokey=1',
+          outPath,
+        ],
+        { timeout: FFMPEG_TIMEOUT_MS }
+      )
       const parsed = Number.parseFloat(stdout.trim())
       if (Number.isFinite(parsed) && parsed > 0) {
         durationSeconds = parsed
@@ -382,11 +562,20 @@ function createR2Client() {
   let endpoint
   if (/^https?:\/\//i.test(rawAccountOrEndpoint)) {
     const parsed = new URL(rawAccountOrEndpoint)
+    if (parsed.protocol !== 'https:') {
+      throw new Error(
+        `Refusing insecure R2 endpoint protocol "${parsed.protocol}". Expected https://.`
+      )
+    }
     endpoint = parsed.origin
-  } else if (rawAccountOrEndpoint.includes('.r2.cloudflarestorage.com')) {
-    endpoint = `https://${rawAccountOrEndpoint.replace(/\/.*$/, '')}`
   } else {
-    endpoint = `https://${rawAccountOrEndpoint}.r2.cloudflarestorage.com`
+    if (/[@#?\s]/.test(rawAccountOrEndpoint)) {
+      throw new Error('Invalid R2_ACCOUNT_ID format.')
+    }
+    const host = rawAccountOrEndpoint.includes('.r2.cloudflarestorage.com')
+      ? rawAccountOrEndpoint.replace(/\/.*$/, '')
+      : `${rawAccountOrEndpoint}.r2.cloudflarestorage.com`
+    endpoint = new URL(`https://${host}`).origin
   }
 
   const client = new S3Client({
@@ -416,15 +605,26 @@ async function cleanR2Prefix(r2, prefix = 'blog/') {
       .filter((k) => Boolean(k))
 
     if (keys.length > 0) {
-      await r2.client.send(
+      const deleteRes = await r2.client.send(
         new DeleteObjectsCommand({
           Bucket: r2.bucket,
           Delete: { Objects: keys.map((Key) => ({ Key })) },
         })
       )
-      deletedTotal += keys.length
+      const failedKeys = new Set(
+        (deleteRes.Errors ?? []).map((e) => e.Key).filter(Boolean)
+      )
+      if (failedKeys.size > 0) {
+        console.error(
+          `Failed to delete ${failedKeys.size} object(s) from R2:`,
+          deleteRes.Errors
+        )
+      }
       for (const k of keys) {
-        console.log(`[deleted from R2] ${k}`)
+        if (!failedKeys.has(k)) {
+          deletedTotal += 1
+          console.log(`[deleted from R2] ${k}`)
+        }
       }
     }
 
@@ -440,16 +640,22 @@ async function cleanR2Prefix(r2, prefix = 'blog/') {
 
 function updateFrontmatterAudio(rawFrontmatter, audioUrl, audioDuration) {
   let fm = rawFrontmatter.trimEnd()
+  const serializedUrl = JSON.stringify(audioUrl)
+  const serializedDuration = JSON.stringify(audioDuration)
+
   if (/^audioUrl:/m.test(fm)) {
-    fm = fm.replace(/^audioUrl:.*$/m, `audioUrl: '${audioUrl}'`)
+    fm = fm.replace(/^audioUrl:.*$/m, () => `audioUrl: ${serializedUrl}`)
   } else {
-    fm += `\naudioUrl: '${audioUrl}'`
+    fm += `\naudioUrl: ${serializedUrl}`
   }
 
   if (/^audioDuration:/m.test(fm)) {
-    fm = fm.replace(/^audioDuration:.*$/m, `audioDuration: '${audioDuration}'`)
+    fm = fm.replace(
+      /^audioDuration:.*$/m,
+      () => `audioDuration: ${serializedDuration}`
+    )
   } else {
-    fm += `\naudioDuration: '${audioDuration}'`
+    fm += `\naudioDuration: ${serializedDuration}`
   }
 
   return fm
@@ -472,21 +678,33 @@ async function main() {
     await cleanR2Prefix(r2, 'blog/')
   }
 
+  if (isLocalOnly && !isDryRun) {
+    await fs.mkdir(LOCAL_AUDIO_DIR, { recursive: true })
+  }
+
   const files = (await fs.readdir(BLOG_DIR))
     .filter(
       (f) => (f.endsWith('.mdx') || f.endsWith('.md')) && !f.startsWith('_')
     )
     .sort()
 
+  const targetFiles = slugArg
+    ? files.filter((f) => f.replace(/\.(mdx|md)$/, '') === slugArg)
+    : files
+
+  if (slugArg && targetFiles.length === 0) {
+    console.error(`No blog post matched --slug=${slugArg}.`)
+    process.exit(1)
+  }
+
   let generated = 0
   let skipped = 0
+  const cueRegex = new RegExp(CODE_CUE_SOURCE, 'g')
 
-  for (const file of files) {
+  for (const file of targetFiles) {
     if (limit !== null && generated >= limit) break
 
     const slug = file.replace(/\.(mdx|md)$/, '')
-    if (slugArg && slug !== slugArg) continue
-
     const fullPath = path.join(BLOG_DIR, file)
     const content = await fs.readFile(fullPath, 'utf8')
     const { rawFrontmatter, body, fields } = parseFrontmatter(content)
@@ -503,9 +721,7 @@ async function main() {
     }
 
     const script = mdxToSpeechScript(fields.title ?? slug, body)
-    const codeCueCount = (
-      script.match(/Read the [^\n.]+? in the article\./g) ?? []
-    ).length
+    const codeCueCount = (script.match(cueRegex) ?? []).length
 
     if (isDryRun) {
       console.log(
@@ -526,7 +742,6 @@ async function main() {
     const sizeMb = (webmBuffer.length / (1024 * 1024)).toFixed(2)
 
     if (isLocalOnly) {
-      await fs.mkdir(LOCAL_AUDIO_DIR, { recursive: true })
       const localPath = path.join(LOCAL_AUDIO_DIR, `${slug}.webm`)
       await fs.writeFile(localPath, webmBuffer)
       console.log(

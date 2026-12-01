@@ -41,24 +41,153 @@ function decodeEntities(str) {
       /&(amp|lt|gt|quot|#39|apos|nbsp|mdash|ndash|hellip|lsquo|rsquo|ldquo|rdquo);/g,
       (m) => named[m] ?? m
     )
-    .replace(/&#x([0-9a-f]+);/gi, (_, hex) =>
-      String.fromCodePoint(parseInt(hex, 16))
+    .replace(/&#x([0-9a-f]+);/gi, (m, hex) => {
+      const cp = parseInt(hex, 16)
+      return cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : m
+    })
+    .replace(/&#(\d+);/g, (m, dec) => {
+      const cp = parseInt(dec, 10)
+      return cp >= 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : m
+    })
+    .replace(/\r\n?/g, '\n')
+}
+
+function normalizeCodeText(str) {
+  return str
+    .replace(/[\u00a0\u200a]/g, ' ')
+    .replace(/\u200b/g, '')
+    .replace(/[“”]/g, '"')
+    .replace(/[‘’]/g, "'")
+}
+
+function escapeProseSegment(segment) {
+  return segment
+    .replace(/(\\*)([{}])/g, (_, bs, ch) =>
+      bs.length % 2 === 0 ? `${bs}\\${ch}` : `${bs}${ch}`
     )
-    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)))
+    .replace(/</g, '&lt;')
+    .replace(
+      /^([ \t]*)(import|export)(?=\s*[*{'"]|\s*\/[/*]|\s+(?:default|const|let|var|function|async|class|type|interface)\b|\s+[\w$]+\s*(?:,[^\n;]*\bfrom\s*['"]|from\s*['"]))/gm,
+      '$1`$2`'
+    )
 }
 
 function escapeMdxProse(text) {
-  // Preserve inline code spans while escaping MDX-unsafe characters in normal prose
-  return text
-    .split(/(`[^`]*`)/g)
-    .map((segment, index) => {
-      if (index % 2 === 1) return segment
-      return segment
-        .replace(/\{/g, '\\{')
-        .replace(/\}/g, '\\}')
-        .replace(/</g, '&lt;')
-    })
-    .join('')
+  // Preserve single-paragraph CommonMark inline code spans while escaping MDX-unsafe tokens in prose
+  const normalized = text.replace(/\r\n?/g, '\n')
+  const parts = []
+  let proseStart = 0
+  let i = 0
+
+  while (i < normalized.length) {
+    if (normalized[i] !== '`') {
+      i += 1
+      continue
+    }
+
+    let bs = 0
+    while (i - 1 - bs >= 0 && normalized[i - 1 - bs] === '\\') bs += 1
+
+    let openLen = 0
+    while (normalized[i + openLen] === '`') openLen += 1
+
+    if (bs % 2 === 1) {
+      i += openLen
+      continue
+    }
+
+    let j = i + openLen
+    let closedEnd = -1
+    while (j < normalized.length) {
+      if (normalized[j] === '\n') {
+        let k = j + 1
+        while (
+          k < normalized.length &&
+          (normalized[k] === ' ' || normalized[k] === '\t')
+        ) {
+          k += 1
+        }
+        if (k < normalized.length && normalized[k] === '\n') {
+          break
+        }
+        j += 1
+        continue
+      }
+      if (normalized[j] === '`') {
+        let closeLen = 0
+        while (normalized[j + closeLen] === '`') closeLen += 1
+        if (closeLen === openLen) {
+          closedEnd = j + closeLen
+          break
+        }
+        j += closeLen
+        continue
+      }
+      j += 1
+    }
+
+    if (closedEnd !== -1) {
+      parts.push(escapeProseSegment(normalized.slice(proseStart, i)))
+      parts.push(normalized.slice(i, closedEnd))
+      i = closedEnd
+      proseStart = closedEnd
+    } else {
+      i += openLen
+    }
+  }
+
+  parts.push(escapeProseSegment(normalized.slice(proseStart)))
+  return parts.join('')
+}
+
+function sanitizeMarkdownUrl(
+  rawUrl,
+  allowedProtocols = ['http:', 'https:'],
+  { allowRelative = false } = {}
+) {
+  const cleaned = decodeEntities(String(rawUrl ?? ''))
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .trim()
+  if (!cleaned) return ''
+
+  const encodeParensAndSpaces = (url) =>
+    url
+      .replace(/\s+/g, '%20')
+      .replace(/\(/g, '%28')
+      .replace(/\)/g, '%29')
+      .replace(/</g, '%3C')
+      .replace(/>/g, '%3E')
+      .replace(/\{/g, '%7B')
+      .replace(/\}/g, '%7D')
+
+  if (
+    allowRelative &&
+    cleaned.startsWith('/') &&
+    !/^\/[\/\\]/.test(cleaned) &&
+    !cleaned.includes('\\')
+  ) {
+    return encodeParensAndSpaces(cleaned)
+  }
+
+  try {
+    const parsed = new URL(cleaned)
+    if (!allowedProtocols.includes(parsed.protocol)) return ''
+    return encodeParensAndSpaces(parsed.toString())
+  } catch {
+    return ''
+  }
+}
+
+function sanitizeImageAlt(alt) {
+  return String(alt ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/\\/g, '\\\\')
+    .replace(/\[/g, '\\[')
+    .replace(/\]/g, '\\]')
+    .replace(/\{/g, '\\{')
+    .replace(/\}/g, '\\}')
+    .replace(/</g, '&lt;')
 }
 
 function cleanMediumUrl(url) {
@@ -108,15 +237,25 @@ function estimateReadingTime(text) {
 }
 
 function inlineHtmlToMarkdown(html) {
-  let out = html
+  let out = String(html ?? '').replace(/\r\n?/g, '\n')
 
   // Inline code first so we don't mangle characters inside it
   const codePlaceholders = []
   out = out.replace(/<code[^>]*>([\s\S]*?)<\/code>/gi, (_, inner) => {
-    const cleaned = decodeEntities(inner.replace(/<[^>]+>/g, ''))
-    const tick = cleaned.includes('`') ? '``' : '`'
+    const cleaned = normalizeCodeText(
+      decodeEntities(inner.replace(/<[^>]+>/g, ''))
+    ).replace(/[\r\n]+/g, ' ')
+    const maxTicks = (cleaned.match(/`+/g) ?? []).reduce(
+      (m, r) => Math.max(m, r.length),
+      0
+    )
+    const tick = '`'.repeat(maxTicks + 1)
+    const padded =
+      cleaned.startsWith('`') || cleaned.endsWith('`')
+        ? ` ${cleaned} `
+        : cleaned
     const token = `__INLINE_CODE_${codePlaceholders.length}__`
-    codePlaceholders.push(`${tick}${cleaned}${tick}`)
+    codePlaceholders.push(`${tick}${padded}${tick}`)
     return token
   })
 
@@ -128,9 +267,17 @@ function inlineHtmlToMarkdown(html) {
     /<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,
     (_, href, inner) => {
       const label = inlineHtmlToMarkdown(inner).trim()
-      const cleanHref = decodeEntities(href).trim()
+      const cleanHref = sanitizeMarkdownUrl(href, [
+        'http:',
+        'https:',
+        'mailto:',
+      ])
+      if (!cleanHref) return label
       if (!label) return cleanHref
-      if (label === cleanHref) return `[${cleanHref}](${cleanHref})`
+      const strippedLabel = label.replace(/^[_*]+|[_*]+$/g, '')
+      if (strippedLabel === decodeEntities(href).trim()) {
+        return `[${cleanHref}](${cleanHref})`
+      }
       return `[${label}](${cleanHref})`
     }
   )
@@ -158,8 +305,8 @@ function inlineHtmlToMarkdown(html) {
   out = out.replace(/<[^>]+>/g, '')
   out = decodeEntities(out)
 
-  // Normalize non-breaking and hair spaces that Medium injects
-  out = out.replace(/[\u00a0\u200a]/g, ' ')
+  // Normalize non-breaking, hair, and zero-width spaces that Medium injects
+  out = out.replace(/[\u00a0\u200a]/g, ' ').replace(/\u200b/g, '')
 
   // Collapse excess whitespace while keeping intentional line breaks
   out = out
@@ -167,18 +314,19 @@ function inlineHtmlToMarkdown(html) {
     .replace(/ *\n */g, '\n')
     .trim()
 
-  // Escape MDX-unsafe tokens in prose, then restore inline code placeholders
+  // Escape MDX-unsafe tokens in prose, then restore inline code placeholders in one pass
   out = escapeMdxProse(out)
-  codePlaceholders.forEach((snippet, i) => {
-    out = out.replace(`__INLINE_CODE_${i}__`, snippet)
-  })
+  out = out.replace(
+    /__INLINE_CODE_(\d+)__/g,
+    (m, i) => codePlaceholders[Number(i)] ?? m
+  )
 
   return out
 }
 
 function detectCodeLanguage(code) {
   const trimmed = code.trim()
-  if (!trimmed) return ''
+  if (!trimmed) return 'text'
   const lines = trimmed.split('\n')
   const firstLine = lines[0].trim()
 
@@ -201,7 +349,7 @@ function detectCodeLanguage(code) {
 
   // Dockerfile
   if (
-    /^(?:#.*\n)*\s*(?:FROM|WORKDIR|COPY|ADD|RUN|CMD|ENTRYPOINT|EXPOSE|ARG|ENV|USER|HEALTHCHECK)\s+/m.test(
+    /^\s*(?:FROM|WORKDIR|COPY|ADD|RUN|CMD|ENTRYPOINT|EXPOSE|ARG|ENV|USER|HEALTHCHECK)\s+/m.test(
       trimmed
     ) &&
     /(?:^|\n)\s*(?:FROM|WORKDIR|COPY|RUN|CMD|EXPOSE|ENTRYPOINT)\s+/.test(
@@ -211,28 +359,82 @@ function detectCodeLanguage(code) {
     return 'dockerfile'
   }
 
-  // Markdown with YAML frontmatter (e.g. agent config files like ---\ndescription: ...\n---)
+  // SSH config
+  if (
+    /^Host\s+\S+/m.test(trimmed) &&
+    /^\s+(?:HostName|User|IdentityFile|Port)\s+/im.test(trimmed)
+  ) {
+    return 'ssh-config'
+  }
+
+  // TOML
+  if (
+    /^\[[a-zA-Z0-9_.-]+\]\s*$/m.test(trimmed) &&
+    /^[a-zA-Z0-9_.-]+\s*=\s*.+$/m.test(trimmed) &&
+    !/[;{}]/.test(trimmed)
+  ) {
+    return 'toml'
+  }
+
+  // Protocol Buffers
+  if (
+    /^\s*syntax\s*=\s*["']proto[23]["'];/m.test(trimmed) ||
+    (/^\s*(?:message|service|enum)\s+[A-Z]\w*\s*\{/m.test(trimmed) &&
+      /=\s*\d+\s*;/m.test(trimmed))
+  ) {
+    return 'protobuf'
+  }
+
+  // Go
+  if (
+    /^\s*package\s+[a-z_]\w*\s*$/m.test(trimmed) ||
+    (/^\s*func\s+(?:\([^)]+\)\s*)?\w+\s*\(/m.test(trimmed) &&
+      (/\bfmt\./.test(trimmed) ||
+        /\btype\s+\w+\s+struct\b/.test(trimmed) ||
+        /:=/.test(trimmed))) ||
+    /\btype\s+[A-Z]\w*\s+struct\s*\{/.test(trimmed)
+  ) {
+    return 'go'
+  }
+
+  // Markdown with YAML frontmatter or heading structure
   if (/^---\n[\s\S]+?\n---(?:\n|$)/.test(trimmed)) {
     return 'markdown'
   }
 
   // YAML (docker-compose, GitHub Actions, config files)
   if (
-    /^(?:services|version|volumes|networks|environment|ports|depends_on|build|image|name|on|jobs|description|mode|model|tools|permission):/m.test(
+    /^(?:services|version|volumes|networks|environment|ports|depends_on|build|image|name|on|jobs|steps|uses|with|run|runs-on|description|mode|model|tools|permission|roles):/m.test(
       trimmed
     ) &&
-    !/[;{}]/.test(trimmed)
+    !/[;{}]/.test(trimmed.replace(/\$\{\{[\s\S]*?\}\}/g, ''))
   ) {
     return 'yaml'
   }
 
-  // HTML / XML
+  // XML / HTML
+  if (/^<\?xml\b/i.test(firstLine)) {
+    return 'xml'
+  }
   if (
     /^<(?:!DOCTYPE|html|head|body|div|section|form|script|link|meta)\b/i.test(
       firstLine
     )
   ) {
     return 'html'
+  }
+
+  // CSV (2+ non-empty rows with uniform comma-delimited columns)
+  const nonEmptyLines = lines.map((l) => l.trim()).filter(Boolean)
+  if (nonEmptyLines.length >= 2 && !/[;{}]/.test(trimmed)) {
+    const commaCounts = nonEmptyLines.map((l) => (l.match(/,/g) ?? []).length)
+    if (
+      commaCounts[0] >= 1 &&
+      commaCounts.every((c) => c === commaCounts[0]) &&
+      /^[a-zA-Z0-9_ "'-]+(,[a-zA-Z0-9_ "'-]+)+$/.test(nonEmptyLines[0])
+    ) {
+      return 'csv'
+    }
   }
 
   // SQL
@@ -246,7 +448,7 @@ function detectCodeLanguage(code) {
 
   // Bash / shell commands
   if (
-    /^(?:\$\s*)?(?:docker(?:-compose)?|git|npm|npx|pnpm|yarn|curl|ssh(?:-keygen|-add)?|gh|cd|ls|mkdir|rm|cp|mv|cat|echo|export|chmod|brew|apt|sudo|node|python3?|pip|redis-cli|mongosh|psql|code)\b/.test(
+    /^(?:\$\s*)?(?:docker(?:-compose)?|git|npm|npx|pnpm|yarn|bun|corepack|curl|ssh(?:-keygen|-add)?|gh|wsl|dpkg|tar|nano|cd|ls|mkdir|rm|cp|mv|cat|echo|export|chmod|brew|apt|sudo|node|python3?|pip|redis-cli|mongosh|psql|code)\b/.test(
       firstLine
     ) ||
     /^#!\s*\/bin\/(?:ba)?sh/.test(firstLine) ||
@@ -271,7 +473,7 @@ function detectCodeLanguage(code) {
     /\b(?:const|let|var)\s+[a-zA-Z_$][\w$]*\s*=/.test(trimmed) ||
     /\b(?:async\s+)?function\s+[a-zA-Z_$]/.test(trimmed) ||
     /\bclass\s+[A-Z]\w*(?:\s+extends\s+\w+)?\s*\{/.test(trimmed) ||
-    /\b(?:import\s+[\s\S]+?\s+from\s+['"]|export\s+(?:default|const|function|class|async)|require\(['"])/.test(
+    /\b(?:import\s+[^;\n{}]+?\s+from\s+['"]|export\s+(?:default|const|function|class|async)|require\(['"])/.test(
       trimmed
     ) ||
     /\b(?:console\.(?:log|error|warn)|app\.(?:get|post|put|delete|use)|new\s+[A-Z]\w*\(|return\s+|this\.\w+|=>\s*\{?)/.test(
@@ -283,7 +485,7 @@ function detectCodeLanguage(code) {
 
   // Python
   if (
-    /^(?:def\s+\w+\(|class\s+\w+[:(]|from\s+\w+\s+import\s+|import\s+\w+$)/m.test(
+    /^(?:def\s+\w+\(|class\s+\w+[:(]|from\s+\w+\s+import\s+|import\s+\w+$|@\w+\.)/m.test(
       trimmed
     ) &&
     !/[;{}]/.test(trimmed)
@@ -302,7 +504,59 @@ function detectCodeLanguage(code) {
     return 'dotenv'
   }
 
-  return ''
+  return 'text'
+}
+
+function getExplicitPreLang(attrs, inner = '') {
+  const classMatch = inner.match(
+    /<code\b[^>]*class=["'][^"']*language-([a-z0-9_+-]+)[^"']*["']/i
+  )
+  if (classMatch?.[1]) return classMatch[1].toLowerCase()
+  const dataMatch = attrs.match(/data-code-block-lang=["']([a-z0-9_+-]+)["']/i)
+  const dataLang = dataMatch?.[1]?.toLowerCase() ?? ''
+  return dataLang && !['none', 'plain', 'text'].includes(dataLang)
+    ? dataLang
+    : ''
+}
+
+function mergeAdjacentPreBlocks(html) {
+  const preRegex = /<pre\b([^>]*)>([\s\S]*?)<\/pre>/gi
+  const parts = []
+  let lastIndex = 0
+  let pending = null
+  let match
+
+  while ((match = preRegex.exec(html)) !== null) {
+    const [, attrs, inner] = match
+    const lang = getExplicitPreLang(attrs, inner)
+    const gap = html.slice(lastIndex, match.index)
+
+    if (pending && !/\S/.test(gap)) {
+      const canMerge = !pending.lang || !lang || pending.lang === lang
+      if (canMerge) {
+        pending.inner += `<br><br>${inner}`
+        if (!pending.lang && lang) {
+          pending.attrs = attrs
+          pending.lang = lang
+        }
+        lastIndex = preRegex.lastIndex
+        continue
+      }
+    }
+
+    if (pending) {
+      parts.push(`<pre${pending.attrs}>${pending.inner}</pre>`)
+    }
+    parts.push(gap)
+    pending = { attrs, inner, lang }
+    lastIndex = preRegex.lastIndex
+  }
+
+  if (pending) {
+    parts.push(`<pre${pending.attrs}>${pending.inner}</pre>`)
+  }
+  parts.push(html.slice(lastIndex))
+  return parts.join('')
 }
 
 function htmlToMdx(html) {
@@ -316,6 +570,9 @@ function htmlToMdx(html) {
     ''
   )
 
+  // Merge multi-paragraph <pre> blocks that Medium splits into consecutive elements
+  working = mergeAdjacentPreBlocks(working)
+
   // Extract fenced code blocks into placeholders so block processing won't touch them
   const blocks = []
   const stash = (md) => {
@@ -328,28 +585,22 @@ function htmlToMdx(html) {
   working = working.replace(
     /<pre\b([^>]*)>([\s\S]*?)<\/pre>/gi,
     (_, attrs, inner) => {
-      const langMatch = inner.match(
-        /<code\b[^>]*class=["'][^"']*language-([a-z0-9_+-]+)[^"']*["']/i
-      )
-      const dataLangMatch = attrs.match(
-        /data-code-block-lang=["']([a-z0-9_+-]+)["']/i
-      )
+      const explicitLang = getExplicitPreLang(attrs, inner)
       const raw = inner
         .replace(/<br\s*\/?>/gi, '\n')
         .replace(/<\/?code[^>]*>/gi, '')
         .replace(/<[^>]+>/g, '')
-      const code = decodeEntities(raw)
-        .replace(/[\u00a0\u200a]/g, ' ')
-        .replace(/^\n+|\n+$/g, '')
-      const dataLang = dataLangMatch?.[1]?.toLowerCase()
-      const validDataLang =
-        dataLang && !['none', 'plain', 'text'].includes(dataLang)
-          ? dataLang
-          : ''
-      const lang = langMatch
-        ? langMatch[1]
-        : validDataLang || detectCodeLanguage(code)
-      const fence = code.includes('```') ? '~~~~' : '```'
+      const code = normalizeCodeText(decodeEntities(raw)).replace(
+        /^\n+|\n+$/g,
+        ''
+      )
+      const lang = explicitLang || detectCodeLanguage(code) || 'text'
+      const backtickRuns = code.match(/`+/g) ?? []
+      const maxBackticks = backtickRuns.reduce(
+        (m, r) => Math.max(m, r.length),
+        0
+      )
+      const fence = '`'.repeat(Math.max(3, maxBackticks + 1))
       return stash(`${fence}${lang}\n${code}\n${fence}`)
     }
   )
@@ -362,8 +613,12 @@ function htmlToMdx(html) {
       if (!imgMatch) return ''
       const srcMatch = imgMatch[0].match(/src=["']([^"']+)["']/i)
       if (!srcMatch) return ''
-      const src = decodeEntities(srcMatch[1])
-      if (src.includes('medium.com/_/stat')) return ''
+      const rawSrc = decodeEntities(srcMatch[1])
+      if (rawSrc.includes('medium.com/_/stat')) return ''
+      const src = sanitizeMarkdownUrl(rawSrc, ['http:', 'https:'], {
+        allowRelative: true,
+      })
+      if (!src) return ''
       const altMatch = imgMatch[0].match(/alt=["']([^"']*)["']/i)
       const captionMatch = inner.match(
         /<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/i
@@ -371,11 +626,12 @@ function htmlToMdx(html) {
       const caption = captionMatch
         ? inlineHtmlToMarkdown(captionMatch[1]).trim()
         : ''
-      const alt = decodeEntities(altMatch?.[1] ?? '').trim() || caption
-      const escapedAlt = alt.replace(/\[/g, '\\[').replace(/\]/g, '\\]')
+      const alt = sanitizeImageAlt(
+        decodeEntities(altMatch?.[1] ?? '').trim() || caption
+      )
       const md = caption
-        ? `![${escapedAlt}](${src})\n\n*${caption}*`
-        : `![${escapedAlt}](${src})`
+        ? `![${alt}](${src})\n\n*${caption}*`
+        : `![${alt}](${src})`
       return stash(md)
     }
   )
@@ -384,13 +640,14 @@ function htmlToMdx(html) {
   working = working.replace(/<img\b[^>]*>/gi, (tag) => {
     const srcMatch = tag.match(/src=["']([^"']+)["']/i)
     if (!srcMatch) return ''
-    const src = decodeEntities(srcMatch[1])
-    if (src.includes('medium.com/_/stat')) return ''
+    const rawSrc = decodeEntities(srcMatch[1])
+    if (rawSrc.includes('medium.com/_/stat')) return ''
+    const src = sanitizeMarkdownUrl(rawSrc, ['http:', 'https:'], {
+      allowRelative: true,
+    })
+    if (!src) return ''
     const altMatch = tag.match(/alt=["']([^"']*)["']/i)
-    const alt = decodeEntities(altMatch?.[1] ?? '')
-      .trim()
-      .replace(/\[/g, '\\[')
-      .replace(/\]/g, '\\]')
+    const alt = sanitizeImageAlt(decodeEntities(altMatch?.[1] ?? '').trim())
     return stash(`![${alt}](${src})`)
   })
 
@@ -451,14 +708,20 @@ function htmlToMdx(html) {
     return text ? stash(text) : ''
   })
 
-  // Strip any leftover wrapper tags (like <div>)
-  working = working.replace(/<[^>]+>/g, '').trim()
+  // Convert any leftover non-placeholder inline HTML/text safely through inlineHtmlToMarkdown
+  working = working
+    .split(/(__BLOCK_\d+__)/g)
+    .map((segment, index) =>
+      index % 2 === 1 ? segment : inlineHtmlToMarkdown(segment)
+    )
+    .join('')
+    .trim()
 
-  // Rehydrate blocks in order
-  let result = working
-  for (let i = 0; i < blocks.length; i += 1) {
-    result = result.replace(`__BLOCK_${i}__`, blocks[i])
-  }
+  // Rehydrate blocks in one pass
+  const result = working.replace(
+    /__BLOCK_(\d+)__/g,
+    (m, i) => blocks[Number(i)] ?? m
+  )
 
   return result.replace(/\n{3,}/g, '\n\n').trim()
 }
@@ -643,9 +906,30 @@ async function loadExportItems(exportDir) {
   return items
 }
 
+function resolveUniqueFilename(baseSlug, mediumId, usedFilenames) {
+  const candidates = [`${baseSlug}.mdx`]
+  if (mediumId) {
+    candidates.push(`${baseSlug}-${mediumId}.mdx`)
+  }
+  for (const candidate of candidates) {
+    if (!usedFilenames.has(candidate)) {
+      usedFilenames.add(candidate)
+      return candidate
+    }
+  }
+  let counter = 2
+  while (usedFilenames.has(`${baseSlug}-${counter}.mdx`)) {
+    counter += 1
+  }
+  const filename = `${baseSlug}-${counter}.mdx`
+  usedFilenames.add(filename)
+  return filename
+}
+
 async function processImportedItem(
   { title, subtitle = '', link, pubDate: rawPubDate, categories, rawHtml },
   existingPosts,
+  usedFilenames,
   stats
 ) {
   const cleanUrl = cleanMediumUrl(String(link))
@@ -671,7 +955,10 @@ async function processImportedItem(
   }
 
   const readingTime = estimateReadingTime(mdBody)
-  const pubDate = rawPubDate ? new Date(rawPubDate) : new Date()
+  const parsedPubDate = rawPubDate ? new Date(rawPubDate) : new Date()
+  const pubDate = Number.isNaN(parsedPubDate.getTime())
+    ? new Date()
+    : parsedPubDate
 
   const itemMediumId = extractMediumId(cleanUrl)
   const normalizedItemTitle = normalizeTitle(title)
@@ -703,22 +990,28 @@ async function processImportedItem(
     // Update frontmatter in place: switch to source: 'local', replace externalUrl with canonicalUrl, update readingTime
     let fm = existing.rawFrontmatter
     if (/^source:/m.test(fm)) {
-      fm = fm.replace(/^source:.*$/m, "source: 'local'")
+      fm = fm.replace(/^source:.*$/m, () => "source: 'local'")
     } else {
       fm += "\nsource: 'local'"
     }
 
     if (/^readingTime:/m.test(fm)) {
-      fm = fm.replace(/^readingTime:.*$/m, `readingTime: '${readingTime}'`)
+      fm = fm.replace(
+        /^readingTime:.*$/m,
+        () => `readingTime: ${yamlString(readingTime)}`
+      )
     } else {
-      fm += `\nreadingTime: '${readingTime}'`
+      fm += `\nreadingTime: ${yamlString(readingTime)}`
     }
 
     fm = fm.replace(/^externalUrl:.*\r?\n?/m, '').trimEnd()
     if (/^canonicalUrl:/m.test(fm)) {
-      fm = fm.replace(/^canonicalUrl:.*$/m, `canonicalUrl: '${cleanUrl}'`)
+      fm = fm.replace(
+        /^canonicalUrl:.*$/m,
+        () => `canonicalUrl: ${yamlString(cleanUrl)}`
+      )
     } else {
-      fm += `\ncanonicalUrl: '${cleanUrl}'`
+      fm += `\ncanonicalUrl: ${yamlString(cleanUrl)}`
     }
 
     const nextContent = `---\n${fm}\n---\n\n${mdBody}\n`
@@ -749,7 +1042,8 @@ async function processImportedItem(
   const description =
     plainDesc.length > 165 ? `${plainDesc.slice(0, 162).trimEnd()}…` : plainDesc
 
-  const filename = `${slugify(title)}.mdx`
+  const baseSlug = slugify(title) || itemMediumId || 'imported-post'
+  const filename = resolveUniqueFilename(baseSlug, itemMediumId, usedFilenames)
   const targetPath = path.join(BLOG_DIR, filename)
 
   const frontmatter = [
@@ -773,11 +1067,23 @@ async function processImportedItem(
     await fs.writeFile(targetPath, nextContent, 'utf8')
     console.log(`[created local] ${filename} (${readingTime})`)
   }
+  existingPosts.push({
+    file: filename,
+    fullPath: targetPath,
+    rawFrontmatter: frontmatter.slice(4, -4),
+    body: mdBody,
+    fields: {
+      title,
+      canonicalUrl: cleanUrl,
+      source: 'local',
+    },
+  })
   stats.created += 1
 }
 
 async function main() {
   const existingPosts = await loadExistingPosts()
+  const usedFilenames = new Set(existingPosts.map((p) => p.file))
   const stats = { updated: 0, created: 0, skipped: 0, paywalled: 0 }
 
   if (exportDirArg) {
@@ -789,7 +1095,7 @@ async function main() {
     )
 
     for (const item of items) {
-      await processImportedItem(item, existingPosts, stats)
+      await processImportedItem(item, existingPosts, usedFilenames, stats)
     }
   } else {
     const username = await resolveMediumUsername()
@@ -805,6 +1111,7 @@ async function main() {
 
     const response = await fetch(feedUrl, {
       headers: { Accept: 'application/rss+xml, application/xml, text/xml' },
+      signal: AbortSignal.timeout(15_000),
     })
     if (!response.ok) {
       console.error(`Failed to fetch feed: HTTP ${response.status}`)
@@ -812,7 +1119,7 @@ async function main() {
     }
 
     const xml = await response.text()
-    const parser = new XMLParser({ ignoreAttributes: false, trimValues: true })
+    const parser = new XMLParser({ ignoreAttributes: true, trimValues: true })
     const parsed = parser.parse(xml)
     const rawItems = parsed?.rss?.channel?.item
     const items = Array.isArray(rawItems)
@@ -839,6 +1146,7 @@ async function main() {
           rawHtml: item['content:encoded'] || item.description || '',
         },
         existingPosts,
+        usedFilenames,
         stats
       )
     }
