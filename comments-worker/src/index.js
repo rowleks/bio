@@ -3,12 +3,37 @@ const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const ALLOWED_REACTIONS = new Set(['like', 'love', 'insightful', 'fire'])
 const MAX_JSON_BODY_BYTES = 8192
+const SMALL_JSON_BODY_BYTES = 1024
 const ADMIN_SESSION_TTL_SECONDS = 2 * 60 * 60
 
 const RATE_LIMITS = {
   adminAuthFail: { max: 10, windowSec: 15 * 60 },
   commentPost: { max: 5, windowSec: 10 * 60 },
   reactionPost: { max: 30, windowSec: 60 },
+}
+
+const NO_STORE = { 'Cache-Control': 'no-store' }
+const PUBLIC_CACHE = {
+  'Cache-Control': 'public, max-age=15, stale-while-revalidate=60',
+}
+
+// Shared configuration for post and comment reactions. The SQL identifiers
+// are fixed constants (never user input), so they are safe to interpolate.
+const REACTION_TARGETS = {
+  post: {
+    table: 'post_reactions',
+    idColumn: 'post_slug',
+    invalidMessage: 'Invalid post slug.',
+    isValidId: (id) => SLUG_RE.test(id),
+    readId: (payload) => String(payload?.slug || '').trim(),
+  },
+  comment: {
+    table: 'comment_reactions',
+    idColumn: 'comment_id',
+    invalidMessage: 'Invalid comment id.',
+    isValidId: (id) => UUID_RE.test(id),
+    requireApprovedComment: true,
+  },
 }
 
 const enc = new TextEncoder()
@@ -63,12 +88,17 @@ function json(data, status, request, env, extraHeaders = {}) {
   })
 }
 
+function errorResponse(message, status, request, env, extraHeaders) {
+  return json({ error: message }, status, request, env, {
+    ...NO_STORE,
+    ...extraHeaders,
+  })
+}
+
 function rejectDisallowedCrossOrigin(request, env) {
   const origin = request.headers.get('Origin')
   if (origin && !isAllowedOrigin(origin, env)) {
-    return json({ error: 'Origin not allowed.' }, 403, request, env, {
-      'Cache-Control': 'no-store',
-    })
+    return errorResponse('Origin not allowed.', 403, request, env)
   }
   return null
 }
@@ -228,6 +258,63 @@ async function isRateLimitedWithoutIncrement(db, bucket, max) {
   }
 }
 
+function recordAdminAuthFailure(env, bucket, ctx) {
+  return checkRateLimit(
+    env.DB,
+    bucket,
+    RATE_LIMITS.adminAuthFail.max,
+    RATE_LIMITS.adminAuthFail.windowSec,
+    ctx
+  )
+}
+
+async function adminAuthPreCheck(request, env) {
+  const ipHash = await hashClientIp(request, env, 'admin-auth')
+  const bucket = `admin_auth:${ipHash}`
+  const { blocked, retryAfter } = await isRateLimitedWithoutIncrement(
+    env.DB,
+    bucket,
+    RATE_LIMITS.adminAuthFail.max
+  )
+  if (blocked) {
+    return {
+      bucket,
+      error: errorResponse(
+        'Too many failed attempts. Please try again later.',
+        429,
+        request,
+        env,
+        { 'Retry-After': String(retryAfter) }
+      ),
+    }
+  }
+  return { bucket, error: null }
+}
+
+async function requireAdmin(request, env, ctx) {
+  const { bucket, error } = await adminAuthPreCheck(request, env)
+  if (error) return error
+  if (!(await isAuthorizedAdmin(request, env))) {
+    await recordAdminAuthFailure(env, bucket, ctx)
+    return errorResponse('Unauthorized', 401, request, env)
+  }
+  return null
+}
+
+async function enforceRateLimit(request, env, ctx, bucket, limit, message) {
+  const { allowed, retryAfter } = await checkRateLimit(
+    env.DB,
+    bucket,
+    limit.max,
+    limit.windowSec,
+    ctx
+  )
+  if (allowed) return null
+  return errorResponse(message, 429, request, env, {
+    'Retry-After': String(retryAfter),
+  })
+}
+
 async function verifyTurnstile(token, clientIp, env) {
   if (typeof token !== 'string' || token.length === 0 || token.length > 2048) {
     return false
@@ -272,27 +359,12 @@ async function verifyTurnstile(token, clientIp, env) {
   }
 }
 
-async function getPostReactionMap(db, slug) {
+async function getReactionMap(db, targetType, targetId) {
+  const { table, idColumn } = REACTION_TARGETS[targetType]
   const map = emptyReactionMap()
   const { results } = await db
-    .prepare('SELECT reaction, count FROM post_reactions WHERE post_slug = ?')
-    .bind(slug)
-    .all()
-  for (const row of results || []) {
-    if (ALLOWED_REACTIONS.has(row.reaction)) {
-      map[row.reaction] = Number(row.count) || 0
-    }
-  }
-  return map
-}
-
-async function getCommentReactionMap(db, commentId) {
-  const map = emptyReactionMap()
-  const { results } = await db
-    .prepare(
-      'SELECT reaction, count FROM comment_reactions WHERE comment_id = ?'
-    )
-    .bind(commentId)
+    .prepare(`SELECT reaction, count FROM ${table} WHERE ${idColumn} = ?`)
+    .bind(targetId)
     .all()
   for (const row of results || []) {
     if (ALLOWED_REACTIONS.has(row.reaction)) {
@@ -331,6 +403,86 @@ async function applyReactionVote(
   return (delRes.meta?.changes ?? 0) > 0
 }
 
+// Handles both POST /reactions (post id from the body) and
+// POST /comments/:id/reactions (comment id from the URL).
+async function handleReactionVote(request, env, ctx, targetType, urlId) {
+  const target = REACTION_TARGETS[targetType]
+  const originErr = rejectDisallowedCrossOrigin(request, env)
+  if (originErr) return originErr
+
+  // A URL id is known (and validated) before rate limiting; a body id is
+  // only available after parsing. The target config owns that distinction.
+  if (!target.readId && !target.isValidId(urlId)) {
+    return errorResponse(target.invalidMessage, 400, request, env)
+  }
+
+  const voterHash = await hashClientIp(request, env, 'reaction')
+  const limited = await enforceRateLimit(
+    request,
+    env,
+    ctx,
+    `reaction_post:${voterHash}`,
+    RATE_LIMITS.reactionPost,
+    'Too many requests. Please slow down.'
+  )
+  if (limited) return limited
+
+  const parsed = await readJsonBody(request, SMALL_JSON_BODY_BYTES)
+  if (parsed.error) {
+    return errorResponse(parsed.error, parsed.status, request, env)
+  }
+
+  const payload = parsed.data
+  const targetId = target.readId ? target.readId(payload) : urlId
+  if (target.readId && !target.isValidId(targetId)) {
+    return errorResponse(target.invalidMessage, 400, request, env)
+  }
+
+  const reaction = String(payload?.reaction || '').trim()
+  const delta = Number(payload?.delta)
+
+  if (!ALLOWED_REACTIONS.has(reaction)) {
+    return errorResponse('Invalid reaction.', 400, request, env)
+  }
+  if (delta !== 1 && delta !== -1) {
+    return errorResponse('Delta must be 1 or -1.', 400, request, env)
+  }
+
+  if (target.requireApprovedComment) {
+    const exists = await env.DB.prepare(
+      'SELECT id FROM comments WHERE id = ? AND status = ?'
+    )
+      .bind(targetId, 'approved')
+      .first()
+    if (!exists) {
+      return errorResponse('Comment not found.', 404, request, env)
+    }
+  }
+
+  const changed = await applyReactionVote(
+    env.DB,
+    targetType,
+    targetId,
+    reaction,
+    delta,
+    voterHash
+  )
+  if (changed) {
+    const initial = delta > 0 ? 1 : 0
+    await env.DB.prepare(
+      `INSERT INTO ${target.table} (${target.idColumn}, reaction, count)
+             VALUES (?, ?, ?)
+             ON CONFLICT (${target.idColumn}, reaction)
+             DO UPDATE SET count = MAX(0, count + ?)`
+    )
+      .bind(targetId, reaction, initial, delta)
+      .run()
+  }
+
+  const reactions = await getReactionMap(env.DB, targetType, targetId)
+  return json({ reactions }, 200, request, env, NO_STORE)
+}
+
 export default {
   async fetch(request, env, ctx) {
     try {
@@ -344,40 +496,19 @@ export default {
       }
 
       if (url.pathname === '/health' && request.method === 'GET') {
-        return json({ ok: true }, 200, request, env, {
-          'Cache-Control': 'no-store',
-        })
+        return json({ ok: true }, 200, request, env, NO_STORE)
       }
 
       if (url.pathname === '/admin/session' && request.method === 'POST') {
         const originErr = rejectDisallowedCrossOrigin(request, env)
         if (originErr) return originErr
 
-        const ipHash = await hashClientIp(request, env, 'admin-auth')
-        const bucket = `admin_auth:${ipHash}`
-        const preCheck = await isRateLimitedWithoutIncrement(
-          env.DB,
-          bucket,
-          RATE_LIMITS.adminAuthFail.max
-        )
-        if (preCheck.blocked) {
-          return json(
-            { error: 'Too many failed attempts. Please try again later.' },
-            429,
-            request,
-            env,
-            {
-              'Cache-Control': 'no-store',
-              'Retry-After': String(preCheck.retryAfter),
-            }
-          )
-        }
+        const { bucket, error } = await adminAuthPreCheck(request, env)
+        if (error) return error
 
-        const parsed = await readJsonBody(request, 1024)
+        const parsed = await readJsonBody(request, SMALL_JSON_BODY_BYTES)
         if (parsed.error) {
-          return json({ error: parsed.error }, parsed.status, request, env, {
-            'Cache-Control': 'no-store',
-          })
+          return errorResponse(parsed.error, parsed.status, request, env)
         }
 
         const provided = String(parsed.data?.secret || '').trim()
@@ -387,65 +518,23 @@ export default {
           (await timingSafeEqual(provided, expected))
 
         if (!valid) {
-          await checkRateLimit(
-            env.DB,
-            bucket,
-            RATE_LIMITS.adminAuthFail.max,
-            RATE_LIMITS.adminAuthFail.windowSec,
-            ctx
-          )
-          return json({ error: 'Invalid admin secret.' }, 401, request, env, {
-            'Cache-Control': 'no-store',
-          })
+          await recordAdminAuthFailure(env, bucket, ctx)
+          return errorResponse('Invalid admin secret.', 401, request, env)
         }
 
         const session = await createAdminSessionToken(expected)
-        return json(session, 200, request, env, {
-          'Cache-Control': 'no-store',
-        })
+        return json(session, 200, request, env, NO_STORE)
       }
 
       if (url.pathname === '/admin/comments' && request.method === 'GET') {
-        const ipHash = await hashClientIp(request, env, 'admin-auth')
-        const bucket = `admin_auth:${ipHash}`
-        const preCheck = await isRateLimitedWithoutIncrement(
-          env.DB,
-          bucket,
-          RATE_LIMITS.adminAuthFail.max
-        )
-        if (preCheck.blocked) {
-          return json(
-            { error: 'Too many failed attempts. Please try again later.' },
-            429,
-            request,
-            env,
-            {
-              'Cache-Control': 'no-store',
-              'Retry-After': String(preCheck.retryAfter),
-            }
-          )
-        }
-
-        if (!(await isAuthorizedAdmin(request, env))) {
-          await checkRateLimit(
-            env.DB,
-            bucket,
-            RATE_LIMITS.adminAuthFail.max,
-            RATE_LIMITS.adminAuthFail.windowSec,
-            ctx
-          )
-          return json({ error: 'Unauthorized' }, 401, request, env, {
-            'Cache-Control': 'no-store',
-          })
-        }
+        const denied = await requireAdmin(request, env, ctx)
+        if (denied) return denied
 
         const { results } = await env.DB.prepare(
           'SELECT id, post_slug, parent_id, author_name, body, status, created_at FROM comments ORDER BY created_at DESC LIMIT 200'
         ).all()
 
-        return json({ comments: results || [] }, 200, request, env, {
-          'Cache-Control': 'no-store',
-        })
+        return json({ comments: results || [] }, 200, request, env, NO_STORE)
       }
 
       if (
@@ -455,46 +544,14 @@ export default {
         const originErr = rejectDisallowedCrossOrigin(request, env)
         if (originErr) return originErr
 
-        const ipHash = await hashClientIp(request, env, 'admin-auth')
-        const bucket = `admin_auth:${ipHash}`
-        const preCheck = await isRateLimitedWithoutIncrement(
-          env.DB,
-          bucket,
-          RATE_LIMITS.adminAuthFail.max
-        )
-        if (preCheck.blocked) {
-          return json(
-            { error: 'Too many failed attempts. Please try again later.' },
-            429,
-            request,
-            env,
-            {
-              'Cache-Control': 'no-store',
-              'Retry-After': String(preCheck.retryAfter),
-            }
-          )
-        }
-
-        if (!(await isAuthorizedAdmin(request, env))) {
-          await checkRateLimit(
-            env.DB,
-            bucket,
-            RATE_LIMITS.adminAuthFail.max,
-            RATE_LIMITS.adminAuthFail.windowSec,
-            ctx
-          )
-          return json({ error: 'Unauthorized' }, 401, request, env, {
-            'Cache-Control': 'no-store',
-          })
-        }
+        const denied = await requireAdmin(request, env, ctx)
+        if (denied) return denied
 
         const id = safeDecodeParam(
           url.pathname.slice('/admin/comments/'.length)
         )
         if (!id || !UUID_RE.test(id)) {
-          return json({ error: 'Invalid comment id.' }, 400, request, env, {
-            'Cache-Control': 'no-store',
-          })
+          return errorResponse('Invalid comment id.', 400, request, env)
         }
 
         await env.DB.batch([
@@ -512,9 +569,7 @@ export default {
           ).bind(id, id),
         ])
 
-        return json({ ok: true, deletedId: id }, 200, request, env, {
-          'Cache-Control': 'no-store',
-        })
+        return json({ ok: true, deletedId: id }, 200, request, env, NO_STORE)
       }
 
       if (url.pathname === '/reactions' && request.method === 'GET') {
@@ -522,185 +577,25 @@ export default {
         if (!SLUG_RE.test(slug)) {
           return json({ error: 'Invalid post slug.' }, 400, request, env)
         }
-        const reactions = await getPostReactionMap(env.DB, slug)
-        return json({ reactions }, 200, request, env, {
-          'Cache-Control': 'public, max-age=15, stale-while-revalidate=60',
-        })
+        const reactions = await getReactionMap(env.DB, 'post', slug)
+        return json({ reactions }, 200, request, env, PUBLIC_CACHE)
       }
 
       if (url.pathname === '/reactions' && request.method === 'POST') {
-        const originErr = rejectDisallowedCrossOrigin(request, env)
-        if (originErr) return originErr
-
-        const voterHash = await hashClientIp(request, env, 'reaction')
-        const limit = await checkRateLimit(
-          env.DB,
-          `reaction_post:${voterHash}`,
-          RATE_LIMITS.reactionPost.max,
-          RATE_LIMITS.reactionPost.windowSec,
-          ctx
-        )
-        if (!limit.allowed) {
-          return json(
-            { error: 'Too many requests. Please slow down.' },
-            429,
-            request,
-            env,
-            {
-              'Cache-Control': 'no-store',
-              'Retry-After': String(limit.retryAfter),
-            }
-          )
-        }
-
-        const parsed = await readJsonBody(request, 1024)
-        if (parsed.error) {
-          return json({ error: parsed.error }, parsed.status, request, env, {
-            'Cache-Control': 'no-store',
-          })
-        }
-
-        const payload = parsed.data
-        const slug = String(payload?.slug || '').trim()
-        const reaction = String(payload?.reaction || '').trim()
-        const delta = Number(payload?.delta)
-
-        if (!SLUG_RE.test(slug)) {
-          return json({ error: 'Invalid post slug.' }, 400, request, env, {
-            'Cache-Control': 'no-store',
-          })
-        }
-        if (!ALLOWED_REACTIONS.has(reaction)) {
-          return json({ error: 'Invalid reaction.' }, 400, request, env, {
-            'Cache-Control': 'no-store',
-          })
-        }
-        if (delta !== 1 && delta !== -1) {
-          return json({ error: 'Delta must be 1 or -1.' }, 400, request, env, {
-            'Cache-Control': 'no-store',
-          })
-        }
-
-        const changed = await applyReactionVote(
-          env.DB,
-          'post',
-          slug,
-          reaction,
-          delta,
-          voterHash
-        )
-
-        if (changed) {
-          const initial = delta > 0 ? 1 : 0
-          await env.DB.prepare(
-            `INSERT INTO post_reactions (post_slug, reaction, count)
-             VALUES (?, ?, ?)
-             ON CONFLICT (post_slug, reaction)
-             DO UPDATE SET count = MAX(0, count + ?)`
-          )
-            .bind(slug, reaction, initial, delta)
-            .run()
-        }
-
-        const reactions = await getPostReactionMap(env.DB, slug)
-        return json({ reactions }, 200, request, env, {
-          'Cache-Control': 'no-store',
-        })
+        return handleReactionVote(request, env, ctx, 'post')
       }
 
       const commentReactionMatch = url.pathname.match(
         /^\/comments\/([^/]+)\/reactions$/
       )
       if (commentReactionMatch && request.method === 'POST') {
-        const originErr = rejectDisallowedCrossOrigin(request, env)
-        if (originErr) return originErr
-
-        const commentId = safeDecodeParam(commentReactionMatch[1])
-        if (!commentId || !UUID_RE.test(commentId)) {
-          return json({ error: 'Invalid comment id.' }, 400, request, env, {
-            'Cache-Control': 'no-store',
-          })
-        }
-
-        const voterHash = await hashClientIp(request, env, 'reaction')
-        const limit = await checkRateLimit(
-          env.DB,
-          `reaction_post:${voterHash}`,
-          RATE_LIMITS.reactionPost.max,
-          RATE_LIMITS.reactionPost.windowSec,
-          ctx
-        )
-        if (!limit.allowed) {
-          return json(
-            { error: 'Too many requests. Please slow down.' },
-            429,
-            request,
-            env,
-            {
-              'Cache-Control': 'no-store',
-              'Retry-After': String(limit.retryAfter),
-            }
-          )
-        }
-
-        const parsed = await readJsonBody(request, 1024)
-        if (parsed.error) {
-          return json({ error: parsed.error }, parsed.status, request, env, {
-            'Cache-Control': 'no-store',
-          })
-        }
-
-        const payload = parsed.data
-        const reaction = String(payload?.reaction || '').trim()
-        const delta = Number(payload?.delta)
-
-        if (!ALLOWED_REACTIONS.has(reaction)) {
-          return json({ error: 'Invalid reaction.' }, 400, request, env, {
-            'Cache-Control': 'no-store',
-          })
-        }
-        if (delta !== 1 && delta !== -1) {
-          return json({ error: 'Delta must be 1 or -1.' }, 400, request, env, {
-            'Cache-Control': 'no-store',
-          })
-        }
-
-        const exists = await env.DB.prepare(
-          'SELECT id FROM comments WHERE id = ? AND status = ?'
-        )
-          .bind(commentId, 'approved')
-          .first()
-        if (!exists) {
-          return json({ error: 'Comment not found.' }, 404, request, env, {
-            'Cache-Control': 'no-store',
-          })
-        }
-
-        const changed = await applyReactionVote(
-          env.DB,
+        return handleReactionVote(
+          request,
+          env,
+          ctx,
           'comment',
-          commentId,
-          reaction,
-          delta,
-          voterHash
+          safeDecodeParam(commentReactionMatch[1])
         )
-
-        if (changed) {
-          const initial = delta > 0 ? 1 : 0
-          await env.DB.prepare(
-            `INSERT INTO comment_reactions (comment_id, reaction, count)
-             VALUES (?, ?, ?)
-             ON CONFLICT (comment_id, reaction)
-             DO UPDATE SET count = MAX(0, count + ?)`
-          )
-            .bind(commentId, reaction, initial, delta)
-            .run()
-        }
-
-        const reactions = await getCommentReactionMap(env.DB, commentId)
-        return json({ reactions }, 200, request, env, {
-          'Cache-Control': 'no-store',
-        })
       }
 
       if (url.pathname === '/comments' && request.method === 'GET') {
@@ -737,9 +632,7 @@ export default {
           reactions: reactionById.get(row.id) || emptyReactionMap(),
         }))
 
-        return json({ comments }, 200, request, env, {
-          'Cache-Control': 'public, max-age=15, stale-while-revalidate=60',
-        })
+        return json({ comments }, 200, request, env, PUBLIC_CACHE)
       }
 
       if (url.pathname === '/comments' && request.method === 'POST') {
@@ -747,31 +640,19 @@ export default {
         if (originErr) return originErr
 
         const ipHash = await hashClientIp(request, env, 'comment')
-        const limit = await checkRateLimit(
-          env.DB,
+        const limited = await enforceRateLimit(
+          request,
+          env,
+          ctx,
           `comment_post:${ipHash}`,
-          RATE_LIMITS.commentPost.max,
-          RATE_LIMITS.commentPost.windowSec,
-          ctx
+          RATE_LIMITS.commentPost,
+          'Too many comments posted recently. Please wait a bit.'
         )
-        if (!limit.allowed) {
-          return json(
-            { error: 'Too many comments posted recently. Please wait a bit.' },
-            429,
-            request,
-            env,
-            {
-              'Cache-Control': 'no-store',
-              'Retry-After': String(limit.retryAfter),
-            }
-          )
-        }
+        if (limited) return limited
 
         const parsed = await readJsonBody(request, MAX_JSON_BODY_BYTES)
         if (parsed.error) {
-          return json({ error: parsed.error }, parsed.status, request, env, {
-            'Cache-Control': 'no-store',
-          })
+          return errorResponse(parsed.error, parsed.status, request, env)
         }
 
         const payload = parsed.data
@@ -784,47 +665,36 @@ export default {
         const turnstileToken = String(payload?.turnstileToken || '')
 
         if (!SLUG_RE.test(slug)) {
-          return json({ error: 'Invalid post slug.' }, 400, request, env, {
-            'Cache-Control': 'no-store',
-          })
+          return errorResponse('Invalid post slug.', 400, request, env)
         }
         if (authorName.length < 1 || authorName.length > 60) {
-          return json(
-            { error: 'Name must be between 1 and 60 characters.' },
+          return errorResponse(
+            'Name must be between 1 and 60 characters.',
             400,
             request,
-            env,
-            { 'Cache-Control': 'no-store' }
+            env
           )
         }
         if (body.length < 2 || body.length > 2000) {
-          return json(
-            { error: 'Comment must be between 2 and 2000 characters.' },
+          return errorResponse(
+            'Comment must be between 2 and 2000 characters.',
             400,
             request,
-            env,
-            { 'Cache-Control': 'no-store' }
+            env
           )
         }
         if (parentId && !UUID_RE.test(parentId)) {
-          return json(
-            { error: 'Invalid parent comment id.' },
-            400,
-            request,
-            env,
-            { 'Cache-Control': 'no-store' }
-          )
+          return errorResponse('Invalid parent comment id.', 400, request, env)
         }
 
         const clientIp = request.headers.get('CF-Connecting-IP') || ''
         const verified = await verifyTurnstile(turnstileToken, clientIp, env)
         if (!verified) {
-          return json(
-            { error: 'Verification failed. Please try again.' },
+          return errorResponse(
+            'Verification failed. Please try again.',
             403,
             request,
-            env,
-            { 'Cache-Control': 'no-store' }
+            env
           )
         }
 
@@ -835,21 +705,14 @@ export default {
             .bind(parentId, slug, 'approved')
             .first()
           if (!parent) {
-            return json(
-              { error: 'Parent comment not found.' },
-              400,
-              request,
-              env,
-              { 'Cache-Control': 'no-store' }
-            )
+            return errorResponse('Parent comment not found.', 400, request, env)
           }
           if (parent.parent_id !== null) {
-            return json(
-              { error: 'Replies are limited to one level.' },
+            return errorResponse(
+              'Replies are limited to one level.',
               400,
               request,
-              env,
-              { 'Cache-Control': 'no-store' }
+              env
             )
           }
         }
@@ -878,16 +741,14 @@ export default {
           201,
           request,
           env,
-          { 'Cache-Control': 'no-store' }
+          NO_STORE
         )
       }
 
       return json({ error: 'Not found' }, 404, request, env)
     } catch (err) {
       console.error('[comments-worker] Unhandled error:', err)
-      return json({ error: 'Internal server error.' }, 500, request, env, {
-        'Cache-Control': 'no-store',
-      })
+      return errorResponse('Internal server error.', 500, request, env)
     }
   },
 }
