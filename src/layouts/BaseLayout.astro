@@ -164,6 +164,18 @@ const serializedJsonLd = jsonLdPayload
         })
       })()
     </script>
+    {import.meta.env.PROD &&
+      !noIndex &&
+      siteConfig.analytics.cloudflareToken && (
+        <script
+          is:inline
+          defer
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          data-cf-beacon={JSON.stringify({
+            token: siteConfig.analytics.cloudflareToken,
+          })}
+        />
+      )}
   </head>
   <body class="flex min-h-dvh flex-col bg-canvas text-ink antialiased">
     <a

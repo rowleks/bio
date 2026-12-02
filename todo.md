@@ -21,5 +21,5 @@ Future tasks and improvements for `bio-portfolio`. Check items off (`- [x]`) as 
 ## Portfolio & Operations
 
 - [ ] **Add CI check workflow** — Add a GitHub Action that runs `pnpm format:check`, `pnpm check`, and `pnpm build` on pushes and pull requests.
-- [ ] **Add privacy-friendly analytics** — Set up Cloudflare Web Analytics (cookie-free, lightweight) once on the custom domain.
+- [x] **Add privacy-friendly analytics** — Set up Cloudflare Web Analytics (cookie-free, lightweight) once on the custom domain.
 - [ ] **Optional `/now` or `/uses` page** — Add a minimal page sharing what you're currently building/learning or your tools and AI workflow setup.

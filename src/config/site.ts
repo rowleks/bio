@@ -91,6 +91,10 @@ export const siteConfig = {
     apiUrl: 'https://api.rowlandmomoh.com',
     turnstileSitekey: '0x4AAAAAAGXXkDtomXxQPkX6',
   },
+  /** Cookie-free Cloudflare Web Analytics beacon token */
+  analytics: {
+    cloudflareToken: 'c426511d95a449b5bc2020e6a6bb8b83',
+  },
   /** Primary site navigation */
   nav: [
     { label: 'home', href: '/' },
