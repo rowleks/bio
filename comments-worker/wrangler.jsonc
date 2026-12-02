@@ -12,7 +12,7 @@
   ],
   "vars": {
     "ALLOW_LOCALHOST": "true",
-    "ALLOWED_ORIGINS": "https://bio.momohrowland.workers.dev,https://rowland-momoh.netlify.app",
-    "TURNSTILE_HOSTNAMES": "bio.momohrowland.workers.dev,rowland-momoh.netlify.app",
+    "ALLOWED_ORIGINS": "https://rowlandmomoh.com,https://bio.momohrowland.workers.dev",
+    "TURNSTILE_HOSTNAMES": "rowlandmomoh.com,bio.momohrowland.workers.dev",
   },
 }

@@ -41,7 +41,7 @@ export interface TechStackGroup {
 
 export const siteConfig = {
   /** Fallback origin when Astro.site is unavailable */
-  siteUrl: 'https://bio.momohrowland.workers.dev',
+  siteUrl: 'https://rowlandmomoh.com',
   /** Primary name displayed in hero and metadata */
   name: 'Rowland Momoh',
   /** X / Twitter handle for card attribution */
@@ -88,7 +88,7 @@ export const siteConfig = {
    * Native comments backed by Cloudflare Workers + D1 + Turnstile.
    */
   comments: {
-    apiUrl: 'https://bio-comments.momohrowland.workers.dev',
+    apiUrl: 'https://api.rowlandmomoh.com',
     turnstileSitekey: '0x4AAAAAAGXXkDtomXxQPkX6',
   },
   /** Primary site navigation */
