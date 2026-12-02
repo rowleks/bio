@@ -21,3 +21,6 @@ pnpm-debug.log*
 Thumbs.db
 .vscode/*
 !.vscode/extensions.json
+
+# Video showcase studio (Remotion + Playwright captures)
+video-studio/
