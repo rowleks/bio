@@ -12,7 +12,7 @@ function isActive(href: string): boolean {
 
 <header
   data-site-header
-  class="sticky top-0 z-50 border-b border-transparent bg-canvas/90 backdrop-blur-sm transition-colors duration-300"
+  class="sticky top-0 z-50 translate-y-0 border-b border-transparent bg-canvas/90 opacity-100 backdrop-blur-sm transition-[translate,opacity,border-color] duration-300 ease-calm motion-reduce:transition-none"
 >
   <div class="mx-auto flex h-20 max-w-5xl items-center justify-between px-6 sm:px-12">
     <!-- Terminal wordmark (clicking returns home) -->
@@ -146,11 +146,12 @@ function isActive(href: string): boolean {
     cleanupHeader?.()
     cleanupHeader = null
 
+    const header = document.querySelector<HTMLElement>('[data-site-header]')
     const toggle = document.querySelector<HTMLButtonElement>(
       '[data-mobile-menu-toggle]'
     )
     const mobileNav = document.querySelector<HTMLElement>('[data-mobile-nav]')
-    if (!toggle || !mobileNav) return
+    if (!header || !toggle || !mobileNav) return
 
     const openIcon = toggle.querySelector('[data-icon-open]')
     const closeIcon = toggle.querySelector('[data-icon-close]')
@@ -158,7 +159,38 @@ function isActive(href: string): boolean {
       mobileNav.querySelectorAll<HTMLAnchorElement>('[data-mobile-nav-link]')
     )
 
+    const TOP_LOCK_Y = 80
+    const HIDE_AFTER_Y = 100
+    const HIDE_DELTA = 32
+    const SHOW_DELTA = 20
+
+    let isHeaderHidden = false
+    let isHeaderBordered = false
+    let maxScrollY = 0
+    let lastY = Math.max(0, window.scrollY)
+    let directionDelta = 0
+    let lastDirection: 'up' | 'down' | null = null
+    let rafId = 0
+
+    const isHeaderPinned = () =>
+      mobileNav.dataset.open === 'true' ||
+      header.contains(document.activeElement)
+
+    const setHeaderHidden = (hidden: boolean) => {
+      if (hidden === isHeaderHidden) return
+      if (hidden && isHeaderPinned()) return
+
+      isHeaderHidden = hidden
+      header.classList.toggle('-translate-y-full', hidden)
+      header.classList.toggle('opacity-0', hidden)
+      header.classList.toggle('pointer-events-none', hidden)
+      header.classList.toggle('translate-y-0', !hidden)
+      header.classList.toggle('opacity-100', !hidden)
+    }
+
     const setOpen = (open: boolean) => {
+      if (mobileNav.dataset.open === String(open)) return
+
       mobileNav.dataset.open = String(open)
       mobileNav.setAttribute('aria-hidden', String(!open))
       mobileNav.inert = !open
@@ -172,12 +204,79 @@ function isActive(href: string): boolean {
       closeIcon?.classList.toggle('hidden', !open)
       document.documentElement.classList.toggle('overflow-hidden', open)
 
+      if (open) {
+        setHeaderHidden(false)
+      }
+
       for (const link of navLinks) {
         link.tabIndex = open ? 0 : -1
       }
     }
 
-    setOpen(false)
+    const updateMaxScrollY = () => {
+      maxScrollY = Math.max(
+        0,
+        document.documentElement.scrollHeight - window.innerHeight
+      )
+    }
+
+    const syncHeaderOnScroll = () => {
+      rafId = 0
+
+      const currentY = Math.min(Math.max(0, window.scrollY), maxScrollY)
+
+      const shouldBorder = currentY > 8
+      if (shouldBorder !== isHeaderBordered) {
+        isHeaderBordered = shouldBorder
+        header.classList.toggle('border-hairline', shouldBorder)
+        header.classList.toggle('border-transparent', !shouldBorder)
+      }
+
+      if (isHeaderPinned() || currentY <= TOP_LOCK_Y) {
+        setHeaderHidden(false)
+        lastY = currentY
+        directionDelta = 0
+        lastDirection = null
+        return
+      }
+
+      const delta = currentY - lastY
+      lastY = currentY
+      if (delta === 0) return
+
+      const direction: 'up' | 'down' = delta > 0 ? 'down' : 'up'
+      if (direction !== lastDirection) {
+        lastDirection = direction
+        directionDelta = 0
+      }
+
+      directionDelta += Math.abs(delta)
+
+      if (
+        direction === 'down' &&
+        currentY > HIDE_AFTER_Y &&
+        directionDelta >= HIDE_DELTA
+      ) {
+        setHeaderHidden(true)
+        directionDelta = 0
+      } else if (direction === 'up' && directionDelta >= SHOW_DELTA) {
+        setHeaderHidden(false)
+        directionDelta = 0
+      }
+    }
+
+    const onScroll = () => {
+      if (rafId !== 0) return
+      rafId = window.requestAnimationFrame(syncHeaderOnScroll)
+    }
+
+    const onResize = () => {
+      updateMaxScrollY()
+    }
+
+    const onHeaderFocusIn = () => {
+      setHeaderHidden(false)
+    }
 
     const onToggleClick = () => {
       const isOpen = mobileNav.dataset.open === 'true'
@@ -202,16 +301,19 @@ function isActive(href: string): boolean {
       }
     }
 
-    const header = document.querySelector<HTMLElement>('[data-site-header]')
-    const syncHeaderBorder = () => {
-      if (!header) return
-      const isScrolled = window.scrollY > 8
-      header.classList.toggle('border-hairline', isScrolled)
-      header.classList.toggle('border-transparent', !isScrolled)
-    }
+    updateMaxScrollY()
+    syncHeaderOnScroll()
+    setOpen(false)
 
-    syncHeaderBorder()
-    window.addEventListener('scroll', syncHeaderBorder, { passive: true })
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(updateMaxScrollY)
+        : null
+    resizeObserver?.observe(document.documentElement)
+
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onResize, { passive: true })
+    header.addEventListener('focusin', onHeaderFocusIn)
 
     toggle.addEventListener('click', onToggleClick)
     document.addEventListener('keydown', onKeyDown)
@@ -221,8 +323,16 @@ function isActive(href: string): boolean {
     }
 
     cleanupHeader = () => {
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId)
+        rafId = 0
+      }
+      resizeObserver?.disconnect()
       setOpen(false)
-      window.removeEventListener('scroll', syncHeaderBorder)
+      setHeaderHidden(false)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onResize)
+      header.removeEventListener('focusin', onHeaderFocusIn)
       toggle.removeEventListener('click', onToggleClick)
       document.removeEventListener('keydown', onKeyDown)
       mediaQuery.removeEventListener('change', onViewportChange)
