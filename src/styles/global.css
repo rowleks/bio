@@ -173,7 +173,8 @@
   scale: 1.1;
 }
 
-/* Collapsible disclosure panels (experience impact & project groups) */
+/* Collapsible disclosure panels (experience impact, project groups & blog years) */
+.disclosure-panel,
 .experience-impact-panel,
 .project-group-panel {
   display: grid;
@@ -184,12 +185,14 @@
     opacity 260ms var(--ease-calm);
 }
 
+.disclosure-panel[data-open='true'],
 .experience-impact-panel[data-open='true'],
 .project-group-panel[data-open='true'] {
   grid-template-rows: 1fr;
   opacity: 1;
 }
 
+.disclosure-toggle[aria-expanded='true'] .disclosure-chevron,
 .experience-impact-toggle[aria-expanded='true'] .experience-impact-chevron,
 .project-group-toggle[aria-expanded='true'] .project-group-chevron {
   transform: rotate(180deg);
@@ -297,6 +300,8 @@
     transition: none !important;
   }
 
+  .disclosure-panel,
+  .disclosure-chevron,
   .experience-impact-panel,
   .experience-impact-chevron,
   .project-group-panel,

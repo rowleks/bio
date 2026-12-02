@@ -20,6 +20,7 @@ const HeadingTag = headingLevel
   data-tags={post.tags.map((t) => t.toLowerCase()).join(',')}
   data-title={post.title.toLowerCase()}
   data-date={String(post.pubDate.getTime())}
+  data-year={String(post.pubDate.getUTCFullYear())}
   data-search={[post.title, post.description, ...post.tags]
     .join(' ')
     .toLowerCase()}

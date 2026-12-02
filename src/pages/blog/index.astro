@@ -81,7 +81,7 @@ const blogIndexJsonLd = [
       </p>
     </div>
 
-    <!-- Restrained monochrome filters, search & sort -->
+    <!-- Restrained monochrome filters, search, group & sort -->
     <div
       data-reveal
       style="--reveal-delay: 80ms;"
@@ -128,9 +128,18 @@ const blogIndexJsonLd = [
           </p>
         )}
 
-        <p data-post-count class="text-xs font-medium text-ink-faint">
-          {initialCountText}
-        </p>
+        <div class="flex items-baseline gap-3">
+          <p data-post-count class="text-xs font-medium text-ink-faint">
+            {initialCountText}
+          </p>
+          <button
+            type="button"
+            data-toggle-all-years
+            class="link-underline hidden cursor-pointer font-mono text-xs text-ink-faint transition-colors duration-200 hover:text-ink"
+          >
+            expand all
+          </button>
+        </div>
       </div>
 
       {allTags.length > 0 && (
@@ -207,32 +216,43 @@ const blogIndexJsonLd = [
           </button>
         </div>
 
-        <div class="flex items-center gap-2.5 self-end sm:self-auto">
-          <label for="blog-sort" class="font-mono text-xs text-ink-faint">
-            sort
-          </label>
-          <div class="relative">
-            <select
-              id="blog-sort"
-              data-blog-sort
-              class="cursor-pointer appearance-none rounded-xs border border-hairline bg-surface py-2 pr-8 pl-3 font-mono text-xs text-ink transition-colors duration-200 hover:border-hairline-strong hover:bg-surface-hover focus:border-ink focus:outline-none"
-            >
-              <option value="newest">Newest first</option>
-              <option value="oldest">Oldest first</option>
-              <option value="title-asc">Title (A–Z)</option>
-              <option value="title-desc">Title (Z–A)</option>
-            </select>
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 16 16"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.5"
-              stroke-linecap="square"
-              class="pointer-events-none absolute top-1/2 right-2.5 h-4 w-4 -translate-y-1/2 text-ink-faint"
-            >
-              <path d="M4 6l4 4 4-4"></path>
-            </svg>
+        <div class="flex w-full flex-wrap items-center justify-between gap-3 sm:w-auto sm:flex-nowrap sm:justify-end">
+          <button
+            type="button"
+            data-group-by-year
+            aria-pressed="false"
+            class="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xs border border-hairline bg-surface px-3 py-2 font-mono text-xs text-ink-muted transition-colors duration-200 hover:border-hairline-strong hover:bg-surface-hover hover:text-ink"
+          >
+            <span>group by year</span>
+          </button>
+
+          <div class="flex shrink-0 items-center gap-2.5">
+            <label for="blog-sort" class="font-mono text-xs text-ink-faint">
+              sort
+            </label>
+            <div class="relative">
+              <select
+                id="blog-sort"
+                data-blog-sort
+                class="cursor-pointer appearance-none rounded-xs border border-hairline bg-surface py-2 pr-8 pl-3 font-mono text-xs text-ink transition-colors duration-200 hover:border-hairline-strong hover:bg-surface-hover focus:border-ink focus:outline-none"
+              >
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+                <option value="title-asc">Title (A–Z)</option>
+                <option value="title-desc">Title (Z–A)</option>
+              </select>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="square"
+                class="pointer-events-none absolute top-1/2 right-2.5 h-4 w-4 -translate-y-1/2 text-ink-faint"
+              >
+                <path d="M4 6l4 4 4-4"></path>
+              </svg>
+            </div>
           </div>
         </div>
       </div>
@@ -253,6 +273,42 @@ const blogIndexJsonLd = [
         <ArticleRow post={post} index={index} headingLevel="h2" />
       ))}
     </div>
+
+    <template data-year-group-template>
+      <section data-year-group="" class="mt-2 first:mt-0">
+        <button
+          type="button"
+          data-year-toggle
+          aria-expanded="false"
+          class="disclosure-toggle group flex w-full cursor-pointer items-center justify-between gap-4 border-b border-hairline py-3 text-left transition-opacity duration-200 hover:opacity-80"
+        >
+          <span
+            data-year-title
+            class="text-lg font-bold tracking-tight text-ink tabular-nums sm:text-xl"
+          ></span>
+          <span class="flex shrink-0 items-center gap-2.5 font-mono text-xs text-ink-faint tabular-nums">
+            <span data-year-count></span>
+            <svg
+              class="disclosure-chevron h-4 w-4 text-ink-muted transition-transform duration-300 ease-calm"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="square"
+              aria-hidden="true"
+            >
+              <path d="M4 6l4 4 4-4"></path>
+            </svg>
+          </span>
+        </button>
+
+        <div data-year-panel data-open="false" inert class="disclosure-panel">
+          <div class="overflow-hidden">
+            <div data-year-items class="pt-5"></div>
+          </div>
+        </div>
+      </section>
+    </template>
 
     <div data-empty-state class="hidden max-w-3xl py-12">
       <p class="text-base font-semibold text-ink">
@@ -311,6 +367,9 @@ const blogIndexJsonLd = [
       document.querySelectorAll<HTMLButtonElement>('[data-tag-filter]')
     )
     const postList = document.querySelector<HTMLElement>('[data-post-list]')
+    const yearGroupTemplate = document.querySelector<HTMLTemplateElement>(
+      '[data-year-group-template]'
+    )
     const listSection = document.querySelector<HTMLElement>(
       '[data-blog-list-section]'
     )
@@ -318,6 +377,9 @@ const blogIndexJsonLd = [
       document.querySelectorAll<HTMLElement>('[data-post-item]')
     )
     const countLabel = document.querySelector<HTMLElement>('[data-post-count]')
+    const toggleAllYearsBtn = document.querySelector<HTMLButtonElement>(
+      '[data-toggle-all-years]'
+    )
     const activeTopicLabel = document.querySelector<HTMLElement>(
       '[data-active-topic]'
     )
@@ -334,6 +396,9 @@ const blogIndexJsonLd = [
       document.querySelector<HTMLInputElement>('[data-blog-search]')
     const clearSearchBtn = document.querySelector<HTMLButtonElement>(
       '[data-search-clear]'
+    )
+    const groupByYearBtn = document.querySelector<HTMLButtonElement>(
+      '[data-group-by-year]'
     )
     const sortSelect =
       document.querySelector<HTMLSelectElement>('[data-blog-sort]')
@@ -360,22 +425,24 @@ const blogIndexJsonLd = [
     let activeSource = 'all'
     let activeTag = 'all'
     let searchQuery = initialQueryParam
+    let groupByYear = urlParams.get('group') === 'year'
     let activeSort = validSorts.has(initialSortParam)
       ? initialSortParam
       : 'newest'
-    let lastAppliedSort: string | null = null
+    let lastAppliedOrderKey: string | null = 'newest:false'
     let currentPage =
       Number.isFinite(initialPageParam) && initialPageParam > 0
         ? initialPageParam
         : 1
     let searchTimer = 0
+    const expandedYears = new Set<string>()
 
     if (searchInput) searchInput.value = searchQuery
     if (sortSelect) sortSelect.value = activeSort
 
     const syncUrl = (page: number) => {
       const url = new URL(window.location.href)
-      if (page <= 1) {
+      if (page <= 1 || groupByYear) {
         url.searchParams.delete('page')
       } else {
         url.searchParams.set('page', String(page))
@@ -384,6 +451,11 @@ const blogIndexJsonLd = [
         url.searchParams.delete('q')
       } else {
         url.searchParams.set('q', searchQuery)
+      }
+      if (!groupByYear) {
+        url.searchParams.delete('group')
+      } else {
+        url.searchParams.set('group', 'year')
       }
       if (activeSort === 'newest') {
         url.searchParams.delete('sort')
@@ -415,6 +487,20 @@ const blogIndexJsonLd = [
       }
     }
 
+    const setPillPressed = (btn: HTMLButtonElement, isCurrent: boolean) => {
+      btn.setAttribute('aria-pressed', String(isCurrent))
+      btn.classList.toggle('border-ink', isCurrent)
+      btn.classList.toggle('bg-ink', isCurrent)
+      btn.classList.toggle('text-canvas', isCurrent)
+      btn.classList.toggle('font-medium', isCurrent)
+      btn.classList.toggle('border-hairline', !isCurrent)
+      btn.classList.toggle('bg-surface', !isCurrent)
+      btn.classList.toggle('text-ink-muted', !isCurrent)
+      btn.classList.toggle('hover:border-hairline-strong', !isCurrent)
+      btn.classList.toggle('hover:bg-surface-hover', !isCurrent)
+      btn.classList.toggle('hover:text-ink', !isCurrent)
+    }
+
     const syncButtons = () => {
       sourceButtons.forEach((btn) => {
         const isCurrent = (btn.dataset.sourceFilter ?? 'all') === activeSource
@@ -428,18 +514,115 @@ const blogIndexJsonLd = [
 
       tagButtons.forEach((btn) => {
         const isCurrent = (btn.dataset.tagFilter ?? 'all') === activeTag
-        btn.setAttribute('aria-pressed', String(isCurrent))
-        btn.classList.toggle('border-ink', isCurrent)
-        btn.classList.toggle('bg-ink', isCurrent)
-        btn.classList.toggle('text-canvas', isCurrent)
-        btn.classList.toggle('font-medium', isCurrent)
-        btn.classList.toggle('border-hairline', !isCurrent)
-        btn.classList.toggle('bg-surface', !isCurrent)
-        btn.classList.toggle('text-ink-muted', !isCurrent)
-        btn.classList.toggle('hover:border-hairline-strong', !isCurrent)
-        btn.classList.toggle('hover:bg-surface-hover', !isCurrent)
-        btn.classList.toggle('hover:text-ink', !isCurrent)
+        setPillPressed(btn, isCurrent)
       })
+
+      if (groupByYearBtn) {
+        setPillPressed(groupByYearBtn, groupByYear)
+      }
+    }
+
+    const getYearSections = (): HTMLElement[] =>
+      postList
+        ? Array.from(
+            postList.querySelectorAll<HTMLElement>('[data-year-group]')
+          )
+        : []
+
+    const setYearExpanded = (
+      section: HTMLElement,
+      year: string,
+      expanded: boolean
+    ) => {
+      if (expanded) {
+        expandedYears.add(year)
+      } else {
+        expandedYears.delete(year)
+      }
+      const toggle =
+        section.querySelector<HTMLButtonElement>('[data-year-toggle]')
+      const panel = section.querySelector<HTMLElement>('[data-year-panel]')
+      if (!toggle || !panel) return
+      toggle.setAttribute('aria-expanded', String(expanded))
+      panel.dataset.open = String(expanded)
+      panel.inert = !expanded
+    }
+
+    const syncToggleAllYearsLabel = () => {
+      if (!toggleAllYearsBtn) return
+      const visibleSections = getYearSections().filter(
+        (s) => !s.classList.contains('hidden')
+      )
+      const showControl = groupByYear && visibleSections.length > 1
+      toggleAllYearsBtn.classList.toggle('hidden', !showControl)
+      if (!showControl) return
+      const allOpen = visibleSections.every((s) =>
+        expandedYears.has(s.dataset.yearGroup ?? '')
+      )
+      toggleAllYearsBtn.textContent = allOpen ? 'collapse all' : 'expand all'
+    }
+
+    const unwrapYearGroups = () => {
+      if (!postList) return
+      const existingGroups = getYearSections()
+      if (existingGroups.length === 0) return
+      const restoreFrag = document.createDocumentFragment()
+      for (const item of items) {
+        restoreFrag.appendChild(item)
+      }
+      postList.appendChild(restoreFrag)
+      existingGroups.forEach((group) => group.remove())
+    }
+
+    const buildYearGroups = () => {
+      if (!postList || !yearGroupTemplate) return
+
+      const yearGroups: Array<{ year: string; items: HTMLElement[] }> = []
+      for (const item of items) {
+        const year = item.dataset.year ?? 'Unknown'
+        const currentGroup = yearGroups[yearGroups.length - 1]
+        if (currentGroup && currentGroup.year === year) {
+          currentGroup.items.push(item)
+        } else {
+          yearGroups.push({ year, items: [item] })
+        }
+      }
+
+      const fragment = document.createDocumentFragment()
+      for (const group of yearGroups) {
+        const clone = yearGroupTemplate.content.cloneNode(
+          true
+        ) as DocumentFragment
+        const section = clone.querySelector<HTMLElement>('[data-year-group]')
+        const toggle =
+          clone.querySelector<HTMLButtonElement>('[data-year-toggle]')
+        const title = clone.querySelector<HTMLElement>('[data-year-title]')
+        const panel = clone.querySelector<HTMLElement>('[data-year-panel]')
+        const inner = clone.querySelector<HTMLElement>('[data-year-items]')
+        if (!section || !toggle || !title || !panel || !inner) continue
+
+        const safeYearId = group.year.replace(/[^a-zA-Z0-9_-]/g, '') || 'other'
+        const panelId = `blog-year-panel-${safeYearId}`
+        section.dataset.yearGroup = group.year
+        panel.id = panelId
+        toggle.setAttribute('aria-controls', panelId)
+        title.textContent = group.year
+
+        for (const item of group.items) {
+          inner.appendChild(item)
+        }
+
+        setYearExpanded(section, group.year, expandedYears.has(group.year))
+
+        toggle.addEventListener('click', () => {
+          setYearExpanded(section, group.year, !expandedYears.has(group.year))
+          syncToggleAllYearsLabel()
+        })
+
+        fragment.appendChild(section)
+      }
+
+      postList.appendChild(fragment)
     }
 
     const buildPageList = (
@@ -501,6 +684,35 @@ const blogIndexJsonLd = [
       }
     }
 
+    const applyRowLayout = (visibleSlice: HTMLElement[]) => {
+      if (!groupByYear || !postList) {
+        if (visibleSlice.length === 0) return
+        visibleSlice[0].classList.add('pt-0')
+        visibleSlice[visibleSlice.length - 1].classList.add('border-b-0')
+        return
+      }
+
+      if (getYearSections().length === 0) {
+        buildYearGroups()
+      }
+
+      for (const section of getYearSections()) {
+        const visibleInGroup = Array.from(
+          section.querySelectorAll<HTMLElement>('[data-post-item]:not(.hidden)')
+        )
+        const count = visibleInGroup.length
+        section.classList.toggle('hidden', count === 0)
+        if (count === 0) continue
+
+        const countEl = section.querySelector<HTMLElement>('[data-year-count]')
+        if (countEl) {
+          countEl.textContent = `${count} ${count === 1 ? 'article' : 'articles'}`
+        }
+        visibleInGroup[0].classList.add('pt-0')
+        visibleInGroup[count - 1].classList.add('border-b-0')
+      }
+    }
+
     const applyFilters = (options?: {
       resetPage?: boolean
       shouldScroll?: boolean
@@ -509,9 +721,24 @@ const blogIndexJsonLd = [
         currentPage = 1
       }
 
-      if (activeSort !== lastAppliedSort) {
-        lastAppliedSort = activeSort
+      const orderKey = `${activeSort}:${groupByYear}`
+      const orderChanged = orderKey !== lastAppliedOrderKey
+
+      if (!groupByYear || orderChanged) {
+        unwrapYearGroups()
+      }
+
+      if (orderChanged) {
+        lastAppliedOrderKey = orderKey
         items.sort((a, b) => {
+          if (groupByYear) {
+            const yearA = Number(a.dataset.year ?? 0)
+            const yearB = Number(b.dataset.year ?? 0)
+            if (yearA !== yearB) {
+              return activeSort === 'oldest' ? yearA - yearB : yearB - yearA
+            }
+          }
+
           const dateA = Number(a.dataset.date ?? 0)
           const dateB = Number(b.dataset.date ?? 0)
           const titleA = a.dataset.title ?? ''
@@ -523,7 +750,7 @@ const blogIndexJsonLd = [
           return dateB - dateA
         })
 
-        if (postList) {
+        if (postList && !groupByYear) {
           const fragment = document.createDocumentFragment()
           for (const item of items) {
             fragment.appendChild(item)
@@ -552,11 +779,13 @@ const blogIndexJsonLd = [
       })
 
       const totalMatched = matchingItems.length
-      const totalPages = Math.max(1, Math.ceil(totalMatched / pageSize))
+      const totalPages = groupByYear
+        ? 1
+        : Math.max(1, Math.ceil(totalMatched / pageSize))
       if (currentPage > totalPages) currentPage = totalPages
 
-      const startIndex = (currentPage - 1) * pageSize
-      const endIndex = startIndex + pageSize
+      const startIndex = groupByYear ? 0 : (currentPage - 1) * pageSize
+      const endIndex = groupByYear ? totalMatched : startIndex + pageSize
       const visibleSlice = matchingItems.slice(startIndex, endIndex)
       const visibleSet = new Set(visibleSlice)
 
@@ -569,14 +798,7 @@ const blogIndexJsonLd = [
         }
       })
 
-      const firstVisible = visibleSlice[0]
-      if (firstVisible) {
-        firstVisible.classList.add('pt-0')
-      }
-      const lastVisible = visibleSlice[visibleSlice.length - 1]
-      if (lastVisible) {
-        lastVisible.classList.add('border-b-0')
-      }
+      applyRowLayout(visibleSlice)
 
       clearSearchBtn?.classList.toggle('hidden', searchQuery.length === 0)
 
@@ -611,6 +833,7 @@ const blogIndexJsonLd = [
       renderPagination(totalPages)
       syncUrl(currentPage)
       syncButtons()
+      syncToggleAllYearsLabel()
 
       if (options?.shouldScroll) {
         scrollToListTop()
@@ -650,6 +873,34 @@ const blogIndexJsonLd = [
       })
     }
 
+    if (groupByYearBtn && groupByYearBtn.dataset.bound !== 'true') {
+      groupByYearBtn.dataset.bound = 'true'
+      groupByYearBtn.addEventListener('click', () => {
+        groupByYear = !groupByYear
+        expandedYears.clear()
+        applyFilters({ resetPage: true })
+      })
+    }
+
+    if (toggleAllYearsBtn && toggleAllYearsBtn.dataset.bound !== 'true') {
+      toggleAllYearsBtn.dataset.bound = 'true'
+      toggleAllYearsBtn.addEventListener('click', () => {
+        const visibleSections = getYearSections().filter(
+          (s) => !s.classList.contains('hidden')
+        )
+        if (visibleSections.length === 0) return
+        const shouldOpen = !visibleSections.every((s) =>
+          expandedYears.has(s.dataset.yearGroup ?? '')
+        )
+        visibleSections.forEach((section) => {
+          const year = section.dataset.yearGroup ?? ''
+          if (!year) return
+          setYearExpanded(section, year, shouldOpen)
+        })
+        syncToggleAllYearsLabel()
+      })
+    }
+
     if (sortSelect && sortSelect.dataset.bound !== 'true') {
       sortSelect.dataset.bound = 'true'
       sortSelect.addEventListener('change', () => {
@@ -684,6 +935,10 @@ const blogIndexJsonLd = [
         activeSource = 'all'
         activeTag = 'all'
         searchQuery = ''
+        getYearSections().forEach((section) => {
+          const year = section.dataset.yearGroup ?? ''
+          if (year) setYearExpanded(section, year, false)
+        })
         if (searchInput) searchInput.value = ''
         applyFilters({ resetPage: true })
       })
