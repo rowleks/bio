@@ -174,8 +174,8 @@ Enabling caching in GitHub Actions is straightforward. The `setup-node` action h
   uses: actions/setup-node@v4
   with:
     node-version: 20
-    cache: 'pnpm'
-    cache-dependency-path: '**/pnpm-lock.yaml'
+    cache: 'pnpm' # [!code highlight]
+    cache-dependency-path: '**/pnpm-lock.yaml' # [!code highlight]
 ```
 
 The `cache-dependency-path` tells the action which file to watch. If that file changes, the cache is invalidated and rebuilt. If it stays the same, the cache is reused and `pnpm install` links the packages almost instantly.
@@ -224,9 +224,9 @@ My first pipeline only ran on pushes to main. That meant broken code could techn
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
-    types: [opened, synchronize]
+  pull_request: # [!code ++]
+    branches: [main] # [!code ++]
+    types: [opened, synchronize] # [!code ++]
 ```
 
 Now every pull request triggers a build. If it fails, GitHub shows a red X on the PR and you know not to merge. This is the “CI” part of CI/CD in its truest sense. You are not just deploying continuously, you are integrating continuously, catching problems at the earliest possible moment before they have any chance of reaching production.
@@ -238,12 +238,12 @@ Not every push to main needs a full deployment. Updating a README, fixing a comm
 I solved this by building a condition into the workflow that checks two things. First, is this push on the main branch? Second, does the commit message contain the tag `#skip`? If both conditions are met, the deployment step is skipped entirely.
 
 ```yaml
-env:
-  CONDITION: ${{ github.ref == 'refs/heads/main' && !contains(join(github.event.commits.*.message, ' '), '#skip') }}
+env: # [!code ++]
+  CONDITION: ${{ github.ref == 'refs/heads/main' && !contains(join(github.event.commits.*.message, ' '), '#skip') }} # [!code ++]
 
 - name: Trigger deployment
-  if: ${{ env.CONDITION == 'true' }}
-  id: deploy
+  if: ${{ env.CONDITION == 'true' }} # [!code ++]
+  id: deploy # [!code ++]
   run: curl https://api.render.com/deploy/srv-${{ secrets.RENDER_SERVICE_ID }}?key=${{ secrets.RENDER_API_KEY }}
 ```
 

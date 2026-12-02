@@ -282,20 +282,20 @@ The ideal setup uses both approaches working together. You install as dev depend
 
 When you install the Prettier VS Code extension, it automatically looks for Prettier in your project’s `node_modules`. The same is true for ESLint. Here's how to set it up:
 
-```json
+```jsonc {5-13}
 // .vscode/settings.json (checked into your repo)
 {
   "editor.formatOnSave": true,
   "editor.defaultFormatter": "esbenp.prettier-vscode",
   "editor.codeActionsOnSave": {
-    "source.fixAll.eslint": true
+    "source.fixAll.eslint": true,
   },
   "eslint.validate": [
     "javascript",
     "javascriptreact",
     "typescript",
-    "typescriptreact"
-  ]
+    "typescriptreact",
+  ],
 }
 ```
 
@@ -393,6 +393,7 @@ Prettier included a semicolon consistently at the end of every expression in add
 **After ESLint with additional fixes:**
 
 ```javascript
+import React from 'react' // [!code --]
 import { useState } from 'react'
 
 function Counter() {

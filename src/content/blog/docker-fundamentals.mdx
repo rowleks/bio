@@ -184,7 +184,10 @@ A better option is to use a slimmer variant of the same image. The Node.js team 
 
 Swapping the base image is a one-line change:
 
-```dockerfile {1}
+```dockerfile
+# [!code --]
+FROM node:24
+# [!code ++]
 FROM node:24-bullseye-slim
 
 WORKDIR /usr/src/app
@@ -211,13 +214,16 @@ That’s exactly what npm ci is for. The differences matter:
 
 So, in production, always use npm ci. And since we don't need development dependencies like test runners or linters inside a running container, we can trim the image even further with the --omit=dev flag:
 
-```dockerfile {7}
+```dockerfile
 FROM node:24-bullseye-slim
 
 WORKDIR /usr/src/app
 
 COPY . .
 
+# [!code --]
+RUN npm install
+# [!code ++]
 RUN npm ci --omit=dev
 
 CMD ["node", "index.js"]
@@ -249,15 +255,19 @@ In our current Dockerfile, we copy everything first and then run npm ci. The pro
 
 The fix is simple: copy only what’s needed for dependency installation first, run npm ci, and then copy the rest of your code:
 
-```dockerfile {5,9}
+```dockerfile
 FROM node:24-bullseye-slim
 
 WORKDIR /usr/src/app
 
+# [!code --]
+COPY . .
+# [!code ++]
 COPY package*.json .
 
 RUN npm ci --omit=dev
 
+# [!code ++]
 COPY . .
 
 CMD ["npm", "start"]
@@ -273,17 +283,24 @@ The fix is to switch to a non-root user before starting the application. The off
 
 We also need to make sure the application files are owned by that user before we switch, otherwise the app won’t be able to read its own files:
 
-```dockerfile {5,9,11}
+```dockerfile
 FROM node:24-bullseye-slim
 
 WORKDIR /usr/src/app
 
+# [!code --]
+COPY package*.json .
+# [!code ++]
 COPY --chown=node:node package*.json .
 
 RUN npm ci --omit=dev
 
+# [!code --]
+COPY . .
+# [!code ++]
 COPY --chown=node:node . .
 
+# [!code ++]
 USER node
 
 CMD ["npm", "start"]
@@ -395,6 +412,9 @@ RUN npm test
 
 # Stage 3 - Production
 FROM nginx:alpine
+# [!code --]
+COPY --from=build /usr/src/app/dist /usr/share/nginx/html
+# [!code ++]
 COPY --from=test /usr/src/app/dist /usr/share/nginx/html
 ```
 
@@ -531,8 +551,8 @@ database:
     MONGO_INITDB_ROOT_USERNAME: ${MONGO_USERNAME}
     MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
     MONGO_INITDB_DATABASE: the_database
-  volumes:
-    - ./mongo/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js
+  volumes: # [!code ++]
+    - ./mongo/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js # [!code ++]
   healthcheck:
     test: ['CMD', 'mongosh', '--eval', "db.adminCommand('ping')"]
     interval: 10s
@@ -587,7 +607,7 @@ We already used bind mounts to pass the initialization script into MongoDB. The 
 ```yaml
 volumes:
   - ./mongo/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js
-  - ./mongo_data:/data/db
+  - ./mongo_data:/data/db # [!code ++]
 ```
 
 Docker will create a mongo_data folder in your project directory and MongoDB will write all its data there. Because the data lives on your host machine, it survives the container being stopped or removed.
@@ -605,10 +625,11 @@ services:
     #...other config
     volumes:
       - ./mongo/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js
-      - mongo_data:/data/db
+      - ./mongo_data:/data/db # [!code --]
+      - mongo_data:/data/db # [!code ++]
 
-volumes:
-  mongo_data:
+volumes: # [!code ++]
+  mongo_data: # [!code ++]
 ```
 
 There are two key points to note here. First, the absence of a ./ prefix for mongo_data tells Docker it is a named volume rather than a host path. Second, named volumes must be declared under a top-level volumes key, which is why it is defined outside the services scope.
@@ -633,7 +654,7 @@ You may also notice that when you run docker volume ls, the volume isn't called 
 If you want to control the name, you can set the project name explicitly at the top of your compose file:
 
 ```yaml
-name: myapp
+name: myapp # [!code ++]
 
 services: ...
 

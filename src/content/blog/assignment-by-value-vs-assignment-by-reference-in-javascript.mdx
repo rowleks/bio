@@ -91,9 +91,11 @@ This works the same for other object types like `array` and `function`.
 
 A good question now is; “How do we copy the contents of the object to a different address in memory and break the link?” There are a couple of ways to do that, one of which is to simply assign the _admin_ variable to another object that is similar to the first then alter the property we want to change.
 
+{/* prettier-ignore */}
 ```javascript
 let user = { name: 'John', role: 'user' }
-let admin = { name: 'John', role: 'user' } // A new object is created at a different memory address
+let admin = user // [!code --]
+let admin = { name: 'John', role: 'user' } // A new object is created at a different memory address [!code ++]
 
 console.log(user) // { name: "John", role: "user" }
 console.log(admin) // { name: "John", role: "user" }
@@ -106,9 +108,11 @@ console.log(user) // { name: "John", role: "user" } -> The original object remai
 
 Although this works, you can tell this method is quite verbose and prone to errors. What if the initial object had over 20 properties? Instead we can use the `spread operator (...)` to copy the contents of the first object to another location in memory thereby breaking the link.
 
+{/* prettier-ignore */}
 ```javascript
 let user = { name: 'John', role: 'user' }
-let admin = { ...user } // Copies the contents to a different memory address
+let admin = { name: 'John', role: 'user' } // [!code --]
+let admin = { ...user } // Copies the contents to a different memory address [!code ++]
 
 console.log(user) // { name: "John", role: "user" }
 console.log(admin) // { name: "John", role: "user" }

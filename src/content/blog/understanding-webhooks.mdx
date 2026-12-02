@@ -487,6 +487,7 @@ Now either all operations succeed, or all fail. This prevents partial updates fr
 
 The improved code becomes:
 
+{/* prettier-ignore */}
 ```js
 app.post(
   '/api/webhooks/stripe',
@@ -513,40 +514,40 @@ app.post(
       return res.status(400).send(`Webhook Error: ${err.message}`)
     }
 
-    // Prevent duplicates
-    const existingEvent = await db.webhookEvents.findUnique({
-      where: {
-        eventId: event.id,
-      },
-    })
+    // Prevent duplicates // [!code ++]
+    const existingEvent = await db.webhookEvents.findUnique({ // [!code ++]
+      where: { // [!code ++]
+        eventId: event.id, // [!code ++]
+      }, // [!code ++]
+    }) // [!code ++]
 
-    if (existingEvent) {
-      return res.status(200).json({
-        received: true,
-        duplicate: true,
-      })
-    }
+    if (existingEvent) { // [!code ++]
+      return res.status(200).json({ // [!code ++]
+        received: true, // [!code ++]
+        duplicate: true, // [!code ++]
+      }) // [!code ++]
+    } // [!code ++]
 
     // Handle Stripe events
     switch (event.type) {
       case 'payment_intent.succeeded': {
         const paymentIntent = event.data.object
 
-        const userId = paymentIntent.metadata.userId
+        const userId = paymentIntent.metadata.userId // [!code ++]
 
-        // Fetch and confirm the user
-        const user = await db.user.findUnique({
-          where: {
-            id: userId,
-          },
-        })
+        // Fetch and confirm the user // [!code ++]
+        const user = await db.user.findUnique({ // [!code ++]
+          where: { // [!code ++]
+            id: userId, // [!code ++]
+          }, // [!code ++]
+        }) // [!code ++]
 
-        if (!user) {
-          throw new Error('User not found')
-        }
+        if (!user) { // [!code ++]
+          throw new Error('User not found') // [!code ++]
+        } // [!code ++]
 
-        // Handler function containing transaction
-        await handleSuccessfulPayment(user, paymentIntent, event)
+        // Handler function containing transaction // [!code ++]
+        await handleSuccessfulPayment(user, paymentIntent, event) // [!code ++]
 
         break
       }
@@ -717,12 +718,12 @@ async function handleSuccessfulPayment(user, paymentIntent, event) {
     db.webhookEvent.create(),
   ])
 
-  // Add additional services
-  await sendConfirmationEmail(user)
+  // Additional downstream services
+  await sendConfirmationEmail(user) // [!code ++]
 
-  await generateInvoice(paymentIntent)
+  await generateInvoice(paymentIntent) // [!code ++]
 
-  await notifyAnalytics(event)
+  await notifyAnalytics(event) // [!code ++]
 }
 ```
 
@@ -928,24 +929,28 @@ module.exports = {
 
 Next update the webhook endpoint to use BullMQ Queue instead of the previous `enqueueJob` function.
 
+{/* prettier-ignore */}
 ```js
-const { webhookQueue } = require('./queue')
+const { enqueueJob } = require('./queue') // [!code --]
+const { webhookQueue } = require('./queue') // [!code ++]
 
 // ... Other logic
 
 switch (event.type) {
   case 'payment_intent.succeeded': {
-    await webhookQueue.add('PAYMENT_SUCCEEDED', {
-      event,
-    })
+    await enqueueJob('PAYMENT_SUCCEEDED', { event }) // [!code --]
+    await webhookQueue.add('PAYMENT_SUCCEEDED', { // [!code ++]
+      event, // [!code ++]
+    }) // [!code ++]
 
     break
   }
 
   case 'payment_intent.payment_failed': {
-    await webhookQueue.add('PAYMENT_FAILED', {
-      event,
-    })
+    await enqueueJob('PAYMENT_FAILED', { event }) // [!code --]
+    await webhookQueue.add('PAYMENT_FAILED', { // [!code ++]
+      event, // [!code ++]
+    }) // [!code ++]
 
     break
   }
@@ -957,8 +962,9 @@ switch (event.type) {
 
 Then make some changes to the processJob function in worker.js
 
+{/* prettier-ignore */}
 ```js
-const { Worker } = require('bullmq')
+const { Worker } = require('bullmq') // [!code ++]
 
 const {
   handleSuccessfulPayment,
@@ -966,8 +972,8 @@ const {
 } = require('./payment.service')
 
 async function processJob(job) {
-  // Use job.data (not job.payload)
-  const { event } = job.data
+  const { event } = job.payload // [!code --]
+  const { event } = job.data // [!code ++]
 
   const paymentIntent = event.data.object
   const { userId } = paymentIntent.metadata
@@ -982,8 +988,8 @@ async function processJob(job) {
     throw new Error('User not found')
   }
 
-  // Use job.name (not job.type)
-  switch (job.name) {
+  switch (job.type) { // [!code --]
+  switch (job.name) { // [!code ++]
     case 'PAYMENT_SUCCEEDED': {
       await handleSuccessfulPayment(user, paymentIntent, event)
       break
@@ -995,7 +1001,8 @@ async function processJob(job) {
     }
 
     default:
-      console.log(`Unhandled job type: ${job.name}`)
+      console.log(`Unhandled job type: ${job.type}`) // [!code --]
+      console.log(`Unhandled job type: ${job.name}`) // [!code ++]
   }
 }
 ```

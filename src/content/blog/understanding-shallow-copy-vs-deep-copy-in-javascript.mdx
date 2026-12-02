@@ -227,9 +227,11 @@ console.log(original.name) // "Bob" - both variables point to the same object!
 
 **Fix:** Always use proper copying methods like spread operator or `Object.assign()`:
 
+{/* prettier-ignore */}
 ```javascript
 const original = { name: 'John', age: 30 }
-const copy = { ...original } // Now it's a real copy
+const copy = original // [!code --]
+const copy = { ...original } // Now it's a real copy [!code ++]
 
 copy.name = 'Bob'
 console.log(original.name) // "John" - unchanged
@@ -256,6 +258,7 @@ console.log(user.preferences.theme) // "light" - unexpected change!
 
 **Fix:** Use `structuredClone()` or `_.cloneDeep()` for nested structures:
 
+{/* prettier-ignore */}
 ```javascript
 const user = {
   name: 'John',
@@ -265,7 +268,8 @@ const user = {
   },
 }
 
-const updatedUser = structuredClone(user) // Deep copy
+const updatedUser = { ...user } // [!code --]
+const updatedUser = structuredClone(user) // Deep copy [!code ++]
 updatedUser.preferences.theme = 'light'
 
 console.log(user.preferences.theme) // "dark" - original unchanged

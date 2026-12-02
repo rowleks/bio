@@ -124,16 +124,17 @@ The `.catch()` method is syntactic sugar for `.then(null, onRejected)`. It is th
 
 The code snippet above can be rewritten as;
 
+{/* prettier-ignore */}
 ```javascript
 myPromise
   .then(function (result) {
     // This is the onFulfilled handler that runs if resolve() was called
     console.log(result) // logs "Operation completed successfully!"
   })
-  .catch(function (error) {
-    // This runs if reject() was called.
-    console.error(error.message) // Logs "Operation failed"
-  })
+  .catch(function (error) { // [!code highlight]
+    // This runs if reject() was called. [!code highlight]
+    console.error(error.message) // Logs "Operation failed" [!code highlight]
+  }) // [!code highlight]
 ```
 
 ### How Promises Work
@@ -204,6 +205,7 @@ To fix this, we can;
 
 - chain `getData()` with another `.then()` method without assigning it to a variable
 
+{/* prettier-ignore */}
 ```javascript
 const getData = () => {
   fetch('https://example.com/api/users')
@@ -218,13 +220,16 @@ const getData = () => {
     })
 }
 
-getData().then(function (result) {
-  console.log(result) // Logs the data
-})
+const result = getData() // [!code --]
+console.log(result) // [!code --]
+getData().then(function (result) { // [!code ++]
+  console.log(result) // Logs the data [!code ++]
+}) // [!code ++]
 ```
 
 - or use the top level `await` keyword before calling `getData()` like this:
 
+{/* prettier-ignore */}
 ```javascript
 const getData = () => {
   fetch('https://example.com/api/users')
@@ -239,7 +244,8 @@ const getData = () => {
     })
 }
 
-const result = await getData() // JS awaits the data before proceeding to the next line
+const result = getData() // [!code --]
+const result = await getData() // JS awaits the data before proceeding to the next line [!code ++]
 console.log(result) // Logs the data
 ```
 
@@ -250,7 +256,7 @@ When chaining `.then()` calls, forgetting to return a Promise inside a `.then()`
 ```javascript
 fetch('https://example.com/api/users')
   .then(function (response) {
-    response.json() // forgetting the return keyword
+    response.json() // forgetting the return keyword [!code highlight]
   })
   .then(function (data) {
     console.log(data) // data is undefined because the previous chain did not return a promise
