@@ -53,7 +53,7 @@ GitHub Actions is a built-in automation platform that comes with every GitHub re
 
 Those steps are written in a YAML file, which lives inside a `.github/workflows/` folder in your repository. YAML is just a human-readable format for writing configuration. It uses indentation to represent structure, so it looks a bit like an outline. Here is a minimal example of what a workflow file looks like:
 
-```yaml
+```yaml title=".github/workflows/ci.yml"
 name: CI Pipeline
 
 on:
@@ -117,7 +117,7 @@ This is exactly what was happening to me.
 
 I consolidated everything into a single shell script called `build.sh`. Instead of defining build logic in multiple places, both GitHub Actions and Render now just execute this one script.
 
-```bash
+```bash title="backend/build.sh"
 #!/bin/bash
 set -e
 
@@ -136,8 +136,7 @@ cp -r ../frontend/dist ./
 
 A couple of things worth noting here. The `set -e` at the top tells the script to stop immediately if any command fails, rather than quietly continuing. This is important in a CI context because you want failures to be loud and obvious. The script also handles both the frontend and backend in one pass, installing dependencies, building the frontend, and copying the output across to the backend.
 
-```yaml
-# Build step in GitHub Actions workflow
+```yaml title=".github/workflows/ci.yml"
 - name: Build application
   working-directory: backend
   run: |

@@ -124,7 +124,7 @@ Install the SDK using npm install stripe
 
 Initialize Stripe with your secret key and set up the Express server.
 
-```js
+```js title="server.js"
 const express = require('express')
 const Stripe = require('stripe')
 
@@ -237,7 +237,7 @@ After processing the event, the endpoint should return a successful response as 
 
 So far, so good the code should look like this:
 
-```js
+```js title="server.js"
 const express = require('express')
 const Stripe = require('stripe')
 
@@ -364,7 +364,7 @@ switch (event.type) {
   case 'payment_intent.succeeded': {
     const paymentIntent = event.data.object
 
-    // Not ideal to update state without checks
+    // [!code warning:9]
     await db.user.update({
       where: {
         id: paymentIntent.metadata.userId,
@@ -411,7 +411,6 @@ switch (event.type) {
       throw new Error('User not found') // [!code ++]
     } // [!code ++]
 
-    // Before updating user
     await db.user.update({
       where: { id: userId },
       data: {
@@ -488,7 +487,7 @@ Now either all operations succeed, or all fail. This prevents partial updates fr
 The improved code becomes:
 
 {/* prettier-ignore */}
-```js
+```js title="server.js"
 app.post(
   '/api/webhooks/stripe',
   express.raw({ type: 'application/json' }),
@@ -655,7 +654,7 @@ Also remember Stripe’s typical webhook payload looks like this:
 
 Responsible for creating or enqueuing jobs.
 
-```js
+```js title="queue.js"
 const db = require('./db')
 
 async function enqueueJob(type, payload, status = 'PENDING') {
@@ -677,7 +676,7 @@ module.exports = {
 
 Everything remains as before, let’s only consider the switch cases for handling the webhook events.
 
-```js
+```js title="server.js"
 switch (event.type) {
   case 'payment_intent.succeeded': {
     await enqueueJob('PAYMENT_SUCCEEDED', { event })
@@ -710,7 +709,7 @@ Contains methods for saving data to the payment and webhook event tables.
 
 Recall our handleSuccessfulPayment method from before.
 
-```js
+```js title="payment.service.js"
 async function handleSuccessfulPayment(user, paymentIntent, event) {
   await db.$transaction([
     db.user.update(),
@@ -729,7 +728,7 @@ async function handleSuccessfulPayment(user, paymentIntent, event) {
 
 Let’s include another handleFailedPayment method and collocate both in payment.service.js
 
-```js
+```js title="payment.service.js"
 async function handleFailedPayment(user, paymentIntent, event) {
   await db.$transaction([
     db.payment.create({
@@ -759,7 +758,7 @@ async function handleFailedPayment(user, paymentIntent, event) {
 
 Contains the business logic for processing the jobs.
 
-```js
+```js title="worker.js"
 async function processJob(job) {
   const { event } = job.payload
 
@@ -912,7 +911,7 @@ docker run -d \
 
 Then in queue.js, create the BullMQ Queue which is just a collection of jobs that is automatically stored in Redis rather than in our Postgres job table.
 
-```js
+```js title="queue.js"
 const { Queue } = require('bullmq')
 
 const webhookQueue = new Queue('webhooks', {
@@ -930,7 +929,7 @@ module.exports = {
 Next update the webhook endpoint to use BullMQ Queue instead of the previous `enqueueJob` function.
 
 {/* prettier-ignore */}
-```js
+```js title="server.js"
 const { enqueueJob } = require('./queue') // [!code --]
 const { webhookQueue } = require('./queue') // [!code ++]
 
@@ -963,7 +962,7 @@ switch (event.type) {
 Then make some changes to the processJob function in worker.js
 
 {/* prettier-ignore */}
-```js
+```js title="worker.js"
 const { Worker } = require('bullmq') // [!code ++]
 
 const {
@@ -1025,7 +1024,7 @@ Now BullMQ manages keeping the process running, polling jobs from Redis, updatin
 Configuring automatic retries for failed jobs is as easy as adjusting the settings in queue.js and including a defaultOptions object.
 
 {/* prettier-ignore */}
-```js
+```js title="queue.js"
 const webhookQueue = new Queue('webhooks', {
   connection: {
     host: 'localhost',
@@ -1050,7 +1049,7 @@ Exponential Backoff is one of those buzzwords you often see on X, but it’s act
 To remove completed jobs so as to save memory and prevent Redis bloat, you can include the removeOnComplete key
 
 {/* prettier-ignore */}
-```js
+```js title="queue.js"
 const webhookQueue = new Queue('webhooks', {
   connection: {
     host: 'localhost',
@@ -1084,7 +1083,7 @@ BullMQ doesn’t have a built-in DLQ abstraction, but implementing one is straig
 
 In queue.js, create another Queue
 
-```js
+```js title="queue.js"
 const { Queue } = require('bullmq')
 
 const deadLetterQueue = new Queue('dead-letters', {
@@ -1103,7 +1102,7 @@ BullMQ emits events whenever jobs succeed or fail. We can listen for those failu
 
 In worker.js we can include:
 
-```js
+```js title="worker.js"
 worker.on('failed', async (job, error) => {
   console.error(`Job ${job.id} failed`)
 

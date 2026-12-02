@@ -184,7 +184,7 @@ A better option is to use a slimmer variant of the same image. The Node.js team 
 
 Swapping the base image is a one-line change:
 
-```dockerfile
+```dockerfile title="Dockerfile"
 # [!code --]
 FROM node:24
 # [!code ++]
@@ -214,7 +214,7 @@ That’s exactly what npm ci is for. The differences matter:
 
 So, in production, always use npm ci. And since we don't need development dependencies like test runners or linters inside a running container, we can trim the image even further with the --omit=dev flag:
 
-```dockerfile
+```dockerfile title="Dockerfile"
 FROM node:24-bullseye-slim
 
 WORKDIR /usr/src/app
@@ -237,7 +237,7 @@ When Docker runs the COPY . . instruction in our Dockerfile, it copies everythin
 
 Create a .dockerignore file at the root of your project alongside the Dockerfile:
 
-```text
+```text title=".dockerignore"
 .dockerignore
 .gitignore
 .env
@@ -255,7 +255,7 @@ In our current Dockerfile, we copy everything first and then run npm ci. The pro
 
 The fix is simple: copy only what’s needed for dependency installation first, run npm ci, and then copy the rest of your code:
 
-```dockerfile
+```dockerfile title="Dockerfile"
 FROM node:24-bullseye-slim
 
 WORKDIR /usr/src/app
@@ -283,7 +283,7 @@ The fix is to switch to a non-root user before starting the application. The off
 
 We also need to make sure the application files are owned by that user before we switch, otherwise the app won’t be able to read its own files:
 
-```dockerfile
+```dockerfile title="Dockerfile"
 FROM node:24-bullseye-slim
 
 WORKDIR /usr/src/app
@@ -373,7 +373,7 @@ Another common use case for multi‑stage builds is to integrate testing directl
 
 For example:
 
-```dockerfile
+```dockerfile title="Dockerfile"
 # Stage 1 - Build
 FROM node:24-bullseye-slim AS build
 WORKDIR /usr/src/app
@@ -397,7 +397,7 @@ In this setup, the **test stage** is defined but Docker will skip it, because th
 
 Here’s how to ensure that Docker runs the test stage:
 
-```dockerfile
+```dockerfile title="Dockerfile"
 # Stage 1 - Build
 FROM node:24-bullseye-slim AS build
 WORKDIR /usr/src/app
@@ -448,7 +448,7 @@ Most real applications have at least a backend and a database. Managing these se
 
 Let’s look at a more realistic example. We have a Node.js/Express backend that needs a MongoDB database to store data. Here’s what the compose-dev.yaml looks like:
 
-```yaml
+```yaml title="compose.dev.yaml"
 services:
   backend:
     build: .
@@ -477,7 +477,7 @@ services:
 
 The actual values for MONGO_USERNAME and MONGO_PASSWORD live in a .env file in the same directory:
 
-```dotenv
+```dotenv title=".env"
 MONGO_USERNAME=the_username
 MONGO_PASSWORD=the_password
 ```
@@ -564,7 +564,7 @@ The ./mongo/mongo-init.js on the left is the path to the script on your host mac
 
 The initialization script itself might look something like this:
 
-```js
+```js title="mongo/mongo-init.js"
 db.createUser({
   user: 'the_username',
   pwd: 'the_password',

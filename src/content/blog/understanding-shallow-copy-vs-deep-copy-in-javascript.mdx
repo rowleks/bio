@@ -219,7 +219,7 @@ The most common mistake is thinking that assignment (`=`) creates a copy:
 
 ```javascript
 const original = { name: 'John', age: 30 }
-const copy = original // This is NOT a copy!
+const copy = original // [!code error]
 
 copy.name = 'Bob'
 console.log(original.name) // "Bob" - both variables point to the same object!
@@ -250,8 +250,8 @@ const user = {
   },
 }
 
-const updatedUser = { ...user } // Shallow copy
-updatedUser.preferences.theme = 'light' // Oops! Affects original
+const updatedUser = { ...user }
+updatedUser.preferences.theme = 'light' // [!code error]
 
 console.log(user.preferences.theme) // "light" - unexpected change!
 ```

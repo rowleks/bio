@@ -195,8 +195,8 @@ const getData = () => {
     })
 }
 
-const result = getData() // getData returns a Promise
-console.log(result) // Logs Promise { <pending> }, not the data
+const result = getData() // [!code warning]
+console.log(result) // Logs Promise { <pending> }, not the data [!code warning]
 ```
 
 Because `getData()` function contains a Promise, it runs asynchronously so when the JavaScript engine reaches the line `const result = getData()` it simply assigns the initial pending state Promise Object to _result_ variable before proceeding to the next line and not the data we expected.
@@ -256,7 +256,7 @@ When chaining `.then()` calls, forgetting to return a Promise inside a `.then()`
 ```javascript
 fetch('https://example.com/api/users')
   .then(function (response) {
-    response.json() // forgetting the return keyword [!code highlight]
+    response.json() // [!code error]
   })
   .then(function (data) {
     console.log(data) // data is undefined because the previous chain did not return a promise

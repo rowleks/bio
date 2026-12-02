@@ -8,21 +8,26 @@ export function initCodeCopy(): void {
   )
   if (blocks.length === 0) return
 
+  const baseButtonClasses =
+    'code-copy-btn inline-flex cursor-pointer items-center justify-center rounded-xs border border-hairline text-ink-muted transition-colors duration-200 hover:border-hairline-strong hover:bg-surface-hover hover:text-ink'
+
   for (const pre of blocks) {
     if (pre.dataset.copyBound === 'true') continue
     pre.dataset.copyBound = 'true'
 
-    const wrapper = document.createElement('div')
-    wrapper.className = 'code-block-wrapper relative'
-    pre.parentNode?.insertBefore(wrapper, pre)
-    wrapper.appendChild(pre)
+    const titledWrapper = pre.closest<HTMLElement>(
+      '.code-block-wrapper--titled'
+    )
+    const header =
+      titledWrapper?.querySelector<HTMLElement>('.code-block-header')
 
     const button = document.createElement('button')
     button.type = 'button'
     button.title = 'Copy code'
     button.setAttribute('aria-label', 'Copy code to clipboard')
-    button.className =
-      'code-copy-btn absolute top-2.5 right-2.5 z-10 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-xs border border-hairline bg-surface/95 text-ink-muted backdrop-blur-xs transition-colors duration-200 hover:border-hairline-strong hover:bg-surface-hover hover:text-ink'
+    button.className = header
+      ? `${baseButtonClasses} h-7 w-7 shrink-0 bg-surface`
+      : `${baseButtonClasses} absolute top-2.5 right-2.5 z-10 h-8 w-8 bg-surface/95 backdrop-blur-xs`
     button.innerHTML = `
       <svg class="code-copy-icon h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square" aria-hidden="true">
         <rect x="5.5" y="5.5" width="7.5" height="7.5" rx="0.5"></rect>
@@ -63,6 +68,14 @@ export function initCodeCopy(): void {
       }, 1800)
     })
 
-    wrapper.appendChild(button)
+    if (header) {
+      header.appendChild(button)
+    } else {
+      const wrapper = document.createElement('div')
+      wrapper.className = 'code-block-wrapper relative'
+      pre.parentNode?.insertBefore(wrapper, pre)
+      wrapper.appendChild(pre)
+      wrapper.appendChild(button)
+    }
   }
 }

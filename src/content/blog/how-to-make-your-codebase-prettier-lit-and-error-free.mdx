@@ -56,7 +56,7 @@ npm install --save-dev prettier
 
 Create a `.prettierrc` file in your project root:
 
-```json
+```json title=".prettierrc"
 {
   "semi": true,
   "trailingComma": "es5",
@@ -72,7 +72,7 @@ This ensures semicolons are always added, trailing commas appear where valid in 
 
 You’ll also want a `.prettierignore` file:
 
-```text
+```text title=".prettierignore"
 node_modules
 build
 dist
@@ -141,7 +141,7 @@ The flat config API (now the default in ESLint 9+) is simpler and more flexible.
 
 Create an `eslint.config.js` file in your project root (should already exist if you use Vite). Here's an example for a React project:
 
-```javascript
+```javascript title="eslint.config.js"
 import js from '@eslint/js'
 import react from 'eslint-plugin-react'
 import reactHooks from 'eslint-plugin-react-hooks'
@@ -231,8 +231,7 @@ The first package disables ESLint rules that conflict with Prettier, while the s
 
 Update your `eslint.config.js` to include Prettier:
 
-```javascript
-// Keep previous imports
+```javascript title="eslint.config.js"
 import prettier from 'eslint-plugin-prettier/recommended' // [!code ++]
 
 export default [
@@ -282,8 +281,7 @@ The ideal setup uses both approaches working together. You install as dev depend
 
 When you install the Prettier VS Code extension, it automatically looks for Prettier in your project’s `node_modules`. The same is true for ESLint. Here's how to set it up:
 
-```jsonc {5-13}
-// .vscode/settings.json (checked into your repo)
+```jsonc {4-12} title=".vscode/settings.json"
 {
   "editor.formatOnSave": true,
   "editor.defaultFormatter": "esbenp.prettier-vscode",
