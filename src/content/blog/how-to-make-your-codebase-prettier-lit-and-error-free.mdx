@@ -233,7 +233,7 @@ Update your `eslint.config.js` to include Prettier:
 
 ```javascript
 // Keep previous imports
-import prettier from 'eslint-plugin-prettier/recommended'
+import prettier from 'eslint-plugin-prettier/recommended' // [!code ++]
 
 export default [
   js.configs.recommended,
@@ -252,7 +252,7 @@ export default [
       // Keep settings
     },
   },
-  prettier,
+  prettier, // [!code ++]
 ]
 ```
 

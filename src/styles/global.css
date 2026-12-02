@@ -624,8 +624,37 @@
   }
 }
 
-.dark .astro-code,
-.dark .astro-code span {
+.dark .astro-code {
   color: var(--shiki-dark) !important;
   background-color: oklch(13.98% 0 0) !important;
+}
+
+.dark .astro-code span {
+  color: var(--shiki-dark) !important;
+  background-color: transparent !important;
+}
+
+.mono-prose pre.astro-code .line.diff,
+.mono-prose pre.astro-code .line.highlighted {
+  position: relative;
+  display: inline-block;
+  width: calc(100% + 4.5rem);
+  margin: 0 -3.25rem 0 -1.25rem;
+  padding: 0 3.25rem 0 1.25rem;
+}
+
+.mono-prose pre.astro-code .line.highlighted {
+  background-color: rgba(210, 153, 34, 0.16) !important;
+  box-shadow: inset 3px 0 0 oklch(70% 0.16 75);
+}
+
+.mono-prose pre.astro-code .line.diff.add {
+  background-color: rgba(46, 160, 67, 0.18) !important;
+  box-shadow: inset 3px 0 0 oklch(62% 0.17 145);
+}
+
+.mono-prose pre.astro-code .line.diff.remove {
+  background-color: rgba(248, 81, 73, 0.18) !important;
+  box-shadow: inset 3px 0 0 oklch(62% 0.21 25);
+  opacity: 0.85;
 }

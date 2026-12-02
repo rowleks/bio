@@ -184,7 +184,7 @@ A better option is to use a slimmer variant of the same image. The Node.js team 
 
 Swapping the base image is a one-line change:
 
-```dockerfile
+```dockerfile {1}
 FROM node:24-bullseye-slim
 
 WORKDIR /usr/src/app
@@ -211,7 +211,7 @@ That’s exactly what npm ci is for. The differences matter:
 
 So, in production, always use npm ci. And since we don't need development dependencies like test runners or linters inside a running container, we can trim the image even further with the --omit=dev flag:
 
-```dockerfile
+```dockerfile {7}
 FROM node:24-bullseye-slim
 
 WORKDIR /usr/src/app
@@ -249,7 +249,7 @@ In our current Dockerfile, we copy everything first and then run npm ci. The pro
 
 The fix is simple: copy only what’s needed for dependency installation first, run npm ci, and then copy the rest of your code:
 
-```dockerfile
+```dockerfile {5,9}
 FROM node:24-bullseye-slim
 
 WORKDIR /usr/src/app
@@ -273,7 +273,7 @@ The fix is to switch to a non-root user before starting the application. The off
 
 We also need to make sure the application files are owned by that user before we switch, otherwise the app won’t be able to read its own files:
 
-```dockerfile
+```dockerfile {5,9,11}
 FROM node:24-bullseye-slim
 
 WORKDIR /usr/src/app
@@ -678,7 +678,6 @@ A good habit is to avoid running containers in detached mode (-d) while you're a
 As the course puts it in the editor’s notes:
 
 > _When doing development, it is **essential** to constantly follow the container logs. I’m usually not running containers in a detached mode (that is with `-d`) since it requires a bit of an extra effort to open the logs._
-
 > _When I’m 100% sure that everything works… no, when I’m 200% sure, then I might relax a bit and start the containers in detached mode. Until everything again falls apart and it is time to open the logs again._
 
 ### Getting Inside a Container with docker exec
@@ -745,12 +744,12 @@ services:
       - 3000:3000
     environment:
       - MONGO_URL=mongodb://${MONGO_USERNAME}:${MONGO_PASSWORD}@mongo:27017/the_database
-      - REDIS_URL=redis://redis:6379
+      - REDIS_URL=redis://redis:6379 # [!code ++]
     depends_on:
       mongo:
         condition: service_healthy
-      redis:
-        condition: service_started
+      redis: # [!code ++]
+        condition: service_started # [!code ++]
 
   database:
     image: mongo
@@ -769,17 +768,17 @@ services:
       timeout: 5s
       retries: 5
 
-  redis:
-    image: redis
-    ports:
-      - 6379:6379
-    command: ['redis-server', '--appendonly', 'yes']
-    volumes:
-      - redis_data:/data
+  redis: # [!code ++]
+    image: redis # [!code ++]
+    ports: # [!code ++]
+      - 6379:6379 # [!code ++]
+    command: ['redis-server', '--appendonly', 'yes'] # [!code ++]
+    volumes: # [!code ++]
+      - redis_data:/data # [!code ++]
 
 volumes:
   mongo_data:
-  redis_data:
+  redis_data: # [!code ++]
 ```
 
 Redis runs on port 6379 by default — that's its internal container port as well as the host port we're exposing. Just like with MongoDB, the REDIS_URL in the backend service uses the service name redis and the internal container port 6379 to connect from within the compose network.
