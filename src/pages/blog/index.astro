@@ -60,7 +60,10 @@ const blogIndexJsonLd = [
         audio version, so you can listen as you read, and if you enjoy any of
         them, feel free to like, share, or leave a comment. I’m also on{' '}
         <a
-          href="https://medium.com/@rowleks"
+          href={
+            siteConfig.socials.find((s) => s.id === 'medium')?.href ??
+            'https://medium.com/@rowleks'
+          }
           target="_blank"
           rel="noopener noreferrer"
           class="link-underline text-ink"
@@ -69,7 +72,10 @@ const blogIndexJsonLd = [
         </a>{' '}
         and{' '}
         <a
-          href="https://substack.com/@rowleks"
+          href={
+            siteConfig.socials.find((s) => s.id === 'substack')?.href ??
+            'https://substack.com/@rowleks'
+          }
           target="_blank"
           rel="noopener noreferrer"
           class="link-underline text-ink"

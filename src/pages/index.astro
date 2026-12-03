@@ -228,6 +228,8 @@ const homeJsonLd = [
 </BaseLayout>
 
 <script>
+  import { copyToClipboard } from '@/scripts/clipboard'
+
   function initCopyEmail() {
     const buttons =
       document.querySelectorAll<HTMLButtonElement>('[data-copy-email]')
@@ -239,14 +241,14 @@ const homeJsonLd = [
       btn.addEventListener('click', async () => {
         const email = btn.dataset.copyEmail
         if (!email) return
-        try {
-          await navigator.clipboard.writeText(email)
+        const copied = await copyToClipboard(email)
+        if (copied) {
           btn.textContent = 'copied'
           window.clearTimeout(resetTimer)
           resetTimer = window.setTimeout(() => {
             btn.textContent = 'copy email'
           }, 2000)
-        } catch {
+        } else {
           window.location.href = `mailto:${email}`
         }
       })

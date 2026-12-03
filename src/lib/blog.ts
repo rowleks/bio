@@ -1,6 +1,13 @@
 import { getCollection } from 'astro:content'
 import { XMLParser } from 'fast-xml-parser'
 import { siteConfig } from '@/config/site'
+import {
+  cleanMediumUrl,
+  estimateReadingTime,
+  extractMediumId,
+  normalizeTitle,
+  parseDateOrNow,
+} from '@/lib/medium'
 import { normalizeTags } from '@/lib/tags'
 
 export interface UnifiedPost {
@@ -40,44 +47,6 @@ function stripHtml(html: string): string {
     .replace(/&#39;|&apos;/g, "'")
     .replace(/\s+/g, ' ')
     .trim()
-}
-
-function estimateReadingTime(text: string): string {
-  const words = text.trim().split(/\s+/).filter(Boolean).length
-  const minutes = Math.max(2, Math.ceil(words / 220))
-  return `${minutes} min read`
-}
-
-function cleanMediumUrl(url: string): string {
-  try {
-    const parsed = new URL(url)
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-      return ''
-    }
-    parsed.search = ''
-    return parsed.toString()
-  } catch {
-    return ''
-  }
-}
-
-function normalizeTitle(title: string): string {
-  return title
-    .replace(/[“”]/g, '"')
-    .replace(/[‘’]/g, "'")
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase()
-}
-
-function extractMediumId(url: string): string | null {
-  try {
-    const pathname = new URL(url).pathname.replace(/\/+$/, '')
-    const match = pathname.match(/-([a-f0-9]{10,12})$/i)
-    return match ? match[1].toLowerCase() : null
-  } catch {
-    return null
-  }
 }
 
 const mediumRssCache = new Map<string, Promise<UnifiedPost[]>>()
@@ -144,10 +113,7 @@ async function loadMediumRssPosts(username: string): Promise<UnifiedPost[]> {
             : []
         const tags = normalizeTags(categories.map(String))
 
-        const parsedDate = item.pubDate ? new Date(item.pubDate) : new Date()
-        const pubDate = Number.isNaN(parsedDate.getTime())
-          ? new Date()
-          : parsedDate
+        const pubDate = parseDateOrNow(item.pubDate)
 
         return {
           id: `medium-rss-${idx}`,
@@ -172,6 +138,13 @@ async function loadMediumRssPosts(username: string): Promise<UnifiedPost[]> {
   } finally {
     clearTimeout(timeout)
   }
+}
+
+export function getLocalBlogEntries() {
+  return getCollection(
+    'blog',
+    ({ data }) => !data.draft && !(data.source === 'medium' && data.externalUrl)
+  )
 }
 
 export async function getAllPosts(): Promise<UnifiedPost[]> {

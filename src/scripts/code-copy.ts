@@ -1,3 +1,5 @@
+import { copyToClipboard } from '@/scripts/clipboard'
+
 /**
  * Attaches a quiet monochrome copy button to every Shiki code block
  * inside `.mono-prose` containers. Safe to re-run on `astro:page-load`.
@@ -45,18 +47,8 @@ export function initCodeCopy(): void {
         pre.querySelector('code')?.textContent ?? pre.textContent ?? ''
       if (!code) return
 
-      try {
-        await navigator.clipboard.writeText(code)
-      } catch {
-        const textarea = document.createElement('textarea')
-        textarea.value = code
-        textarea.style.position = 'fixed'
-        textarea.style.opacity = '0'
-        document.body.appendChild(textarea)
-        textarea.select()
-        document.execCommand('copy')
-        textarea.remove()
-      }
+      const copied = await copyToClipboard(code)
+      if (!copied) return
 
       button.dataset.copied = 'true'
       button.title = 'Copied'

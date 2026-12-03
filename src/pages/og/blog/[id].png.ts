@@ -1,13 +1,9 @@
 import type { APIRoute } from 'astro'
-import { getCollection } from 'astro:content'
-import { formatDate } from '@/lib/blog'
+import { formatDate, getLocalBlogEntries } from '@/lib/blog'
 import { renderOgImage } from '@/lib/og'
 
 export async function getStaticPaths() {
-  const localPosts = await getCollection(
-    'blog',
-    ({ data }) => !data.draft && !(data.source === 'medium' && data.externalUrl)
-  )
+  const localPosts = await getLocalBlogEntries()
 
   return localPosts.map((post) => ({
     params: { id: post.id },

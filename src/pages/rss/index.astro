@@ -148,6 +148,8 @@ const rssJsonLd = [
 </BaseLayout>
 
 <script>
+  import { copyToClipboard } from '@/scripts/clipboard'
+
   let cleanupRssCopy: (() => void) | null = null
 
   function initRssCopy() {
@@ -162,16 +164,13 @@ const rssJsonLd = [
     const onClick = async () => {
       const text = urlEl.textContent?.trim() ?? ''
       if (!text) return
-      try {
-        await navigator.clipboard.writeText(text)
-        btn.textContent = 'Copied!'
-        window.clearTimeout(timer)
-        timer = window.setTimeout(() => {
-          btn.textContent = 'Copy Feed URL'
-        }, 1800)
-      } catch {
-        // Fallback ignored if clipboard unavailable
-      }
+      const copied = await copyToClipboard(text)
+      if (!copied) return
+      btn.textContent = 'Copied!'
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        btn.textContent = 'Copy Feed URL'
+      }, 1800)
     }
 
     btn.addEventListener('click', onClick)

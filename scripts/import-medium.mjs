@@ -1,11 +1,17 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { XMLParser } from 'fast-xml-parser'
+import { siteConfig } from '../src/config/site.ts'
+import {
+  cleanMediumUrl,
+  estimateReadingTime,
+  extractMediumId,
+  normalizeTitle,
+} from '../src/lib/medium.ts'
 import { normalizeTags } from '../src/lib/tags.ts'
 
 const ROOT = process.cwd()
 const BLOG_DIR = path.join(ROOT, 'src', 'content', 'blog')
-const SITE_CONFIG_PATH = path.join(ROOT, 'src', 'config', 'site.ts')
 
 const args = process.argv.slice(2)
 const isDryRun = args.includes('--dry-run')
@@ -190,16 +196,6 @@ function sanitizeImageAlt(alt) {
     .replace(/</g, '&lt;')
 }
 
-function cleanMediumUrl(url) {
-  try {
-    const parsed = new URL(url)
-    parsed.search = ''
-    return parsed.toString()
-  } catch {
-    return url.trim()
-  }
-}
-
 function slugify(text) {
   return text
     .toLowerCase()
@@ -209,31 +205,6 @@ function slugify(text) {
     .replace(/^-+|-+$/g, '')
     .slice(0, 64)
     .replace(/-+$/, '')
-}
-
-function normalizeTitle(title) {
-  return title
-    .replace(/[“”]/g, '"')
-    .replace(/[‘’]/g, "'")
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase()
-}
-
-function extractMediumId(url) {
-  try {
-    const pathname = new URL(url).pathname.replace(/\/+$/, '')
-    const match = pathname.match(/-([a-f0-9]{10,12})$/i)
-    return match ? match[1].toLowerCase() : null
-  } catch {
-    return null
-  }
-}
-
-function estimateReadingTime(text) {
-  const words = text.trim().split(/\s+/).filter(Boolean).length
-  const minutes = Math.max(2, Math.ceil(words / 220))
-  return `${minutes} min read`
 }
 
 function inlineHtmlToMarkdown(html) {
@@ -821,14 +792,7 @@ function formatIsoDate(date) {
 
 async function resolveMediumUsername() {
   if (usernameArg) return usernameArg.trim()
-  try {
-    const src = await fs.readFile(SITE_CONFIG_PATH, 'utf8')
-    const match = src.match(/mediumUsername:\s*['"]([^'"]*)['"]/)
-    if (match?.[1]) return match[1].trim()
-  } catch {
-    // ignore
-  }
-  return ''
+  return (siteConfig.mediumUsername ?? '').trim()
 }
 
 async function loadExistingPosts() {

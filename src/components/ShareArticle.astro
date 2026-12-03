@@ -171,6 +171,8 @@ const shareTargets = [
 </div>
 
 <script>
+  import { copyToClipboard } from '@/scripts/clipboard'
+
   let cleanupShare: (() => void) | null = null
 
   const MAX_TOTAL_CHARS = 245
@@ -184,28 +186,6 @@ const shareTargets = [
     const lastSpace = sliced.lastIndexOf(' ')
     const clean = lastSpace > budget * 0.5 ? sliced.slice(0, lastSpace) : sliced
     return `${clean.trimEnd()}…`
-  }
-
-  async function copyToClipboard(text: string): Promise<boolean> {
-    try {
-      await navigator.clipboard.writeText(text)
-      return true
-    } catch {
-      try {
-        const input = document.createElement('textarea')
-        input.value = text
-        input.setAttribute('readonly', '')
-        input.style.position = 'fixed'
-        input.style.opacity = '0'
-        document.body.appendChild(input)
-        input.select()
-        const ok = document.execCommand('copy')
-        document.body.removeChild(input)
-        return ok
-      } catch {
-        return false
-      }
-    }
   }
 
   function initShareArticle() {

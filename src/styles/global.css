@@ -46,7 +46,6 @@
   --color-ink-muted: var(--fg-muted);
   --color-ink-faint: var(--fg-faint);
   --color-hairline: var(--border);
-  --color-hairline-subtle: var(--border-subtle);
   --color-hairline-strong: var(--border-strong);
 }
 
@@ -60,7 +59,6 @@
   --fg-muted: oklch(43.86% 0 0);
   --fg-faint: oklch(52.78% 0 0);
   --border: oklch(90.5% 0 0);
-  --border-subtle: oklch(94.5% 0 0);
   --border-strong: oklch(56.58% 0 0);
   color-scheme: light;
 }
@@ -75,7 +73,6 @@
   --fg-muted: oklch(71.55% 0 0);
   --fg-faint: oklch(59.99% 0 0);
   --border: oklch(23.93% 0 0);
-  --border-subtle: oklch(17.5% 0 0);
   --border-strong: oklch(56.58% 0 0);
   color-scheme: dark;
 }
@@ -200,9 +197,7 @@
 }
 
 /* Collapsible disclosure panels (experience impact, project groups & blog years) */
-.disclosure-panel,
-.experience-impact-panel,
-.project-group-panel {
+.disclosure-panel {
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
@@ -211,16 +206,12 @@
     opacity 260ms var(--ease-calm);
 }
 
-.disclosure-panel[data-open='true'],
-.experience-impact-panel[data-open='true'],
-.project-group-panel[data-open='true'] {
+.disclosure-panel[data-open='true'] {
   grid-template-rows: 1fr;
   opacity: 1;
 }
 
-.disclosure-toggle[aria-expanded='true'] .disclosure-chevron,
-.experience-impact-toggle[aria-expanded='true'] .experience-impact-chevron,
-.project-group-toggle[aria-expanded='true'] .project-group-chevron {
+.disclosure-toggle[aria-expanded='true'] .disclosure-chevron {
   transform: rotate(180deg);
 }
 
@@ -312,17 +303,13 @@
     transform: scaleY(1) !important;
   }
 
-  .experience-item {
-    opacity: 1 !important;
+  .experience-company,
+  .experience-node {
     transition: none !important;
   }
 
   .disclosure-panel,
   .disclosure-chevron,
-  .experience-impact-panel,
-  .experience-impact-chevron,
-  .project-group-panel,
-  .project-group-chevron,
   .portrait-reveal-layer,
   .portrait-reveal-divider,
   .portrait-reveal-handle {

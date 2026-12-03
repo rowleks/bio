@@ -1,5 +1,5 @@
 ---
-import { getCollection, render } from 'astro:content'
+import { render } from 'astro:content'
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import ArticleAudioPlayer from '@/components/ArticleAudioPlayer.astro'
 import ArticleSeries from '@/components/ArticleSeries.astro'
@@ -15,6 +15,7 @@ import { siteConfig } from '@/config/site'
 import {
   formatDate,
   getAllPosts,
+  getLocalBlogEntries,
   getRelatedPosts,
   getSeriesPosts,
 } from '@/lib/blog'
@@ -28,11 +29,7 @@ import {
 
 export async function getStaticPaths() {
   const [localPosts, allPosts] = await Promise.all([
-    getCollection(
-      'blog',
-      ({ data }) =>
-        !data.draft && !(data.source === 'medium' && data.externalUrl)
-    ),
+    getLocalBlogEntries(),
     getAllPosts(),
   ])
 
