@@ -15,9 +15,7 @@ series:
   order: 1
 ---
 
-![Docker](https://cdn-images-1.medium.com/max/800/0*5v8s_aUzDYcQOqUk.png)
-
-_Docker_
+![Docker Desktop on Windows overview](https://cdn-images-1.medium.com/max/800/0*5v8s_aUzDYcQOqUk.png)
 
 As developers, Docker is one of those tools we keep hearing about. I used to think it was a tool for only the DevOps guys but I was wrong. It is a tool for every developer because it solves a very common problem developers face, the classic “it works on my machine” situation where an application runs perfectly on one computer but fails on another because of differences in environments.
 
@@ -62,8 +60,6 @@ The diagram below illustrates the relationship between your Windows System, Dock
 
 ![Relationship between Windows System, Docker Desktop and WSL](https://cdn-images-1.medium.com/max/800/1*SlW55osNv8UaJCDng6htWQ.png)
 
-_Relationship between Windows System, Docker Desktop and WSL_
-
 ## Installing and Configuring the Components
 
 Enough explanations, it’s time for installation and configuration of the different components I mentioned above. Since docker needs a Linux environment to run, we’ll begin with the installation of WSL then Docker Desktop and finally configure WSL integration with Docker Desktop.
@@ -88,8 +84,6 @@ You should see something like this:
 
 ![Installed WSL Distros](https://cdn-images-1.medium.com/max/800/1*ZUpYVpxGiynMmvxR3bnuRQ.png)
 
-_Installed WSL Distros_
-
 Make sure the version shown is 2, since Docker requires WSL2 for proper functionality.
 
 If you already have WSL enabled for your PC — awesome, otherwise I hope this short guide helped.
@@ -104,8 +98,6 @@ Alternatively, you can just open PowerShell, click on the (`v`) icon next to the
 
 ![Opening Ubuntu](https://cdn-images-1.medium.com/max/800/1*69RoT695OKo6c94kdgKaLA.png)
 
-_Opening Ubuntu_
-
 ### Installing Docker Desktop
 
 This is pretty straightforward, download Docker Desktop from [https://www.docker.com/products/docker-desktop/](https://www.docker.com/products/docker-desktop/)
@@ -114,11 +106,7 @@ Run the installer and follow the setup instructions. During installation, Docker
 
 ![Installing Docker](https://cdn-images-1.medium.com/max/800/1*QCytsiY70QMuagO4LQ9Ewg.png)
 
-_Installing Docker_
-
 ![Docker Desktop Interface](https://cdn-images-1.medium.com/max/800/1*elEYvx__gYgUJVkFvKFo6w.png)
-
-_Docker Desktop Interface_
 
 This installs the Docker CLI on the Windows side and runs the Docker Engine inside a special WSL distribution that Docker Desktop creates. This means you can run Docker commands from PowerShell, Command Prompt, Windows Terminal, or your WSL Linux terminal. All of these interfaces communicate with the same Docker Engine running inside WSL.
 
@@ -139,13 +127,9 @@ wsl -l -v
 
 ![Installed WSL Distros](https://cdn-images-1.medium.com/max/800/1*_86HSfQeZMknZjgH7ENBDw.png)
 
-_Installed WSL Distros_
-
 A more accurate illustration of the relationship between your Windows System, Docker Desktop and WSL would be:
 
 ![Updated relationship between Windows System, Docker Desktop and WSL](https://cdn-images-1.medium.com/max/800/1*ZKLOjtQfqsOvSscDFAeWPA.png)
-
-_Updated relationship between Windows System, Docker Desktop and WSL_
 
 The Docker Desktop application automatically manages both `docker-desktop` and `docker-desktop-data` for you. It is recommended not to manually access or interact with these distributions from WSL, even though it is technically possible.
 
@@ -161,15 +145,11 @@ Settings → Resources → WSL Integration
 
 ![Connecting Docker Desktop to WSL Ubuntu](https://cdn-images-1.medium.com/max/800/1*wPbXHeOxmyB6SBZn-8phow.png)
 
-_Connecting Docker Desktop to WSL Ubuntu_
-
 Enable integration for your Linux distribution (Ubuntu) and apply the changes. This allows Docker commands like `docker container ls` run inside your WSL terminal to communicate with the Docker Engine managed by Docker Desktop.
 
 To verify the installation was successful and check that Docker is installed, open your WSL terminal and run `docker -v`
 
 ![Verification of docker installation](https://cdn-images-1.medium.com/max/800/1*-U_XnsgoZ3FjyehW69tldQ.png)
-
-_Verification of docker installation_
 
 ## Installing Docker on Linux
 

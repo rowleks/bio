@@ -15,9 +15,7 @@ series:
   order: 2
 ---
 
-![Docker](https://cdn-images-1.medium.com/max/800/1*A6XYHA8Fuwtb07hU-Lcf8Q.png)
-
-_Docker_
+![Docker containers and images illustration](https://cdn-images-1.medium.com/max/800/1*A6XYHA8Fuwtb07hU-Lcf8Q.png)
 
 Welcome to part 2 of my beginner friendly Docker series where I share the lessons I learned from taking the [**Full Stack Open**](https://fullstackopen.com/en/) course by the University of Helsinki.
 
@@ -84,8 +82,6 @@ The container's output provides a concise explanation of its functionality along
 
 ![Running Docker hello-world container](https://cdn-images-1.medium.com/max/800/1*3HXHS0V9BPXDekKZsFlREQ.gif)
 
-_Running Docker hello-world container_
-
 > Some of the Docker commands I will be using are from the newer version, where the commands have more semantic meaning. For instance, `docker image ls` is equivalent to the old `docker images` command, and `docker container ls` is similar to the previous `docker ps` command.
 
 ## Understanding the Relationship Between Images and Containers
@@ -143,8 +139,6 @@ You can perform all typical tasks found in a standard Ubuntu environment, such a
 
 ![Running ubuntu container](https://cdn-images-1.medium.com/max/800/1*V_3TE3n_MHKX3k5IJT_Y2Q.gif)
 
-_Running ubuntu container_
-
 Type `exit` when you are done. The container will stop when you exit because the only process it was running was `bash`, and once that process ends, the container has no tasks remaining and will terminate and be listed among stopped containers.
 
 ### Viewing Running Containers
@@ -188,8 +182,6 @@ docker container rm -f <container_id || container_name>
 This helps keep your Docker environment clean, especially when you experiment with different containers during development.
 
 ![Common Docker container commands](https://cdn-images-1.medium.com/max/800/1*MK4UvMm4aw2IU95NjXxNYw.gif)
-
-_Common Docker container commands_
 
 > You only need to input the first two characters of the container ID to stop or remove a container; the full 12 characters are usually unnecessary.
 
@@ -245,8 +237,6 @@ curl -sL https://deb.nodesource.com/setup_24.x | bash && apt install -y nodejs
 
 ![Installing apps in Docker container](https://cdn-images-1.medium.com/max/800/1*f6RmX6c_jkabFLZJdRNZGg.gif)
 
-_Installing apps in Docker container_
-
 Now that the essential tools have been installed in the container, let’s create a directory (`/usr/src/app`) for saving our project files:
 
 ```bash
@@ -280,8 +270,6 @@ node /usr/src/app/index.js
 ```
 
 ![Creating files and folders in a container](https://cdn-images-1.medium.com/max/800/1*DW4AhTXuXF807-QevwYk6w.gif)
-
-_Creating files and folders in a container_
 
 > Installing nano may have been overkill for writing just a single line of code as we could have simply used `echo "console.log('Hello World')" > /usr/src/app/index.js` to achieve the same result.
 
@@ -327,8 +315,6 @@ Docker images are built using **layers**. Every change made to the filesystem cr
 In our case, the layers conceptually look something like this:
 
 ![Docker image layers](https://cdn-images-1.medium.com/max/800/1*bR4z_BDUQ4vDPD92HbJoow.png)
-
-_Docker image layers_
 
 These layers together form the complete environment needed to run our application.
 
@@ -378,8 +364,6 @@ node /usr/src/app/index.js
 
 ![Creating a Docker image from a container](https://cdn-images-1.medium.com/max/800/1*OeUUYhkMbdz_bLleMk5tKA.gif)
 
-_Creating a Docker image from a container_
-
 By committing the container into a new image, we turned our manual setup into something reusable. Instead of installing software and creating files every time we start a container, we can now launch containers directly from the `hello-world-node` image.
 
 This is one way to create images in Docker, especially when experimenting or learning. However, in real development workflows, images are usually built in a more structured and repeatable way using **Dockerfiles**. That is something we will explore later in the series.
@@ -409,8 +393,6 @@ node -v
 ```
 
 ![Running a node:24 container](https://cdn-images-1.medium.com/max/800/1*BQuwD3HUz50iCEwgoZkUnw.gif)
-
-_Running a node:24 container_
 
 ## Moving Files From the Host Machine to the Container
 
@@ -448,8 +430,6 @@ node /usr/src/app/index.js
 
 ![Copying files from host machine to Docker container](https://cdn-images-1.medium.com/max/800/1*vi_WLyPH62-yLkqcJKVzYQ.gif)
 
-_Copying files from host machine to Docker container_
-
 This approach allows us to keep writing code locally while still executing it inside the container environment.
 
 Later in the series we will look at more convenient ways to work with files and containers during development, but for now this gives us a simple way to move code between our host system and a running container.
@@ -458,13 +438,9 @@ If you followed along from the hello-world up to node:24 container example, here
 
 ![Installed Docker images](https://cdn-images-1.medium.com/max/800/1*5huRLHLW6LJPLvECsBRyIQ.png)
 
-_Installed Docker images_
-
 And here’s what the containers should look like:
 
 ![Stopped Docker containers](https://cdn-images-1.medium.com/max/800/1*5bc5K7r-uB1kB551rW5L8w.png)
-
-_Stopped Docker containers_
 
 If you noticed, I used both WSL and PowerShell to interact with Docker, either works fine as long as they are configured properly. Feel free to [revisit part 1](/blog/learning-docker-from-scratch-how-to-setup-docker-on-windows) of this series if you need a refresher on setting up WSL and Docker Desktop
 

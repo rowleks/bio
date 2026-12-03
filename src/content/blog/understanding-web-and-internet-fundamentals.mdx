@@ -14,8 +14,6 @@ audioDuration: '16:02'
 
 ![The internet and web](https://cdn-images-1.medium.com/max/800/0*IgQ1eTw6yz8Vdanz.jpg)
 
-_Source: [Ask Leo!](https://askleo.com/whats-the-difference-between-the-web-and-the-internet/)_
-
 ## Introduction
 
 Behind every website you visit, video you stream, or message you send, there’s a sophisticated chain of communication happening that you never see. Understanding how _servers_, _DNS_, _protocols_, _ports_, and other internet concepts and technologies work together isn’t just for developers, it’s like learning the basic mechanics of a car. You don’t need to be a mechanic to drive, but knowing what’s under the hood helps you make better decisions and troubleshoot when things go wrong.
@@ -27,8 +25,6 @@ This guide breaks down the essential building blocks of the internet and web, ex
 At its core, the internet operates on a simple relationship: one computer asks for something, and another computer provides it. The computer doing the asking is called a **client** (the browser in your phone or computer), and the computer providing the resource is called a **server**.
 
 ![Client-Server Relationship](https://cdn-images-1.medium.com/max/800/0*b1C396hjTyfTqg1_.png)
-
-_Source: [O’Reilly Media](https://www.oreilly.com/library/view/distributed-computing-in/9781787126992/e4c12f79-583c-4c6b-b0ed-f62fa23be081.xhtml)_
 
 A server isn’t necessarily a massive machine in a data center, it’s any computer configured to respond to requests. Your laptop could be a server if you set it up that way. What makes something a server is its role, not its hardware.
 
@@ -85,8 +81,6 @@ Data movement across a network follows the **Open Systems Interconnection (OSI) 
 
 ![The OSI Model](https://cdn-images-1.medium.com/max/800/0*2ED35nBa0KZKRsWP.png)
 
-_Source: [NetBeez](https://netbeez.net/blog/osi-model-beginners-guide-for-techies/)_
-
 At the _Transport Layer_ (Layer 4) of the OSI model, data is managed by two primary protocols: **TCP** and **UDP**.
 
 ### TCP: The Reliable Data Transfer Protocol
@@ -102,8 +96,6 @@ TCP also handles congestion control, automatically adjusting transmission rates 
 Because of its speed, UDP is perfect for time-sensitive applications where a little lost data is better than waiting to recover it. UDP is used in video streaming, DNS queries and online gaming.
 
 ![UDP vs TCP](https://cdn-images-1.medium.com/max/800/0*v87nQsLDZwLnUArT.png)
-
-_Source: [Storm Streaming](https://www.stormstreaming.com/blog/tcp-and-upd-what-are-they/)_
 
 ### HTTP: Web Traffic
 
@@ -133,8 +125,6 @@ This provides three critical security properties: **confidentiality** (data can�
 > The padlock icon 🔒 in your browser verifies that the server’s certificate is valid and trusted.
 
 ![HTTP vs HTTPS](https://cdn-images-1.medium.com/max/800/0*P3mKSBpKgM4y0zNT.jpg)
-
-_Source: [Nix United](https://nix-united.com/blog/http-vs-https-google-chrome-update/)_
 
 In a nutshell, **HTTP** is an **insecure connection** that can be intercepted and read by anyone, but **HTTPS** is **HTTP secured with TLS encryption**, meaning the data is scrambled and protected from eavesdroppers.
 
@@ -182,8 +172,6 @@ For instance, instead of the server sending an entire blog page (with headers, f
 - `DELETE /api/users/123` deletes a user
 
 ![REST Api structure](https://cdn-images-1.medium.com/max/800/0*YsRVTJ4I_UDfn6S4.png)
-
-_Source: [iDempiere](https://idempiere.org/blog/2025/03/27/understanding-rest-api-and-its-importance-in-idempiere-development/)_
 
 This approach powers most modern web applications, mobile apps, and connected services.
 

@@ -15,8 +15,6 @@ audioDuration: '16:25'
 
 ![The CI/CD Infinity Loop](https://cdn-images-1.medium.com/max/800/1*GoIk-MDv6hGBqrXokdPQeg.png)
 
-_The CI/CD Infinity Loop_
-
 I recently spent some time building and refining the CI/CD pipeline for my [Full Stack Open](https://fullstackopen.com/en/) phonebook application. It started with a simple goal: _deploy to Render automatically when I push to main_. But along the way, I learned some crucial lessons about consistency, caching, GitHub actions and how deployment platforms actually work.
 
 This post is my attempt to document what I learned in the process. If you’re at a similar stage in your journey, I hope it saves you some of the head-scratching I went through.
@@ -39,9 +37,7 @@ Almost every piece of modern software follows some version of this cycle:
 2. Automated checks run on that code, including builds, tests, and linting.
 3. If everything passes, the code is merged and deployed to production.
 
-![Source: [dcr](https://documentation.dcr.design/documentation/release-process/)](https://cdn-images-1.medium.com/max/800/0*Y12AbIXQ_ZlWyMJe.jpg)
-
-_Source: [dcr](https://documentation.dcr.design/documentation/release-process/)_
+![CI/CD release process pipeline (Source: dcr)](https://cdn-images-1.medium.com/max/800/0*Y12AbIXQ_ZlWyMJe.jpg)
 
 ## GitHub Actions and Workflows
 
@@ -75,9 +71,7 @@ Breaking that down briefly: `on` defines what triggers the workflow, `jobs` defi
 
 ## The “It Works on My Machine” Trap
 
-![source: [adamlacombe](https://adamlacombe.com/assets/blog/images/introduction-to-docker/it-works-on-my-machine.jpg)](https://cdn-images-1.medium.com/max/800/0*I3OxSXh_vE0aZei2.jpg)
-
-_source: [adamlacombe](https://adamlacombe.com/assets/blog/images/introduction-to-docker/it-works-on-my-machine.jpg)_
+![It works on my machine meme (Source: adamlacombe)](https://cdn-images-1.medium.com/max/800/0*I3OxSXh_vE0aZei2.jpg)
 
 If you’ve spent any time in software development, you’ve probably heard the phrase _“It works on my machine”_ before. This is what happens when code runs perfectly on your local machine but breaks the moment it hits another environment. It’s one of the most frustrating bugs to debug because everything looks fine from where you’re sitting.
 
@@ -145,8 +139,6 @@ A couple of things worth noting here. The `set -e` at the top tells the script t
 ```
 
 ![Build command on Render](https://cdn-images-1.medium.com/max/800/1*_nI5u9OjhMceHRIBqhbm6g.png)
-
-_Build command on Render_
 
 Now my pipeline is simple. Both GitHub Actions and Render point to the same script, so there is only one place to update when anything changes. One source of truth.
 

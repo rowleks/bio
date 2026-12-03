@@ -60,13 +60,9 @@ For example, after configuring a public webhook endpoint for Stripe, you might r
 
 ![Using Polling to get updates](https://cdn-images-1.medium.com/max/841/1*m18yW2TVSb4p_XGI-td2Yw.png)
 
-_Using Polling to get updates_
-
 From the diagram above, it’s clear that the first two requests were wasted when using the polling method to retrieve updates.
 
 ![Diagram illustration the use of webhooks to get updates.](https://cdn-images-1.medium.com/max/853/1*h9SucY9y_TooeY7NhJLDqg.png)
-
-_Using webhooks to get updates_
 
 Using the webhook approach, the client application registers a callback URL and then waits for the server to push updates.
 

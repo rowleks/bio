@@ -16,9 +16,7 @@ series:
   order: 3
 ---
 
-![Docker](https://cdn-images-1.medium.com/max/716/1*Y3rthqW_zeZLlV_OnNkJZw.png)
-
-_Docker_
+![Docker logo and containerization overview](https://cdn-images-1.medium.com/max/716/1*Y3rthqW_zeZLlV_OnNkJZw.png)
 
 Welcome to Part 3 of my beginner friendly Docker series where I share what I learnt from taking the [**Full Stack Open**](https://fullstackopen.com/en/) Docker course.
 
@@ -316,8 +314,6 @@ That’s the production-grade version of our Dockerfile. Compared to where we st
 
 ![Multi-stage builds in Docker](https://cdn-images-1.medium.com/max/476/0*HqPV8o52CeJiAK3z.jpg)
 
-_Multi-stage builds in Docker_
-
 At this point our Dockerfile is already in pretty good shape, it’s secure, cache-efficient and uses a slim base image. But there’s one more technique worth knowing that takes image optimization a step further: **multi-stage builds**.
 
 To understand the significance of this approach, consider the standard React build process. When you run npm run build, your code is compiled into a dist folder containing only static HTML, CSS, and JavaScript. While these are the only files a browser needs, the tools used to generate them—Node.js, npm, and your raw source code become redundant the moment the build finishes. Without multi-stage builds, this unnecessary bloat remains in your final image, significantly increasing its size and complexity.
@@ -438,9 +434,7 @@ In summary, having additional tests or linting stages can be optional and the RU
 
 ## Building A Real Multi-Service App with docker-compose
 
-![docker-compose](https://cdn-images-1.medium.com/max/800/0*acbj-ylpcT10ZBUU)
-
-_docker-compose_
+![Docker Compose multi-container orchestration diagram](https://cdn-images-1.medium.com/max/800/0*acbj-ylpcT10ZBUU)
 
 Earlier we introduced docker-compose with a single backend service example. That was enough to understand the basics, but it didn’t really show why compose exists in the first place. The real value becomes clear the moment your application needs more than one service to run.
 
@@ -590,8 +584,6 @@ This creates a dedicated database user with ownership of the_database, creates a
 
 ![Docker volumes](https://cdn-images-1.medium.com/max/1024/0*DuLGj5CpuAejazxn.png)
 
-_Docker volumes_
-
 The compose.dev.yml setup is coming up nicely but there’s a frustrating issue you’ll encounter, which is: **your data disappears every time you restart the containers**. Your todos, your users, everything. The database starts completely fresh each time.
 
 This is because containers are ephemeral by nature. When a container is removed, its filesystem goes with it. For stateless services like a Node.js API this is fine — the application itself doesn’t store anything locally. But for a database, losing all your data every time you restart is obviously a problem.
@@ -732,9 +724,7 @@ This is useful for verifying that your initialization script ran correctly, chec
 
 ## Redis
 
-![redis](https://cdn-images-1.medium.com/max/1024/0*PYMT6ot2X0Tmu_wL)
-
-_redis_
+![Redis in-memory data store logo](https://cdn-images-1.medium.com/max/1024/0*PYMT6ot2X0Tmu_wL)
 
 We now have a multi-service application with a Node.js backend and a MongoDB database. We’re on a roll now so why don’t we just add one more service to the mix — **Redis**.
 

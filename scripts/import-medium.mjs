@@ -624,15 +624,14 @@ function htmlToMdx(html) {
         /<figcaption\b[^>]*>([\s\S]*?)<\/figcaption>/i
       )
       const caption = captionMatch
-        ? inlineHtmlToMarkdown(captionMatch[1]).trim()
+        ? inlineHtmlToMarkdown(captionMatch[1])
+            .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+            .trim()
         : ''
       const alt = sanitizeImageAlt(
         decodeEntities(altMatch?.[1] ?? '').trim() || caption
       )
-      const md = caption
-        ? `![${alt}](${src})\n\n*${caption}*`
-        : `![${alt}](${src})`
-      return stash(md)
+      return stash(`![${alt}](${src})`)
     }
   )
 

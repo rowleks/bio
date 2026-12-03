@@ -11,28 +11,36 @@ interface Props {
 
 const { src, alt = '', title, class: className } = Astro.props
 const isLocalAsset = typeof src !== 'string'
+const caption = alt.trim()
 ---
 
-{isLocalAsset ? (
-  <Image
-    src={src as ImageMetadata}
-    alt={alt}
-    title={title}
-    widths={[480, 768, 1200]}
-    sizes="(min-width: 768px) 672px, 100vw"
-    format="webp"
-    quality={82}
-    loading="lazy"
-    decoding="async"
-    class={className}
-  />
-) : (
-  <img
-    src={src}
-    alt={alt}
-    title={title}
-    loading="lazy"
-    decoding="async"
-    class={className}
-  />
-)}
+<span class="blog-image-figure block">
+  {isLocalAsset ? (
+    <Image
+      src={src as ImageMetadata}
+      alt={alt}
+      title={title}
+      widths={[480, 768, 1200]}
+      sizes="(min-width: 768px) 672px, 100vw"
+      format="webp"
+      quality={82}
+      loading="lazy"
+      decoding="async"
+      class={className}
+    />
+  ) : (
+    <img
+      src={src}
+      alt={alt}
+      title={title}
+      loading="lazy"
+      decoding="async"
+      class={className}
+    />
+  )}
+  {caption && (
+    <span class="blog-image-caption mt-2.5 block text-center text-xs leading-relaxed text-ink-faint">
+      {caption}
+    </span>
+  )}
+</span>

@@ -12,9 +12,7 @@ audioUrl: 'https://pub-8259ed81fc0946c5b9d6222d786d90fe.r2.dev/blog/assignment-b
 audioDuration: '6:49'
 ---
 
-![JavaScript Data types](https://cdn-images-1.medium.com/max/800/1*JPOrkcUzXS6FUuam6XtxOQ.jpeg)
-
-_Photo from [Khyati Baria](https://hashnode.com/@KhyatiBaria)_
+![JavaScript Data types (Photo from Khyati Baria)](https://cdn-images-1.medium.com/max/800/1*JPOrkcUzXS6FUuam6XtxOQ.jpeg)
 
 ## Introduction
 
@@ -44,8 +42,6 @@ console.log(x, y) // 10, 20 (x remains unchanged)
 Drawing from my previous diagram of variable acting as pointers, let’s take a look at what happens inside the computer when we run the code above;
 
 ![Variable Assignment in primitive types](https://cdn-images-1.medium.com/max/800/1*hziL1IDBMa6KuEfESPQrMg.png)
-
-_Photo created with Excalidraw_
 
 After the first 2 lines of code run, a copy of the value the variable _x_ holds is copied to another location in memory and variable _y_ points to that location and so both variables hold the same value (10) but point to different locations in memory.
 
@@ -78,8 +74,6 @@ console.log(user) // { name: "John", role: "admin" } -> The original object was 
 I’ll explain what happens in the computer memory when we run this code in the diagram below;
 
 ![Variable Assignment in object types](https://cdn-images-1.medium.com/max/800/1*XeZBS3ahPUXA3A0PsE5V0A.png)
-
-_Photo created with Excalidraw_
 
 After the first two lines of code, both variables point to the same location in memory unlike in primitives where the value is copied to another location in memory. Because objects are mutable, we can directly alter the properties using the dot notation.
 
@@ -126,8 +120,6 @@ console.log(user) // { name: "John", role: "user" } -> The original object remai
 The image below illustrates what happens in the computer when we run the code above;
 
 ![Breaking the link in objects](https://cdn-images-1.medium.com/max/800/1*GY07vsUFxyuAA2yp_FjTdw.png)
-
-_Photo created with Excalidraw_
 
 When we use the `spread operator (...)`, it copies the entire properties of the first object to a different address in memory. You will notice the two variables both point to different locations in memory; now a change to either one will not affect the other.
 

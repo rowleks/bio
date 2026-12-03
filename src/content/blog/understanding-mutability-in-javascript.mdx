@@ -12,9 +12,7 @@ audioUrl: 'https://pub-8259ed81fc0946c5b9d6222d786d90fe.r2.dev/blog/understandin
 audioDuration: '6:05'
 ---
 
-![Photo by [Liam Briese](https://unsplash.com/@liam_1?utm_source=medium&utm_medium=referral) on [Unsplash](https://unsplash.com?utm_source=medium&utm_medium=referral)](https://cdn-images-1.medium.com/max/1200/0*WUTDQAFuToVWAUME)
-
-_Photo by [Liam Briese](https://unsplash.com/@liam_1?utm_source=medium&utm_medium=referral) on [Unsplash](https://unsplash.com?utm_source=medium&utm_medium=referral)_
+![Photo by Liam Briese on Unsplash](https://cdn-images-1.medium.com/max/1200/0*WUTDQAFuToVWAUME)
 
 ## Introduction
 
@@ -60,8 +58,6 @@ The image below can better illustrate what actually happened inside the computer
 
 ![How let variable works in computer memory](https://cdn-images-1.medium.com/max/800/1*ZIsrjmbageYNx_el7FlQ3Q.png)
 
-_Photo created using Excalidraw_
-
 What we did was move the pointer from the location in the computer memory that stored the value 5 to another location that stored the value 10. You will notice that the value 5 is still being stored at its original location but now nothing is pointing to it so it will get flushed out by JavaScript’s garbage collector to create space for another value to occupy that spot later on.
 
 What happens when we try this with `const` variable?
@@ -76,8 +72,6 @@ console.log(x) // This will fail to run
 When we try to move the pointer to another location, we get an error because variables initialized with `const` cannot be moved to another location in memory and because primitives are immutable, there is no way for us to change the value 5 to another value.
 
 ![How const variable works in computer memory](https://cdn-images-1.medium.com/max/800/1*dgI8WuWAa3gWiqD6ieVQLw.png)
-
-_Photo created using Excalidraw_
 
 Here’s another example with strings
 
@@ -98,8 +92,6 @@ console.log(msg) // "HELLO"
 Below is a diagram to help illustrate;
 
 ![How string manipulations work in JavaScript](https://cdn-images-1.medium.com/max/800/1*UiJ7qk0qWUJ3NGN8AoaX4Q.png)
-
-_Photo created using Excalidraw_
 
 You will notice the original “hello” string was not modified but a new string with all the letters in uppercase was created and the _msg_ pointer was moved to the new location storing the upper-cased value.
 
@@ -131,8 +123,6 @@ The diagram below helps illustrate that point;
 
 ![Mutability of objects in JavaScript](https://cdn-images-1.medium.com/max/800/1*b59IuBaJ70BHL8dHkyXgvg.png)
 
-_Photo created using Excalidraw_
-
 The bio variable points to the same address in both diagrams, but the contents inside changed. It doesn’t matter if we used `let` or `const` to initialize the variable. Since we’re not moving the pointer, altering the contents of the object would still work the same.
 
 Where you’ll run into issues is when you initialize the variable with `const` and then try to re-assign it to another value (point to another location)
@@ -159,9 +149,7 @@ console.log(colors) // Output: ['red', 'yellow', 'blue', 'green']
 
 Similar to the _bio_ variable, we did not move the _colors_ pointer but mutated the contents of the address it was pointing to using the .push() method. This is the essence of mutability: the ability to change the contents of a data structure without creating a new one.
 
-![Photo created using Excalidraw](https://cdn-images-1.medium.com/max/800/1*XIMJAvqAFdEhh_xUbQklUQ.png)
-
-_Photo created using Excalidraw_
+![Object reference and mutability diagram](https://cdn-images-1.medium.com/max/800/1*XIMJAvqAFdEhh_xUbQklUQ.png)
 
 ## Conclusion
 

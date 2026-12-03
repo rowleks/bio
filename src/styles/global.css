@@ -627,6 +627,14 @@
   max-width: 100%;
 }
 
+.mono-prose .blog-image-figure {
+  margin-bottom: 2em;
+}
+
+.mono-prose .blog-image-figure img {
+  margin-bottom: 0;
+}
+
 .toc-rail {
   scrollbar-width: none;
 }
