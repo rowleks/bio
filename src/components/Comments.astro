@@ -612,12 +612,12 @@ const isConfigured = Boolean(apiUrl && turnstileSitekey)
             turnstileToken: token,
           }),
         })
-        const data = (await res.json()) as {
+        const data = (await res.json().catch(() => null)) as {
           comment?: CommentRecord
           error?: string
-        }
-        if (!res.ok || !data.comment) {
-          throw new Error(data.error || 'Could not post comment.')
+        } | null
+        if (!res.ok || !data?.comment) {
+          throw new Error(data?.error || 'Could not post comment.')
         }
 
         comments = [...comments, data.comment]

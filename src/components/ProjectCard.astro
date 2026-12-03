@@ -6,9 +6,15 @@ interface Props {
   project: CollectionEntry<'projects'>
   index?: number
   headingLevel?: 'h2' | 'h3'
+  priority?: boolean
 }
 
-const { project, index = 0, headingLevel = 'h3' } = Astro.props
+const {
+  project,
+  index = 0,
+  headingLevel = 'h3',
+  priority = false,
+} = Astro.props
 const HeadingTag = headingLevel
 const { title, summary, year, category, stack, coverImage, coverAlt } =
   project.data
@@ -21,17 +27,15 @@ const previewStack = stack.slice(0, 3)
   class="group min-w-0"
 >
   <a href={`/projects/${project.id}`} class="block rounded-xs">
-    <div
-      transition:name={`project-cover-${project.id}`}
-      class="aspect-16/10 w-full overflow-hidden border border-hairline bg-canvas-hover transition-colors duration-300 group-hover:border-hairline-strong"
-    >
+    <div class="aspect-16/10 w-full overflow-hidden border border-hairline bg-canvas-hover transition-colors duration-300 group-hover:border-hairline-strong">
       {coverImage.format === 'svg' ? (
         <img
           src={coverImage.src}
           alt={coverAlt}
           width={coverImage.width}
           height={coverImage.height}
-          loading="lazy"
+          loading={priority ? 'eager' : 'lazy'}
+          fetchpriority={priority ? 'high' : undefined}
           decoding="async"
           class="h-full w-full object-cover transition-transform duration-700 ease-calm group-hover:scale-[1.03]"
         />
@@ -43,7 +47,8 @@ const previewStack = stack.slice(0, 3)
           sizes="(min-width: 640px) 448px, 100vw"
           format="webp"
           quality={82}
-          loading="lazy"
+          loading={priority ? 'eager' : 'lazy'}
+          fetchpriority={priority ? 'high' : undefined}
           decoding="async"
           class="h-full w-full object-cover transition-transform duration-700 ease-calm group-hover:scale-[1.03]"
         />
@@ -52,10 +57,7 @@ const previewStack = stack.slice(0, 3)
 
     <div class="mt-4">
       <div class="flex items-baseline justify-between gap-4">
-        <HeadingTag
-          transition:name={`project-title-${project.id}`}
-          class="text-lg font-bold tracking-[-0.02em] text-ink transition-opacity duration-200 group-hover:opacity-75"
-        >
+        <HeadingTag class="text-lg font-bold tracking-[-0.02em] text-ink transition-opacity duration-200 group-hover:opacity-75">
           {title}
         </HeadingTag>
         <span class="shrink-0 text-xs font-medium text-ink-faint">{year}</span>

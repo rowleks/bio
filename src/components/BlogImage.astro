@@ -1,17 +1,43 @@
 ---
 import { Image } from 'astro:assets'
 import type { ImageMetadata } from 'astro'
+import mediumDimensions from '@/data/medium-image-dimensions.json'
 
 interface Props {
   src: string | ImageMetadata
   alt?: string
   title?: string
   class?: string
+  width?: number | string
+  height?: number | string
+  loading?: 'lazy' | 'eager'
+  fetchpriority?: 'high' | 'low' | 'auto'
 }
 
-const { src, alt = '', title, class: className } = Astro.props
+const locals = Astro.locals as { seenBlogImage?: boolean }
+const isFirstImage = !locals.seenBlogImage
+if (isFirstImage) locals.seenBlogImage = true
+
+const {
+  src,
+  alt = '',
+  title,
+  class: className,
+  width,
+  height,
+  loading = isFirstImage ? 'eager' : 'lazy',
+  fetchpriority = isFirstImage ? 'high' : undefined,
+} = Astro.props
 const isLocalAsset = typeof src !== 'string'
 const caption = alt.trim()
+const remoteDims =
+  typeof src === 'string'
+    ? (mediumDimensions as Record<string, { width: number; height: number }>)[
+        src
+      ]
+    : undefined
+const resolvedWidth = width ?? remoteDims?.width
+const resolvedHeight = height ?? remoteDims?.height
 ---
 
 <span class="blog-image-figure block">
@@ -24,7 +50,8 @@ const caption = alt.trim()
       sizes="(min-width: 768px) 672px, 100vw"
       format="webp"
       quality={82}
-      loading="lazy"
+      loading={loading}
+      fetchpriority={fetchpriority}
       decoding="async"
       class={className}
     />
@@ -33,7 +60,10 @@ const caption = alt.trim()
       src={src}
       alt={alt}
       title={title}
-      loading="lazy"
+      width={resolvedWidth}
+      height={resolvedHeight}
+      loading={loading}
+      fetchpriority={fetchpriority}
       decoding="async"
       class={className}
     />

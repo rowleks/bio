@@ -67,6 +67,9 @@ const { items } = Astro.props
     if (sections.length === 0) return
 
     let activeId = sections[0].id
+    const desktopMq = window.matchMedia('(min-width: 1280px)')
+    if (!desktopMq.matches) return
+
     let rafId = 0
 
     const setActive = (id: string) => {

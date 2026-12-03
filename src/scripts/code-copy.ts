@@ -15,11 +15,12 @@ export function initCodeCopy(): void {
     if (pre.dataset.copyBound === 'true') continue
     pre.dataset.copyBound = 'true'
 
-    const titledWrapper = pre.closest<HTMLElement>(
-      '.code-block-wrapper--titled'
+    const existingWrapper = pre.closest<HTMLElement>('.code-block-wrapper')
+    const header = existingWrapper?.classList.contains(
+      'code-block-wrapper--titled'
     )
-    const header =
-      titledWrapper?.querySelector<HTMLElement>('.code-block-header')
+      ? existingWrapper.querySelector<HTMLElement>('.code-block-header')
+      : null
 
     const button = document.createElement('button')
     button.type = 'button'
@@ -70,6 +71,8 @@ export function initCodeCopy(): void {
 
     if (header) {
       header.appendChild(button)
+    } else if (existingWrapper) {
+      existingWrapper.appendChild(button)
     } else {
       const wrapper = document.createElement('div')
       wrapper.className = 'code-block-wrapper relative'

@@ -41,7 +41,11 @@
 
       button.addEventListener('click', () => {
         const isDark = document.documentElement.classList.toggle('dark')
-        localStorage.setItem('theme', isDark ? 'dark' : 'light')
+        try {
+          localStorage.setItem('theme', isDark ? 'dark' : 'light')
+        } catch {
+          // Ignore storage access errors (e.g. restricted contexts)
+        }
         button.setAttribute('aria-pressed', String(isDark))
       })
     })

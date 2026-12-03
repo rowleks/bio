@@ -1,7 +1,6 @@
 ---
 import { ClientRouter } from 'astro:transitions'
-import '@fontsource-variable/inter'
-import '@fontsource-variable/jetbrains-mono'
+import interLatinFontUrl from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
 import '@/styles/global.css'
 import Header from '@/components/Header.astro'
 import Footer from '@/components/Footer.astro'
@@ -83,6 +82,13 @@ const serializedJsonLd = jsonLdPayload
     {noIndex && <meta name="robots" content="noindex, nofollow" />}
     <meta name="generator" content={Astro.generator} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href={interLatinFontUrl}
+      crossorigin
+    />
     {preconnectUrls.map((origin) => (
       <link rel="preconnect" href={origin} crossorigin />
     ))}
@@ -140,8 +146,12 @@ const serializedJsonLd = jsonLdPayload
     <script is:inline>
       ;(function () {
         const resolveTheme = () => {
-          const stored = localStorage.getItem('theme')
-          if (stored === 'light' || stored === 'dark') return stored
+          try {
+            const stored = localStorage.getItem('theme')
+            if (stored === 'light' || stored === 'dark') return stored
+          } catch {
+            // Ignore storage access errors (e.g. restricted contexts)
+          }
           return 'dark'
         }
 

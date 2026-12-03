@@ -260,7 +260,7 @@ const hasAnyHighlights = items.some(
           item,
           node: item.querySelector<HTMLElement>('[data-timeline-node]'),
         }))
-        return { timeline, line, items }
+        return { timeline, line, items, lastProgress: -1 }
       })
       .filter((entry) => entry.line !== null && entry.items.length > 0)
 
@@ -273,24 +273,29 @@ const hasAnyHighlights = items.some(
       const atBottom =
         window.scrollY + vh >= document.documentElement.scrollHeight - 4
 
-      const measurements = entries.map(({ line, items }) => {
+      const measurements = entries.map((entry) => {
+        const { line, items } = entry
         const lineRect = line!.getBoundingClientRect()
         const nodeTops = items.map(({ node }) => {
           if (!node) return null
           const rect = node.getBoundingClientRect()
           return rect.top + rect.height / 2
         })
-        return { line: line!, items, lineRect, nodeTops }
+        return { entry, line: line!, items, lineRect, nodeTops }
       })
 
-      for (const { line, items, lineRect, nodeTops } of measurements) {
+      for (const { entry, line, items, lineRect, nodeTops } of measurements) {
         const lineHeight = Math.max(1, lineRect.height)
         const rawProgress = atBottom
           ? 1
           : (triggerY - lineRect.top) / lineHeight
         const progress = Math.max(0, Math.min(1, rawProgress))
+        const rounded = Number(progress.toFixed(4))
 
-        line.style.transform = `scaleY(${progress.toFixed(4)})`
+        if (rounded !== entry.lastProgress) {
+          entry.lastProgress = rounded
+          line.style.transform = `scaleY(${rounded})`
+        }
 
         const tipY = lineRect.top + lineHeight * progress
 

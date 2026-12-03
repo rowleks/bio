@@ -77,8 +77,25 @@ const words = statement.trim().split(/\s+/)
       words: Array.from(
         container.querySelectorAll<HTMLElement>('[data-scroll-word]')
       ),
+      visible: true,
       lastProgress: -1,
     }))
+
+    const observer =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (observed) => {
+              for (const item of observed) {
+                const match = entries.find((e) => e.container === item.target)
+                if (match) match.visible = item.isIntersecting
+              }
+            },
+            { rootMargin: '120px 0px' }
+          )
+        : null
+    for (const entry of entries) {
+      observer?.observe(entry.container)
+    }
 
     let rafId = 0
 
@@ -92,6 +109,7 @@ const words = statement.trim().split(/\s+/)
         window.scrollY + vh >= document.documentElement.scrollHeight - 4
 
       for (const entry of entries) {
+        if (!entry.visible && !atBottom) continue
         const { container, words } = entry
         const total = words.length
         if (total === 0) continue
@@ -130,6 +148,7 @@ const words = statement.trim().split(/\s+/)
         window.cancelAnimationFrame(rafId)
         rafId = 0
       }
+      observer?.disconnect()
       window.removeEventListener('scroll', scheduleUpdate)
       window.removeEventListener('resize', scheduleUpdate)
     }

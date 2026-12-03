@@ -20,17 +20,31 @@ function transformerCodeTitle() {
   return {
     name: 'code-title',
     root(hast) {
-      const rawMeta = this.options.meta?.__raw
-      if (typeof rawMeta !== 'string') return
-
-      const match = rawMeta.match(/\btitle=(?:"([^"]+)"|'([^']+)')/)
-      const title = match?.[1] ?? match?.[2]
-      if (!title) return
-
       const pre = hast.children.find(
         (node) => node.type === 'element' && node.tagName === 'pre'
       )
       if (!pre) return
+
+      const rawMeta = this.options.meta?.__raw
+      const match =
+        typeof rawMeta === 'string'
+          ? rawMeta.match(/\btitle=(?:"([^"]+)"|'([^']+)')/)
+          : null
+      const title = match?.[1] ?? match?.[2]
+
+      if (!title) {
+        hast.children = [
+          {
+            type: 'element',
+            tagName: 'div',
+            properties: {
+              className: ['code-block-wrapper', 'relative'],
+            },
+            children: [pre],
+          },
+        ]
+        return
+      }
 
       pre.properties['data-title'] = title
 

@@ -1,4 +1,6 @@
 ---
+import { Image } from 'astro:assets'
+import rowlandPic from '@/assets/rowland-pic.png'
 import BaseLayout from '@/layouts/BaseLayout.astro'
 import PageNav from '@/components/PageNav.astro'
 import { siteConfig } from '@/config/site'
@@ -40,11 +42,15 @@ const rssJsonLd = [
     />
 
     <header class="flex items-center gap-4 border-b border-hairline pb-8">
-      <img
-        src="/images/avatar.jpg"
+      <Image
+        src={rowlandPic}
         alt={siteConfig.name}
-        width="64"
-        height="64"
+        widths={[64, 128]}
+        sizes="64px"
+        format="webp"
+        quality={82}
+        width={64}
+        height={64}
         class="h-16 w-16 shrink-0 rounded-full border border-hairline object-cover"
       />
       <div>

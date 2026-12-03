@@ -79,7 +79,7 @@ const projectsJsonLd = [
       class="mb-8"
     />
 
-    <div data-reveal class="max-w-2xl">
+    <div class="max-w-2xl">
       <h1 class="page-title">Projects</h1>
       <p class="lead-copy mt-4">
         Everything here started as either a real problem I wanted to solve or a
@@ -193,6 +193,7 @@ const projectsJsonLd = [
                     project={project}
                     index={index}
                     headingLevel="h3"
+                    priority={group.defaultOpen && index < 2}
                   />
                 ))}
               </div>

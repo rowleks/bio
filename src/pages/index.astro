@@ -27,7 +27,6 @@ const allPosts = await getAllPosts()
 const flaggedPosts = allPosts.filter((p) => p.featured)
 const recentPosts =
   flaggedPosts.length > 0 ? flaggedPosts : allPosts.slice(0, 5)
-const headlineWords = siteConfig.headline.trim().split(/\s+/)
 const homeSections = [
   { id: 'hero', label: 'Top' },
   { id: 'about-brief', label: 'About' },
@@ -72,20 +71,7 @@ const homeJsonLd = [
         </span>
       </p>
       <h1 class="mt-3 max-w-4xl text-4xl leading-[1.12] font-bold tracking-[-0.038em] text-ink sm:text-5xl md:text-[56px]">
-        {headlineWords.map((word, index) => (
-          <>
-            <span class="inline-block overflow-hidden pb-[0.08em] align-bottom">
-              <span
-                data-reveal="hero-word"
-                style={`--reveal-delay: ${160 + index * 24}ms;`}
-                class="inline-block"
-              >
-                {word}
-              </span>
-            </span>
-            {index < headlineWords.length - 1 ? ' ' : ''}
-          </>
-        ))}
+        {siteConfig.headline}
       </h1>
     </div>
 

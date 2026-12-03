@@ -144,11 +144,16 @@ async function loadMediumRssPosts(username: string): Promise<UnifiedPost[]> {
             : []
         const tags = normalizeTags(categories.map(String))
 
+        const parsedDate = item.pubDate ? new Date(item.pubDate) : new Date()
+        const pubDate = Number.isNaN(parsedDate.getTime())
+          ? new Date()
+          : parsedDate
+
         return {
           id: `medium-rss-${idx}`,
           title: item.title,
           description: excerpt || 'Read the full story on Medium.',
-          pubDate: item.pubDate ? new Date(item.pubDate) : new Date(),
+          pubDate,
           tags,
           readingTime: bodyText ? estimateReadingTime(bodyText) : '5 min read',
           featured: false,
@@ -263,14 +268,25 @@ export function getRelatedPosts(
     .map((entry) => entry.post)
 }
 
+const SHORT_DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+  timeZone: 'UTC',
+})
+
+const LONG_DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+  timeZone: 'UTC',
+})
+
 export function formatDate(
   date: Date,
   style: 'short' | 'long' = 'short'
 ): string {
-  return new Intl.DateTimeFormat('en-US', {
-    year: 'numeric',
-    month: style === 'long' ? 'long' : 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-  }).format(date)
+  return (style === 'long' ? LONG_DATE_FORMATTER : SHORT_DATE_FORMATTER).format(
+    date
+  )
 }

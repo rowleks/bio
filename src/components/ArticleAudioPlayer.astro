@@ -53,7 +53,7 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
   data-svg-width={SVG_WIDTH}
   class="mt-8 border-y border-hairline py-4"
 >
-  {audioUrl && <audio data-audio-el src={audioUrl} preload="metadata" />}
+  {audioUrl && <audio data-audio-el src={audioUrl} preload="none" />}
 
   <div class="flex items-center gap-2 sm:gap-3.5">
     <button
@@ -642,10 +642,17 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       const targets = direction === 'back' ? backBtns : forwardBtns
       for (const btn of targets) {
         delete btn.dataset.nudge
-        void btn.offsetWidth
-        btn.dataset.nudge = direction
+        window.requestAnimationFrame(() => {
+          btn.dataset.nudge = direction
+        })
       }
     }
+
+    let lastClipWidth = ''
+    let lastHoverWidth = ''
+    let lastDockHoverWidth = ''
+    let lastPercent = ''
+    let lastRingOffset = ''
 
     const renderProgress = (ratio: number) => {
       const clamped = Math.min(
@@ -653,34 +660,46 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
         Math.max(0, Number.isFinite(ratio) ? ratio : 0)
       )
       currentProgress = clamped
-      const percent = Math.round(clamped * 100)
+      const percent = String(Math.round(clamped * 100))
       const clipWidth = (clamped * svgWidth).toFixed(2)
+      const hoverWidth =
+        hoverProgress !== null ? (hoverProgress * svgWidth).toFixed(2) : '0'
+      const dockHoverWidth =
+        dockHoverProgress !== null
+          ? (dockHoverProgress * svgWidth).toFixed(2)
+          : '0'
 
       // Inline SVG waveform clip-path progress
-      playedClipRect?.setAttribute('width', clipWidth)
-      hoverClipRect?.setAttribute(
-        'width',
-        hoverProgress !== null ? (hoverProgress * svgWidth).toFixed(2) : '0'
-      )
-
-      waveEl?.setAttribute('aria-valuenow', String(percent))
+      if (clipWidth !== lastClipWidth) {
+        lastClipWidth = clipWidth
+        playedClipRect?.setAttribute('width', clipWidth)
+      }
+      if (hoverWidth !== lastHoverWidth) {
+        lastHoverWidth = hoverWidth
+        hoverClipRect?.setAttribute('width', hoverWidth)
+      }
+      if (percent !== lastPercent) {
+        lastPercent = percent
+        waveEl?.setAttribute('aria-valuenow', percent)
+      }
 
       // Floating bubble progress ring (skip when dock is off-screen/hidden)
       if (bubbleRing && dock.dataset.visible === 'true') {
-        const offset = ringCircumference * (1 - clamped)
-        bubbleRing.style.strokeDashoffset = String(offset)
+        const offset = (ringCircumference * (1 - clamped)).toFixed(2)
+        if (offset !== lastRingOffset) {
+          lastRingOffset = offset
+          bubbleRing.style.strokeDashoffset = offset
+        }
       }
 
       // Floating editorial card mini-waveform (skip when collapsed)
       if (isExpanded) {
         dockPlayedClipRect?.setAttribute('width', clipWidth)
-        dockHoverClipRect?.setAttribute(
-          'width',
-          dockHoverProgress !== null
-            ? (dockHoverProgress * svgWidth).toFixed(2)
-            : '0'
-        )
-        dockWaveEl?.setAttribute('aria-valuenow', String(percent))
+        if (dockHoverWidth !== lastDockHoverWidth) {
+          lastDockHoverWidth = dockHoverWidth
+        }
+        dockHoverClipRect?.setAttribute('width', dockHoverWidth)
+        dockWaveEl?.setAttribute('aria-valuenow', percent)
       }
     }
 
@@ -795,6 +814,8 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
     ) => {
       if (!el) return () => {}
       let dragging = false
+      let moveRaf = 0
+      let pendingMoveEvent: PointerEvent | null = null
 
       const ratioFromEvent = (event: PointerEvent) => {
         const rect = el.getBoundingClientRect()
@@ -812,13 +833,24 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
         onSeekRatio(ratioFromEvent(event))
       }
 
-      const onPointerMove = (event: PointerEvent) => {
+      const flushMove = () => {
+        moveRaf = 0
+        const event = pendingMoveEvent
+        pendingMoveEvent = null
+        if (!event) return
         const ratio = ratioFromEvent(event)
         if (dragging) {
           onSeekRatio(ratio)
         } else if (event.pointerType !== 'touch') {
           setHover(ratio)
           renderProgress(currentProgress)
+        }
+      }
+
+      const onPointerMove = (event: PointerEvent) => {
+        pendingMoveEvent = event
+        if (moveRaf === 0) {
+          moveRaf = window.requestAnimationFrame(flushMove)
         }
       }
 
@@ -944,7 +976,11 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       if (articleTitle) result.push(`${articleTitle}.`)
       const blocks = Array.from(prose.children)
       for (const el of blocks) {
-        if (el.tagName === 'PRE') {
+        if (
+          el.tagName === 'PRE' ||
+          el.classList.contains('code-block-wrapper') ||
+          Boolean(el.querySelector('pre.astro-code'))
+        ) {
           result.push('Read the code block in the article.')
           continue
         }
@@ -1048,8 +1084,12 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       }
     }
 
-    const tickR2 = () => {
-      syncAudioProgress()
+    let lastTickMs = 0
+    const tickR2 = (now = performance.now()) => {
+      if (now - lastTickMs >= 120) {
+        lastTickMs = now
+        syncAudioProgress()
+      }
       if (audio && !audio.paused && !audio.ended) {
         r2RafId = window.requestAnimationFrame(tickR2)
       }
@@ -1491,6 +1531,17 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       window.cancelAnimationFrame(ttsRafId)
       audio?.pause()
       synth?.cancel()
+      if ('mediaSession' in navigator) {
+        try {
+          navigator.mediaSession.setActionHandler('play', null)
+          navigator.mediaSession.setActionHandler('pause', null)
+          navigator.mediaSession.setActionHandler('seekbackward', null)
+          navigator.mediaSession.setActionHandler('seekforward', null)
+          navigator.mediaSession.playbackState = 'none'
+        } catch {
+          // Ignore unsupported MediaSession cleanup
+        }
+      }
       cleanupShared()
       unbindWave()
       unbindDockWave()

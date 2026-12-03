@@ -25,7 +25,8 @@ const REACTION_TARGETS = {
     idColumn: 'post_slug',
     invalidMessage: 'Invalid post slug.',
     isValidId: (id) => SLUG_RE.test(id),
-    readId: (payload) => String(payload?.slug || '').trim(),
+    readId: (payload) =>
+      typeof payload?.slug === 'string' ? payload.slug.trim() : '',
   },
   comment: {
     table: 'comment_reactions',
@@ -82,6 +83,7 @@ function json(data, status, request, env, extraHeaders = {}) {
       'Content-Type': 'application/json; charset=utf-8',
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'no-referrer',
+      'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
       ...corsHeaders(request, env),
       ...extraHeaders,
     },
@@ -164,12 +166,41 @@ async function hmacSign(secret, message) {
   return toBase64Url(sig)
 }
 
+function normalizeIpForRateLimit(rawIp) {
+  const ip = (rawIp || '').trim()
+  if (!ip || ip === 'unknown') return 'unknown'
+  // Collapse IPv6 addresses to their /64 prefix so rotating lower 64 bits
+  // cannot bypass rate limits or reaction deduplication.
+  if (ip.includes(':')) {
+    const clean = ip.split('%')[0]
+    const parts = clean.split('::')
+    if (parts.length <= 2) {
+      const left = parts[0] ? parts[0].split(':').filter(Boolean) : []
+      const right = parts[1] ? parts[1].split(':').filter(Boolean) : []
+      const missing = Math.max(0, 8 - left.length - right.length)
+      const full = [...left, ...Array(missing).fill('0'), ...right]
+      if (full.length === 8) {
+        return `${full
+          .slice(0, 4)
+          .map((g) => g.padStart(4, '0').toLowerCase())
+          .join(':')}::/64`
+      }
+    }
+  }
+  return ip
+}
+
 async function hashClientIp(request, env, purpose) {
-  const ip =
+  const rawIp =
     request.headers.get('CF-Connecting-IP') ||
     request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
     'unknown'
-  const salt = env.ADMIN_SECRET || env.TURNSTILE_SECRET || 'bio-comments'
+  const ip = normalizeIpForRateLimit(rawIp)
+  const salt =
+    env.IP_HASH_SECRET ||
+    env.TURNSTILE_SECRET ||
+    env.ADMIN_SECRET ||
+    'bio-comments'
   return hmacSign(salt, `${purpose}:${ip}`)
 }
 
@@ -316,6 +347,7 @@ async function enforceRateLimit(request, env, ctx, bucket, limit, message) {
 }
 
 async function verifyTurnstile(token, clientIp, env) {
+  if (!env.TURNSTILE_SECRET) return false
   if (typeof token !== 'string' || token.length === 0 || token.length > 2048) {
     return false
   }
@@ -438,7 +470,8 @@ async function handleReactionVote(request, env, ctx, targetType, urlId) {
     return errorResponse(target.invalidMessage, 400, request, env)
   }
 
-  const reaction = String(payload?.reaction || '').trim()
+  const reaction =
+    typeof payload?.reaction === 'string' ? payload.reaction.trim() : ''
   const delta = Number(payload?.delta)
 
   if (!ALLOWED_REACTIONS.has(reaction)) {
@@ -511,7 +544,10 @@ export default {
           return errorResponse(parsed.error, parsed.status, request, env)
         }
 
-        const provided = String(parsed.data?.secret || '').trim()
+        const provided =
+          typeof parsed.data?.secret === 'string'
+            ? parsed.data.secret.trim()
+            : ''
         const expected = env.ADMIN_SECRET || ''
         const valid =
           Boolean(expected && provided) &&
@@ -572,10 +608,26 @@ export default {
         return json({ ok: true, deletedId: id }, 200, request, env, NO_STORE)
       }
 
+      if (url.pathname === '/reactions/summary' && request.method === 'GET') {
+        const { results } = await env.DB.prepare(
+          'SELECT post_slug, SUM(count) AS total FROM post_reactions GROUP BY post_slug HAVING total > 0'
+        ).all()
+        const totals = {}
+        for (const row of results || []) {
+          if (
+            typeof row.post_slug === 'string' &&
+            SLUG_RE.test(row.post_slug)
+          ) {
+            totals[row.post_slug] = Number(row.total) || 0
+          }
+        }
+        return json({ totals }, 200, request, env, PUBLIC_CACHE)
+      }
+
       if (url.pathname === '/reactions' && request.method === 'GET') {
         const slug = (url.searchParams.get('slug') || '').trim()
         if (!SLUG_RE.test(slug)) {
-          return json({ error: 'Invalid post slug.' }, 400, request, env)
+          return errorResponse('Invalid post slug.', 400, request, env)
         }
         const reactions = await getReactionMap(env.DB, 'post', slug)
         return json({ reactions }, 200, request, env, PUBLIC_CACHE)
@@ -601,7 +653,7 @@ export default {
       if (url.pathname === '/comments' && request.method === 'GET') {
         const slug = (url.searchParams.get('slug') || '').trim()
         if (!SLUG_RE.test(slug)) {
-          return json({ error: 'Invalid post slug.' }, 400, request, env)
+          return errorResponse('Invalid post slug.', 400, request, env)
         }
 
         const [commentsRes, reactionsRes] = await env.DB.batch([
@@ -656,13 +708,21 @@ export default {
         }
 
         const payload = parsed.data
-        const slug = String(payload?.slug || '').trim()
-        const authorName = String(payload?.authorName || '').trim()
-        const body = String(payload?.body || '').trim()
-        const parentId = payload?.parentId
-          ? String(payload.parentId).trim()
-          : null
-        const turnstileToken = String(payload?.turnstileToken || '')
+        const slug =
+          typeof payload?.slug === 'string' ? payload.slug.trim() : ''
+        const authorName =
+          typeof payload?.authorName === 'string'
+            ? payload.authorName.trim()
+            : ''
+        const body =
+          typeof payload?.body === 'string' ? payload.body.trim() : ''
+        const rawParentId =
+          typeof payload?.parentId === 'string' ? payload.parentId.trim() : ''
+        const parentId = rawParentId || null
+        const turnstileToken =
+          typeof payload?.turnstileToken === 'string'
+            ? payload.turnstileToken
+            : ''
 
         if (!SLUG_RE.test(slug)) {
           return errorResponse('Invalid post slug.', 400, request, env)
@@ -745,7 +805,7 @@ export default {
         )
       }
 
-      return json({ error: 'Not found' }, 404, request, env)
+      return errorResponse('Not found', 404, request, env)
     } catch (err) {
       console.error('[comments-worker] Unhandled error:', err)
       return errorResponse('Internal server error.', 500, request, env)

@@ -49,4 +49,4 @@ pnpm dlx wrangler secret put ADMIN_SECRET   # Password for /admin/comments
 pnpm dlx wrangler deploy
 ```
 
-If `/admin/comments` throws a CORS error in local development, make sure `ALLOW_LOCALHOST` is `"true"` in `comments-worker/wrangler.jsonc` (and not overridden in the Cloudflare dashboard), then redeploy.
+If `/admin/comments` throws a CORS error in local development, copy `comments-worker/.dev.vars.example` to `comments-worker/.dev.vars` (which sets `ALLOW_LOCALHOST=true`) and run `wrangler dev` locally. Keep `ALLOW_LOCALHOST` set to `"false"` in `comments-worker/wrangler.jsonc` for production.

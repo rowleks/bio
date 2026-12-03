@@ -11,7 +11,7 @@
     },
   ],
   "vars": {
-    "ALLOW_LOCALHOST": "true",
+    "ALLOW_LOCALHOST": "false",
     "ALLOWED_ORIGINS": "https://rowlandmomoh.com,https://bio.momohrowland.workers.dev",
     "TURNSTILE_HOSTNAMES": "rowlandmomoh.com,bio.momohrowland.workers.dev",
   },

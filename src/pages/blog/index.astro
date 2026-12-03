@@ -42,7 +42,6 @@ const blogIndexJsonLd = [
 
 <BaseLayout
   title="Articles"
-  seoTitle="Articles"
   description={blogDescription}
   jsonLd={blogIndexJsonLd}
 >
@@ -53,7 +52,7 @@ const blogIndexJsonLd = [
       class="mb-8"
     />
 
-    <div data-reveal class="max-w-2xl">
+    <div class="max-w-2xl">
       <h1 class="page-title">Articles</h1>
       <p class="lead-copy mt-4">
         Welcome to my space where I share what I’m learning about software
@@ -270,7 +269,12 @@ const blogIndexJsonLd = [
       class="max-w-3xl"
     >
       {posts.map((post, index) => (
-        <ArticleRow post={post} index={index} headingLevel="h2" />
+        <ArticleRow
+          post={post}
+          index={index}
+          headingLevel="h2"
+          hidden={index >= PAGE_SIZE}
+        />
       ))}
     </div>
 
@@ -435,6 +439,7 @@ const blogIndexJsonLd = [
         ? initialPageParam
         : 1
     let searchTimer = 0
+    let destroyed = false
     const expandedYears = new Set<string>()
 
     if (searchInput) searchInput.value = searchQuery
@@ -463,6 +468,7 @@ const blogIndexJsonLd = [
         url.searchParams.set('sort', activeSort)
       }
       const next = url.pathname + url.search + url.hash
+      if (destroyed) return
       const current =
         window.location.pathname + window.location.search + window.location.hash
       if (next === current) return
@@ -847,6 +853,7 @@ const blogIndexJsonLd = [
         clearSearchBtn?.classList.toggle('hidden', searchQuery.length === 0)
         window.clearTimeout(searchTimer)
         searchTimer = window.setTimeout(() => {
+          if (destroyed) return
           applyFilters({ resetPage: true })
         }, 150)
       })
@@ -982,6 +989,15 @@ const blogIndexJsonLd = [
           : `see more (+${extraCount})`
       })
     }
+
+    document.addEventListener(
+      'astro:before-swap',
+      () => {
+        destroyed = true
+        window.clearTimeout(searchTimer)
+      },
+      { once: true }
+    )
 
     applyFilters()
 
