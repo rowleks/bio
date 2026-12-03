@@ -248,8 +248,8 @@
   html.reveal-enabled [data-reveal='hero'] {
     transform: translateY(14px);
     transition:
-      opacity 560ms var(--ease-calm),
-      transform 560ms var(--ease-calm);
+      opacity 380ms var(--ease-calm),
+      transform 380ms var(--ease-calm);
     transition-delay: var(--reveal-delay, 0ms);
   }
 
@@ -257,15 +257,24 @@
     opacity: 0;
     transform: translateY(110%);
     transition:
-      opacity 560ms var(--ease-calm),
-      transform 620ms var(--ease-calm);
+      opacity 380ms var(--ease-calm),
+      transform 420ms var(--ease-calm);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+
+  html.reveal-enabled [data-reveal='hero-word'] {
+    opacity: 0;
+    transform: translateY(115%);
+    transition:
+      opacity 360ms var(--ease-calm),
+      transform 400ms var(--ease-calm);
     transition-delay: var(--reveal-delay, 0ms);
   }
 
   html.reveal-enabled [data-reveal='hero-rule'] {
     opacity: 1;
     transform: scaleX(0);
-    transition: transform 640ms var(--ease-calm);
+    transition: transform 440ms var(--ease-calm);
     transition-delay: var(--reveal-delay, 0ms);
   }
 
