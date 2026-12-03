@@ -321,7 +321,8 @@
   .audio-bubble,
   .audio-pill,
   .audio-ring-progress,
-  .audio-eq-bar {
+  .audio-eq-bar,
+  .audio-skip-icon {
     animation: none !important;
     transition: none !important;
   }
@@ -426,6 +427,42 @@
   }
   100% {
     transform: scaleY(1);
+  }
+}
+
+.audio-skip-icon {
+  transform-origin: center;
+}
+
+[data-nudge='back'] .audio-skip-icon {
+  animation: audio-nudge-back 320ms var(--ease-calm);
+}
+
+[data-nudge='forward'] .audio-skip-icon {
+  animation: audio-nudge-forward 320ms var(--ease-calm);
+}
+
+@keyframes audio-nudge-back {
+  0% {
+    transform: rotate(0deg);
+  }
+  35% {
+    transform: rotate(-22deg) scale(0.94);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes audio-nudge-forward {
+  0% {
+    transform: rotate(0deg);
+  }
+  35% {
+    transform: rotate(22deg) scale(0.94);
+  }
+  100% {
+    transform: rotate(0deg);
   }
 }
 
