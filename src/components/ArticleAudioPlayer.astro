@@ -938,11 +938,18 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
     let activeMode: 'r2' | 'tts' = audio ? 'r2' : 'tts'
     let wantsR2Play = false
     let r2Retries = 0
+    let r2ProbeCount = 0
+    const MAX_R2_PROBES = 2
+    let r2PermanentlyFailed = false
     let retryTimer: number | undefined
     let probeTimer: number | undefined
     let recoveryArmed = false
     let r2ReadyForHandoff = false
     let r2RafId = 0
+
+    const isPermanentAudioFailure = (el: HTMLAudioElement) =>
+      el.error?.code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED ||
+      el.networkState === HTMLMediaElement.NETWORK_NO_SOURCE
 
     // TTS state
     let isSpeaking = false
@@ -1057,19 +1064,36 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
     }
 
     const scheduleBackgroundProbe = (delayMs: number) => {
-      if (!audio || !recoveryArmed || activeMode !== 'tts') return
+      if (
+        !audio ||
+        !recoveryArmed ||
+        r2PermanentlyFailed ||
+        r2ProbeCount >= MAX_R2_PROBES ||
+        activeMode !== 'tts'
+      ) {
+        return
+      }
       if (probeTimer !== undefined) window.clearTimeout(probeTimer)
       probeTimer = window.setTimeout(() => {
         probeTimer = undefined
-        if (!recoveryArmed || activeMode !== 'tts' || r2ReadyForHandoff) return
+        if (
+          !recoveryArmed ||
+          r2PermanentlyFailed ||
+          r2ProbeCount >= MAX_R2_PROBES ||
+          activeMode !== 'tts' ||
+          r2ReadyForHandoff
+        ) {
+          return
+        }
         if (navigator.onLine) {
+          r2ProbeCount += 1
           audio.load()
         }
       }, delayMs)
     }
 
     const armR2Recovery = () => {
-      if (!audio || recoveryArmed) return
+      if (!audio || recoveryArmed || r2PermanentlyFailed) return
       recoveryArmed = true
       r2ReadyForHandoff = false
       if (navigator.onLine) {
@@ -1110,6 +1134,8 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       recoveryArmed = false
       r2ReadyForHandoff = false
       r2Retries = 0
+      r2ProbeCount = 0
+      r2PermanentlyFailed = false
       activeMode = 'r2'
 
       const clampedRatio = Math.min(1, Math.max(0, ratio))
@@ -1137,6 +1163,14 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       segmentElapsedBeforePause = 0
       segmentStartedAt = performance.now()
 
+      utterance.onstart = () => {
+        if (token !== speakToken || !isSpeaking) return
+        segmentStartedAt = performance.now()
+        setPlayingUi(true)
+        window.cancelAnimationFrame(ttsRafId)
+        ttsRafId = window.requestAnimationFrame(tickTts)
+      }
+
       utterance.onend = () => {
         if (token !== speakToken || !isSpeaking) return
         segmentIndex += 1
@@ -1161,14 +1195,13 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
         }
         speakFromCurrent()
       }
-      utterance.onerror = () => {
+      utterance.onerror = (event) => {
         if (token !== speakToken) return
+        if (event.error === 'canceled' || event.error === 'interrupted') return
         stopSpeech(false)
       }
 
       synth.speak(utterance)
-      window.cancelAnimationFrame(ttsRafId)
-      ttsRafId = window.requestAnimationFrame(tickTts)
     }
 
     const setTtsPositionFromRatio = (ratio: number) => {
@@ -1191,7 +1224,11 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       return true
     }
 
-    const switchToTtsFallback = (autoPlay: boolean, resumeRatio: number) => {
+    const switchToTtsFallback = (
+      autoPlay: boolean,
+      resumeRatio: number,
+      allowRecovery = true
+    ) => {
       if (!synth) {
         wantsR2Play = false
         setPlayingUi(false)
@@ -1203,7 +1240,12 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       }
       wantsR2Play = false
       activeMode = 'tts'
-      armR2Recovery()
+      if (allowRecovery && !r2PermanentlyFailed) {
+        armR2Recovery()
+      } else {
+        clearTimers()
+        recoveryArmed = false
+      }
 
       if (!setTtsPositionFromRatio(resumeRatio)) {
         setPlayingUi(false)
@@ -1214,7 +1256,6 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
         synth.cancel()
         isSpeaking = true
         isPaused = false
-        setPlayingUi(true)
         speakFromCurrent()
       } else {
         setPlayingUi(false)
@@ -1224,6 +1265,12 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
     const handleR2Failure = () => {
       if (!audio || activeMode !== 'r2') return
       if (retryTimer !== undefined) return
+
+      if (isPermanentAudioFailure(audio)) {
+        r2PermanentlyFailed = true
+        switchToTtsFallback(wantsR2Play, currentProgress, false)
+        return
+      }
 
       if (navigator.onLine && r2Retries < 1) {
         r2Retries += 1
@@ -1252,14 +1299,19 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
         return
       }
 
-      switchToTtsFallback(wantsR2Play, currentProgress)
+      switchToTtsFallback(wantsR2Play, currentProgress, true)
     }
 
     const playR2 = async () => {
       if (!audio) return
       wantsR2Play = true
+      if (isPermanentAudioFailure(audio)) {
+        r2PermanentlyFailed = true
+        switchToTtsFallback(true, currentProgress, false)
+        return
+      }
       if (!navigator.onLine && audio.readyState < 2) {
-        switchToTtsFallback(true, currentProgress)
+        switchToTtsFallback(true, currentProgress, true)
         return
       }
       try {
@@ -1290,13 +1342,17 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
 
     const onToggle = () => {
       if (activeMode === 'r2' && audio) {
-        if (audio.paused) {
+        if (isPermanentAudioFailure(audio)) {
+          r2PermanentlyFailed = true
+          switchToTtsFallback(false, currentProgress, false)
+        } else if (audio.paused) {
           void playR2()
+          return
         } else {
           wantsR2Play = false
           audio.pause()
+          return
         }
-        return
       }
 
       if (!synth) return
@@ -1347,7 +1403,6 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       synth.cancel()
       isSpeaking = true
       isPaused = false
-      setPlayingUi(true)
       speakFromCurrent()
     }
 
@@ -1442,15 +1497,29 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
     }
 
     const onR2Error = () => {
+      if (!audio) return
       if (activeMode === 'r2') {
         handleR2Failure()
-      } else if (activeMode === 'tts' && recoveryArmed && navigator.onLine) {
-        scheduleBackgroundProbe(10000)
+      } else if (activeMode === 'tts') {
+        if (isPermanentAudioFailure(audio)) {
+          r2PermanentlyFailed = true
+          recoveryArmed = false
+          clearTimers()
+          return
+        }
+        if (recoveryArmed && navigator.onLine && r2ProbeCount < MAX_R2_PROBES) {
+          scheduleBackgroundProbe(15000)
+        }
       }
     }
 
     const onOnline = () => {
-      if (activeMode === 'tts' && recoveryArmed && !r2ReadyForHandoff) {
+      if (
+        activeMode === 'tts' &&
+        recoveryArmed &&
+        !r2PermanentlyFailed &&
+        !r2ReadyForHandoff
+      ) {
         audio?.load()
       }
     }
