@@ -24,6 +24,7 @@ interface Props {
   article?: ArticleSeoMeta
   jsonLd?: JsonLdNode | JsonLdNode[]
   preconnectUrls?: readonly string[]
+  markdownUrl?: string
   noIndex?: boolean
 }
 
@@ -40,6 +41,7 @@ const {
   article,
   jsonLd,
   preconnectUrls = [],
+  markdownUrl,
   noIndex = false,
 } = Astro.props
 
@@ -59,6 +61,9 @@ const resolvedPageUrl = new URL(Astro.url.pathname, siteOrigin).toString()
 const resolvedOgImage = new URL(ogImage, siteOrigin).toString()
 const resolvedOgImageAlt = ogImageAlt ?? socialTitle
 const resolvedRssUrl = new URL('/rss.xml', siteOrigin).toString()
+const resolvedMarkdownUrl = markdownUrl
+  ? new URL(markdownUrl, siteOrigin).toString()
+  : null
 
 const jsonLdPayload = jsonLd
   ? Array.isArray(jsonLd)
@@ -99,6 +104,14 @@ const serializedJsonLd = jsonLdPayload
       title={siteConfig.name}
       href={resolvedRssUrl}
     />
+    {resolvedMarkdownUrl && (
+      <link
+        rel="alternate"
+        type="text/markdown"
+        title={pageTitle}
+        href={resolvedMarkdownUrl}
+      />
+    )}
     <meta property="og:site_name" content={siteConfig.name} />
     <meta property="og:locale" content="en_US" />
     <meta property="og:title" content={socialTitle} />
