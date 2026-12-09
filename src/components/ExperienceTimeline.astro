@@ -276,19 +276,31 @@ const hasAnyHighlights = items.some(
       const measurements = entries.map((entry) => {
         const { line, items } = entry
         const lineRect = line!.getBoundingClientRect()
+        const lineHeight = Math.max(1, line!.offsetHeight)
         const nodeTops = items.map(({ node }) => {
           if (!node) return null
           const rect = node.getBoundingClientRect()
           return rect.top + rect.height / 2
         })
-        return { entry, line: line!, items, lineRect, nodeTops }
+        return {
+          entry,
+          line: line!,
+          items,
+          lineTop: lineRect.top,
+          lineHeight,
+          nodeTops,
+        }
       })
 
-      for (const { entry, line, items, lineRect, nodeTops } of measurements) {
-        const lineHeight = Math.max(1, lineRect.height)
-        const rawProgress = atBottom
-          ? 1
-          : (triggerY - lineRect.top) / lineHeight
+      for (const {
+        entry,
+        line,
+        items,
+        lineTop,
+        lineHeight,
+        nodeTops,
+      } of measurements) {
+        const rawProgress = atBottom ? 1 : (triggerY - lineTop) / lineHeight
         const progress = Math.max(0, Math.min(1, rawProgress))
         const rounded = Number(progress.toFixed(4))
 
@@ -297,7 +309,7 @@ const hasAnyHighlights = items.some(
           line.style.transform = `scaleY(${rounded})`
         }
 
-        const tipY = lineRect.top + lineHeight * progress
+        const tipY = lineTop + lineHeight * progress
 
         for (let i = 0; i < items.length; i++) {
           const nodeCenterY = nodeTops[i]

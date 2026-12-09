@@ -47,9 +47,9 @@ export const siteConfig = {
   /** X / Twitter handle for card attribution */
   xHandle: '@rolex_devv',
   /** Greeting line above name on the home page */
-  greeting: 'Hello!',
+  greeting: "Hello, I'm Rowland Momoh.",
   /** Role / concise identity line */
-  role: 'Software Developer & Writer',
+  role: 'Fullstack Software Developer & Writer',
   /** Location shown on the about page */
   location: 'Abuja, Nigeria',
   /** Structured location fields for JSON-LD */
@@ -57,9 +57,9 @@ export const siteConfig = {
     locality: 'Abuja',
     countryCode: 'NG',
   },
-  /** Headline statement shown in stark primary ink on the home page */
+  /** Headline statement shown in the hero on the home page */
   headline:
-    "I'm a Full-Stack Developer & Writer. I build clean web apps and write about how things work.",
+    "I turn ideas into thoughtful products people enjoy using. Tell me what you want to build and I'll handle the engineering.",
   /** Brief about statement animated on scroll on the home page */
   aboutStatement:
     'I build web apps with TypeScript, React, Next.js, SvelteKit, and Node.js, using modern AI workflows without letting the tools do the thinking for me. I care deeply about what I build, hate slop, and bring the human taste and judgment a good product needs.',
