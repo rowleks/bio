@@ -2,4 +2,6 @@ packages:
   - '.'
 
 allowBuilds:
+  esbuild: true
   msedge-tts: false
+  workerd: true

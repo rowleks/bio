@@ -5,6 +5,7 @@ import ExternalLinkIcon from '@/components/ExternalLinkIcon.astro'
 import PageNav from '@/components/PageNav.astro'
 import PortraitReveal from '@/components/PortraitReveal.astro'
 import SocialLinks from '@/components/SocialLinks.astro'
+import ContactForm from '@/components/ContactForm.astro'
 import { siteConfig } from '@/config/site'
 import {
   buildBreadcrumbJsonLd,
@@ -286,6 +287,31 @@ const aboutJsonLd = [
           </ul>
         </div>
       ))}
+    </div>
+  </section>
+
+  <!-- Contact -->
+  <section
+    id="contact"
+    aria-labelledby="contact-heading"
+    class="mx-auto max-w-5xl scroll-mt-20 border-t border-hairline px-6 py-20 sm:px-12 sm:py-24"
+  >
+    <div data-reveal class="max-w-2xl">
+      <h2
+        id="contact-heading"
+        class="text-xl font-bold tracking-tight text-ink sm:text-2xl"
+      >
+        Get in touch
+      </h2>
+      <p class="mt-4 text-base leading-relaxed font-medium text-ink-muted">
+        Have a role, project, or writing collaboration in mind? Send a message
+        below or email me directly at{' '}
+        <a href={`mailto:${siteConfig.email}`} class="link-underline text-ink">
+          {siteConfig.email}
+        </a>
+        .
+      </p>
+      <ContactForm />
     </div>
   </section>
 </BaseLayout>

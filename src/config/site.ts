@@ -70,7 +70,7 @@ export const siteConfig = {
   rssDescription:
     'Practical guides and honest opinions on software fundamentals, web development, AI agents, and career.',
   /** Primary contact email */
-  email: 'momohrowland@gmail.com',
+  email: 'contact@rowlandmomoh.com',
   /**
    * Optional link to your resume PDF (e.g. '/resume.pdf' once added to public/,
    * or an external URL). When set, a Resume link appears in Experience, About,
@@ -225,8 +225,8 @@ export const siteConfig = {
     {
       id: 'gmail',
       label: 'Gmail',
-      href: 'mailto:momohrowland@gmail.com',
-      handle: 'momohrowland@gmail.com',
+      href: 'mailto:contact@rowlandmomoh.com',
+      handle: 'contact@rowlandmomoh.com',
     },
     {
       id: 'github',

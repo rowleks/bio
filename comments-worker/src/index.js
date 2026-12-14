@@ -10,6 +10,7 @@ const RATE_LIMITS = {
   adminAuthFail: { max: 10, windowSec: 15 * 60 },
   commentPost: { max: 5, windowSec: 10 * 60 },
   reactionPost: { max: 30, windowSec: 60 },
+  contactPost: { max: 3, windowSec: 60 * 60 },
 }
 
 const NO_STORE = { 'Cache-Control': 'no-store' }
@@ -346,7 +347,7 @@ async function enforceRateLimit(request, env, ctx, bucket, limit, message) {
   })
 }
 
-async function verifyTurnstile(token, clientIp, env) {
+async function verifyTurnstile(token, clientIp, env, action = 'comment') {
   if (!env.TURNSTILE_SECRET) return false
   if (typeof token !== 'string' || token.length === 0 || token.length > 2048) {
     return false
@@ -383,7 +384,7 @@ async function verifyTurnstile(token, clientIp, env) {
     const data = await res.json()
     return (
       data.success === true &&
-      data.action === 'comment' &&
+      data.action === action &&
       allowedHostnames.has(data.hostname)
     )
   } catch {
@@ -514,6 +515,114 @@ async function handleReactionVote(request, env, ctx, targetType, urlId) {
 
   const reactions = await getReactionMap(env.DB, targetType, targetId)
   return json({ reactions }, 200, request, env, NO_STORE)
+}
+
+const EMAIL_RE = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/
+
+function stripControlChars(value) {
+  return value.replace(/[\r\n\t\u0000-\u001f]+/g, ' ').trim()
+}
+
+async function handleContact(request, env, ctx) {
+  const originErr = rejectDisallowedCrossOrigin(request, env)
+  if (originErr) return originErr
+  if (!isAllowedOrigin(request.headers.get('Origin'), env)) {
+    return errorResponse('Origin not allowed.', 403, request, env)
+  }
+  if (!env.RESEND_API_KEY || !env.CONTACT_TO || !env.CONTACT_FROM) {
+    return errorResponse('Contact form is not configured.', 503, request, env)
+  }
+
+  const ipHash = await hashClientIp(request, env, 'contact')
+  const limited = await enforceRateLimit(
+    request,
+    env,
+    ctx,
+    `contact_post:${ipHash}`,
+    RATE_LIMITS.contactPost,
+    'Too many messages sent recently. Please try again later.'
+  )
+  if (limited) return limited
+
+  const parsed = await readJsonBody(request, MAX_JSON_BODY_BYTES)
+  if (parsed.error) {
+    return errorResponse(parsed.error, parsed.status, request, env)
+  }
+  const payload = parsed.data
+
+  // Honeypot: bots fill hidden fields. Pretend success.
+  if (typeof payload?.website === 'string' && payload.website.length > 0) {
+    return json({ ok: true }, 200, request, env, NO_STORE)
+  }
+
+  const name = stripControlChars(
+    typeof payload?.name === 'string' ? payload.name : ''
+  )
+  const email = stripControlChars(
+    typeof payload?.email === 'string' ? payload.email : ''
+  )
+  const message =
+    typeof payload?.message === 'string' ? payload.message.trim() : ''
+  const turnstileToken =
+    typeof payload?.turnstileToken === 'string' ? payload.turnstileToken : ''
+
+  if (name.length < 1 || name.length > 80) {
+    return errorResponse('Name must be 1-80 characters.', 400, request, env)
+  }
+  if (email.length > 254 || !EMAIL_RE.test(email)) {
+    return errorResponse('Please enter a valid email.', 400, request, env)
+  }
+  if (message.length < 10 || message.length > 4000) {
+    return errorResponse(
+      'Message must be between 10 and 4000 characters.',
+      400,
+      request,
+      env
+    )
+  }
+
+  const clientIp = request.headers.get('CF-Connecting-IP') || ''
+  const verified = await verifyTurnstile(
+    turnstileToken,
+    clientIp,
+    env,
+    'contact'
+  )
+  if (!verified) {
+    return errorResponse(
+      'Verification failed. Please try again.',
+      403,
+      request,
+      env
+    )
+  }
+
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${env.RESEND_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      signal: AbortSignal.timeout(10_000),
+      body: JSON.stringify({
+        from: env.CONTACT_FROM,
+        to: [env.CONTACT_TO],
+        reply_to: email,
+        subject: `Portfolio contact: ${name}`.slice(0, 150),
+        text: `From: ${name} <${email}>\n\n${message}`,
+      }),
+    })
+    if (!res.ok) {
+      console.error('Resend error', res.status, await res.text())
+      return errorResponse('Could not send message.', 502, request, env)
+    }
+  } catch (err) {
+    console.error('Resend request failed', err)
+    return errorResponse('Could not send message.', 502, request, env)
+  }
+
+  return json({ ok: true }, 200, request, env, NO_STORE)
 }
 
 export default {
@@ -685,6 +794,10 @@ export default {
         }))
 
         return json({ comments }, 200, request, env, PUBLIC_CACHE)
+      }
+
+      if (url.pathname === '/contact' && request.method === 'POST') {
+        return handleContact(request, env, ctx)
       }
 
       if (url.pathname === '/comments' && request.method === 'POST') {
