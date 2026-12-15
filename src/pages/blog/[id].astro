@@ -179,6 +179,7 @@ const articleJsonLd = [
     </header>
 
     <ArticleAudioPlayer
+      slug={post.id}
       audioUrl={audioUrl}
       audioDuration={audioDuration}
       title={title}
@@ -210,7 +211,7 @@ const articleJsonLd = [
     data-back-to-top
     aria-label="Back to top"
     title="Back to top"
-    class="pointer-events-none fixed bottom-6 left-6 z-30 inline-flex h-10 w-10 translate-y-2 cursor-pointer items-center justify-center rounded-full border border-hairline bg-surface/95 text-ink-muted opacity-0 backdrop-blur-xs transition-all duration-200 ease-calm hover:border-hairline-strong hover:bg-surface-hover hover:text-ink"
+    class="pointer-events-none fixed bottom-5 left-4 z-30 inline-flex h-10 w-10 translate-y-2 cursor-pointer items-center justify-center rounded-full border border-hairline bg-surface/95 text-ink-muted opacity-0 backdrop-blur-xs transition-all duration-200 ease-calm hover:border-hairline-strong hover:bg-surface-hover hover:text-ink sm:bottom-7 sm:left-6 lg:left-10 xl:left-[max(1.5rem,calc(50%-28rem))]"
   >
     <svg
       class="h-4 w-4"

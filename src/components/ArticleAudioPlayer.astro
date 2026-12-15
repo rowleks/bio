@@ -1,11 +1,25 @@
 ---
+import fs from 'node:fs'
+import path from 'node:path'
+
 interface Props {
+  slug: string
   audioUrl?: string
   audioDuration?: string
   title: string
 }
 
-const { audioUrl, title } = Astro.props
+const { slug, audioUrl, title } = Astro.props
+
+const safeSlug = /^[a-z0-9._-]+$/i.test(slug) ? slug : ''
+const hasCuesFile =
+  Boolean(safeSlug) &&
+  fs.existsSync(
+    path.join(process.cwd(), 'public', 'audio-cues', `${safeSlug}.json`)
+  )
+const cuesUrl = hasCuesFile
+  ? `/audio-cues/${encodeURIComponent(safeSlug)}.json`
+  : ''
 
 // Generate a deterministic, speech-like monochrome waveform silhouette per article
 const BAR_COUNT = 48
@@ -48,6 +62,7 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
 <div
   data-audio-player
   data-audio-url={audioUrl ?? ''}
+  data-cues-url={cuesUrl}
   data-article-title={title}
   data-ring-circumference={RING_CIRCUMFERENCE}
   data-svg-width={SVG_WIDTH}
@@ -55,14 +70,14 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
 >
   {audioUrl && <audio data-audio-el src={audioUrl} preload="none" />}
 
-  <div class="flex items-center gap-2 sm:gap-3.5">
+  <div class="flex items-center gap-1.5 sm:gap-3">
     <button
       type="button"
       title="Listen to article"
       data-audio-toggle
       data-playing="false"
       aria-label={`Listen to ${title}`}
-      class="audio-play-btn inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-hairline-strong bg-canvas text-ink transition-colors duration-200 hover:border-ink hover:bg-canvas-hover"
+      class="audio-play-btn inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-hairline-strong bg-canvas text-ink transition-colors duration-200 hover:border-ink hover:bg-canvas-hover sm:h-10 sm:w-10"
     >
       <svg
         data-icon-play
@@ -84,13 +99,13 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       </svg>
     </button>
 
-    <div class="flex shrink-0 items-center gap-0.5 sm:gap-1">
+    <div class="flex shrink-0 items-center gap-0 sm:gap-1">
       <button
         type="button"
         data-audio-back
         aria-label="Rewind 10 seconds"
         title="Rewind 10 seconds"
-        class="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors duration-200 hover:bg-canvas-hover hover:text-ink"
+        class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors duration-200 hover:bg-canvas-hover hover:text-ink sm:h-10 sm:w-10"
       >
         <svg
           class="audio-skip-icon h-6 w-6"
@@ -131,7 +146,7 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
         data-audio-forward
         aria-label="Skip forward 30 seconds"
         title="Skip forward 30 seconds"
-        class="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors duration-200 hover:bg-canvas-hover hover:text-ink"
+        class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors duration-200 hover:bg-canvas-hover hover:text-ink sm:h-10 sm:w-10"
       >
         <svg
           class="audio-skip-icon h-6 w-6"
@@ -235,15 +250,40 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       </svg>
     </div>
 
-    <button
-      type="button"
-      title="Playback speed (1×)"
-      data-audio-speed
-      aria-label="Change playback speed"
-      class="inline-flex h-8 min-w-9 shrink-0 cursor-pointer items-center justify-center rounded-sm border border-hairline px-2 font-mono text-[11px] font-medium text-ink-muted transition-colors duration-200 hover:border-hairline-strong hover:text-ink"
-    >
-      1×
-    </button>
+    <div class="flex shrink-0 items-center gap-1.5">
+      <button
+        type="button"
+        title="Sentence highlight: On"
+        data-audio-highlight-toggle
+        aria-label="Toggle sentence highlight"
+        aria-pressed="true"
+        class="audio-highlight-btn inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-sm border border-hairline text-ink-muted transition-colors duration-200 hover:border-hairline-strong hover:text-ink"
+      >
+        <svg
+          class="h-3.5 w-3.5"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M2.5 4.25h11"></path>
+          <path d="M2.5 8h7.5" stroke-width="2"></path>
+          <path d="M2.5 11.75h9"></path>
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        title="Playback speed (1×)"
+        data-audio-speed
+        aria-label="Change playback speed"
+        class="inline-flex h-8 w-11 shrink-0 cursor-pointer items-center justify-center rounded-sm border border-hairline px-0 font-mono text-[11px] font-medium text-ink-muted tabular-nums transition-colors duration-200 hover:border-hairline-strong hover:text-ink"
+      >
+        1×
+      </button>
+    </div>
   </div>
 </div>
 
@@ -252,7 +292,7 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
   data-audio-dock
   data-visible="false"
   data-expanded="false"
-  class="audio-dock pointer-events-none fixed inset-x-3 bottom-3 z-40 sm:inset-x-auto sm:right-6 sm:bottom-6"
+  class="audio-dock pointer-events-none fixed inset-x-4 bottom-4 z-40 sm:inset-x-auto sm:right-6 sm:bottom-6"
 >
   <!-- Collapsed Bubble (single progress ring border, no duplicate outline) -->
   <button
@@ -261,7 +301,7 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
     title="Listen to article"
     aria-label="Open audio player controls"
     aria-expanded="false"
-    class="audio-bubble pointer-events-none absolute right-1 bottom-1 inline-flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-canvas/95 text-ink shadow-md backdrop-blur-md hover:scale-105 sm:right-0 sm:bottom-0"
+    class="audio-bubble pointer-events-none absolute right-0 bottom-0 inline-flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-canvas/95 text-ink shadow-md backdrop-blur-md hover:scale-105"
   >
     <svg
       class="pointer-events-none absolute inset-0 h-full w-full -rotate-90"
@@ -319,7 +359,7 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
     inert
     role="region"
     aria-label={`Audio player for ${title}`}
-    class="audio-pill flex w-full flex-col gap-2.5 rounded-md border border-hairline-strong bg-canvas/95 px-3.5 pt-3 pb-2.5 shadow-lg backdrop-blur-md sm:w-68"
+    class="audio-pill flex w-full flex-col gap-2.5 rounded-md border border-hairline-strong bg-canvas/95 px-3 pt-3 pb-2.5 shadow-lg backdrop-blur-md sm:w-80 sm:px-3.5"
   >
     <div
       data-audio-dock-wave
@@ -388,24 +428,24 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       </svg>
     </div>
 
-    <div class="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-2">
+    <div class="flex w-full items-center justify-between gap-1.5">
       <button
         type="button"
         title="Playback speed (1×)"
         data-audio-speed
         aria-label="Change playback speed"
-        class="inline-flex h-8 min-w-9 cursor-pointer items-center justify-center justify-self-start rounded-sm border border-hairline px-2 font-mono text-[11px] font-medium text-ink-muted transition-colors duration-200 hover:border-hairline-strong hover:text-ink"
+        class="inline-flex h-8 w-11 shrink-0 cursor-pointer items-center justify-center rounded-sm border border-hairline px-0 font-mono text-[11px] font-medium text-ink-muted tabular-nums transition-colors duration-200 hover:border-hairline-strong hover:text-ink"
       >
         1×
       </button>
 
-      <div class="flex items-center justify-center gap-1.5">
+      <div class="flex items-center justify-center gap-1 sm:gap-1.5">
         <button
           type="button"
           data-audio-back
           aria-label="Rewind 10 seconds"
           title="Rewind 10 seconds"
-          class="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors duration-200 hover:bg-canvas-hover hover:text-ink"
+          class="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors duration-200 hover:bg-canvas-hover hover:text-ink sm:h-10 sm:w-10"
         >
           <svg
             class="audio-skip-icon h-6 w-6"
@@ -474,7 +514,7 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
           data-audio-forward
           aria-label="Skip forward 30 seconds"
           title="Skip forward 30 seconds"
-          class="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors duration-200 hover:bg-canvas-hover hover:text-ink"
+          class="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-muted transition-colors duration-200 hover:bg-canvas-hover hover:text-ink sm:h-10 sm:w-10"
         >
           <svg
             class="audio-skip-icon h-6 w-6"
@@ -511,32 +551,94 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
         </button>
       </div>
 
-      <button
-        type="button"
-        data-audio-collapse
-        aria-label="Minimize audio player"
-        title="Minimize player"
-        class="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center justify-self-end rounded-full text-ink-faint transition-colors duration-200 hover:bg-canvas-hover hover:text-ink"
-      >
-        <svg
-          class="h-4.5 w-4.5"
-          viewBox="0 0 16 16"
-          fill="none"
-          aria-hidden="true"
+      <div class="flex shrink-0 items-center gap-1">
+        <button
+          type="button"
+          title="Sentence highlight: On"
+          data-audio-highlight-toggle
+          aria-label="Toggle sentence highlight"
+          aria-pressed="true"
+          class="audio-highlight-btn inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-sm border border-hairline text-ink-muted transition-colors duration-200 hover:border-hairline-strong hover:text-ink"
         >
-          <path
-            d="M4.5 4.5 11.5 11.5M11.5 4.5 4.5 11.5"
+          <svg
+            class="h-3.5 w-3.5"
+            viewBox="0 0 16 16"
+            fill="none"
             stroke="currentColor"
-            stroke-width="1.65"
+            stroke-width="1.5"
             stroke-linecap="round"
-          ></path>
-        </svg>
-      </button>
+            aria-hidden="true"
+          >
+            <path d="M2.5 4.25h11"></path>
+            <path d="M2.5 8h7.5" stroke-width="2"></path>
+            <path d="M2.5 11.75h9"></path>
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          data-audio-collapse
+          aria-label="Minimize audio player"
+          title="Minimize player"
+          class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-faint transition-colors duration-200 hover:bg-canvas-hover hover:text-ink sm:h-9 sm:w-9"
+        >
+          <svg
+            class="h-4.5 w-4.5"
+            viewBox="0 0 16 16"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M4.5 4.5 11.5 11.5M11.5 4.5 4.5 11.5"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+            ></path>
+          </svg>
+        </button>
+      </div>
     </div>
   </div>
 </div>
 
+<!-- Floating return-to-active-line icon stacked above the player bubble -->
+<button
+  type="button"
+  data-audio-return
+  data-visible="false"
+  data-direction="up"
+  inert
+  aria-hidden="true"
+  tabindex="-1"
+  aria-label="Back to reading"
+  title="Back to reading"
+  class="audio-return-btn pointer-events-none fixed right-5 bottom-19 z-40 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-hairline-strong bg-canvas/95 text-ink shadow-md backdrop-blur-md hover:scale-105 hover:border-ink hover:bg-canvas-hover sm:right-7 sm:bottom-21"
+>
+  <svg
+    class="h-4 w-4 shrink-0"
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M2.25 4.5h5.25"></path>
+    <path d="M2.25 8h6.75" stroke-width="2"></path>
+    <path d="M2.25 11.5h4.5"></path>
+    <g data-audio-return-arrow class="audio-return-arrow">
+      <path d="M12.25 11.25V4.75"></path>
+      <path d="M10.25 6.75 12.25 4.75l2 2"></path>
+    </g>
+  </svg>
+</button>
+
 <script>
+  import { AudioHighlighter, isValidCueFile } from '@/scripts/audio-highlighter'
+
+  const HIGHLIGHT_STORAGE_KEY = 'audio-highlight-enabled'
+  const VALID_CUES_PATH_REGEX = /^\/audio-cues\/[a-z0-9._-]+\.json$/i
   let cleanupAudioPlayer: (() => void) | null = null
 
   function initArticleAudioPlayer() {
@@ -548,6 +650,7 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
     if (!root || !dock) return
 
     const audioUrl = root.dataset.audioUrl ?? ''
+    const cuesUrl = root.dataset.cuesUrl ?? ''
     const articleTitle = root.dataset.articleTitle ?? ''
     const ringCircumference = Number(root.dataset.ringCircumference ?? '138.23')
     const svgWidth = Number(root.dataset.svgWidth ?? '285.6')
@@ -563,6 +666,14 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
     )
     const speedBtns = Array.from(
       document.querySelectorAll<HTMLButtonElement>('[data-audio-speed]')
+    )
+    const highlightBtns = Array.from(
+      document.querySelectorAll<HTMLButtonElement>(
+        '[data-audio-highlight-toggle]'
+      )
+    )
+    const returnBtn = document.querySelector<HTMLButtonElement>(
+      '[data-audio-return]'
     )
 
     const waveEl = root.querySelector<HTMLElement>('[data-audio-wave]')
@@ -718,7 +829,9 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
         pauseIcon?.classList.toggle('hidden', !playing)
       }
       if (bubbleBtn) {
-        bubbleBtn.title = playing ? 'Open audio player' : 'Listen to article'
+        bubbleBtn.title = playing
+          ? 'Open audio player (double-click to pause)'
+          : 'Open audio player (double-click to play)'
       }
       bubbleIdleIcon?.classList.toggle('hidden', playing)
       bubbleEq?.classList.toggle('hidden', !playing)
@@ -745,8 +858,11 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
         if (scrolledPast && !wasVisible) {
           renderProgress(currentProgress)
         }
-        if (!scrolledPast && isExpanded) {
-          setExpanded(false)
+        if (!scrolledPast) {
+          clearBubbleClickTimer()
+          if (isExpanded) {
+            setExpanded(false)
+          }
         }
       },
       { threshold: 0 }
@@ -754,13 +870,29 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
     observer.observe(root)
 
     let startPlaybackFromBubble: (() => void) | null = null
+    let bubbleClickTimer: number | undefined
+
+    const clearBubbleClickTimer = () => {
+      if (bubbleClickTimer !== undefined) {
+        window.clearTimeout(bubbleClickTimer)
+        bubbleClickTimer = undefined
+      }
+    }
 
     const onBubbleClick = () => {
-      const shouldQuickPlay = !isPlayingState && currentProgress === 0
-      setExpanded(true)
-      if (shouldQuickPlay) {
+      if (bubbleClickTimer !== undefined) {
+        clearBubbleClickTimer()
         startPlaybackFromBubble?.()
+        return
       }
+      bubbleClickTimer = window.setTimeout(() => {
+        bubbleClickTimer = undefined
+        const shouldQuickPlay = !isPlayingState && currentProgress === 0
+        setExpanded(true)
+        if (shouldQuickPlay) {
+          startPlaybackFromBubble?.()
+        }
+      }, 240)
     }
     const onCollapseClick = () => setExpanded(false)
     const onDocumentClick = (event: MouseEvent) => {
@@ -897,6 +1029,11 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       el.addEventListener('keydown', onKeyDown)
 
       return () => {
+        if (moveRaf !== 0) {
+          window.cancelAnimationFrame(moveRaf)
+          moveRaf = 0
+        }
+        pendingMoveEvent = null
         el.removeEventListener('pointerdown', onPointerDown)
         el.removeEventListener('pointermove', onPointerMove)
         el.removeEventListener('pointerup', onPointerUp)
@@ -908,6 +1045,7 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
 
     const cleanupShared = () => {
       clearAutoCollapse()
+      clearBubbleClickTimer()
       observer.disconnect()
       bubbleBtn?.removeEventListener('click', onBubbleClick)
       collapseBtn?.removeEventListener('click', onCollapseClick)
@@ -964,6 +1102,171 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
     let speakToken = 0
     let ttsRafId = 0
 
+    // Sentence highlight state
+    let highlightEnabled = true
+    try {
+      highlightEnabled =
+        window.localStorage.getItem(HIGHLIGHT_STORAGE_KEY) !== 'false'
+    } catch {
+      highlightEnabled = true
+    }
+    let cuesLoaded = false
+    let cuesNotFound = false
+    let cuesLoadPromise: Promise<boolean> | null = null
+    let cuesAbortController: AbortController | null = null
+    let hasPlaybackStarted = false
+
+    const highlighter = new AudioHighlighter({
+      onReturnStateChange: ({ visible, direction }) => {
+        if (!returnBtn) return
+        returnBtn.dataset.visible = String(visible)
+        returnBtn.dataset.direction = direction
+        returnBtn.inert = !visible
+        returnBtn.setAttribute('aria-hidden', String(!visible))
+        returnBtn.tabIndex = visible ? 0 : -1
+        if (!visible && document.activeElement === returnBtn) {
+          returnBtn.blur()
+        }
+      },
+      onSeekTarget: (targetIndex, cueTime) => {
+        if (activeMode === 'r2' && audio) {
+          if (
+            cueTime !== null &&
+            Number.isFinite(cueTime) &&
+            Number.isFinite(audio.duration) &&
+            audio.duration > 0
+          ) {
+            const mediaTime = highlighter.cueTimeToMediaTime(
+              cueTime,
+              audio.duration
+            )
+            const clampedTime = Math.min(audio.duration, Math.max(0, mediaTime))
+            audio.currentTime = clampedTime
+            renderProgress(clampedTime / audio.duration)
+            highlighter.setActiveTarget(targetIndex)
+            if (audio.paused) {
+              void playR2()
+            }
+          }
+          return
+        }
+        if (!ensureSegments()) return
+        if (targetIndex >= 0 && targetIndex < segments.length) {
+          segmentIndex = targetIndex
+          segmentElapsedBeforePause = 0
+          renderProgress(
+            totalDuration > 0
+              ? (segmentStarts[segmentIndex] ?? 0) / totalDuration
+              : 0
+          )
+          highlighter.setActiveTarget(segmentIndex)
+          if (synth) {
+            speakToken += 1
+            synth.cancel()
+            isSpeaking = true
+            isPaused = false
+            speakFromCurrent()
+          }
+        }
+      },
+    })
+    highlighter.setEnabled(highlightEnabled)
+
+    const onReturnClick = () => {
+      highlighter.jumpToActive()
+    }
+
+    const syncHighlightToggleUi = () => {
+      for (const btn of highlightBtns) {
+        btn.setAttribute('aria-pressed', String(highlightEnabled))
+        btn.title = highlightEnabled
+          ? 'Sentence highlight: On'
+          : 'Sentence highlight: Off'
+      }
+    }
+    syncHighlightToggleUi()
+
+    const syncHighlightNow = () => {
+      if (!highlightEnabled || !hasPlaybackStarted) return
+      if (activeMode === 'r2' && audio) {
+        if (cuesLoaded && !audio.ended) {
+          highlighter.syncTime(audio.currentTime, audio.duration)
+        }
+      } else if (activeMode === 'tts' && segments.length > 0) {
+        if (isSpeaking || isPaused) {
+          highlighter.setActiveTarget(segmentIndex)
+        }
+      }
+    }
+
+    const ensureCuesLoaded = (): Promise<boolean> => {
+      if (cuesLoaded) return Promise.resolve(true)
+      if (cuesNotFound || !cuesUrl || !VALID_CUES_PATH_REGEX.test(cuesUrl)) {
+        return Promise.resolve(false)
+      }
+      if (cuesLoadPromise) return cuesLoadPromise
+
+      cuesAbortController?.abort()
+      const controller = new AbortController()
+      cuesAbortController = controller
+
+      cuesLoadPromise = fetch(cuesUrl, { signal: controller.signal })
+        .then(async (res) => {
+          if (res.status === 404) {
+            cuesNotFound = true
+            return null
+          }
+          if (!res.ok) return null
+          const contentType = res.headers.get('content-type') ?? ''
+          if (!contentType.includes('application/json')) return null
+          return (await res.json()) as unknown
+        })
+        .then((data) => {
+          if (controller.signal.aborted) return false
+          if (isValidCueFile(data) && highlighter.loadCues(data)) {
+            cuesLoaded = true
+            highlighter.setInteractive(hasPlaybackStarted)
+            syncHighlightNow()
+            return true
+          }
+          if (!cuesNotFound) {
+            cuesLoadPromise = null
+          }
+          return false
+        })
+        .catch(() => {
+          if (!controller.signal.aborted && !cuesNotFound) {
+            cuesLoadPromise = null
+          }
+          return false
+        })
+
+      return cuesLoadPromise
+    }
+
+    const onHighlightToggle = () => {
+      highlightEnabled = !highlightEnabled
+      try {
+        window.localStorage.setItem(
+          HIGHLIGHT_STORAGE_KEY,
+          String(highlightEnabled)
+        )
+      } catch {
+        // ignore storage errors
+      }
+      syncHighlightToggleUi()
+      highlighter.setEnabled(highlightEnabled)
+      if (highlightEnabled && hasPlaybackStarted) {
+        if (activeMode === 'r2') {
+          void ensureCuesLoaded().then(() => {
+            syncHighlightNow()
+          })
+        } else {
+          syncHighlightNow()
+        }
+      }
+    }
+
     const clearTimers = () => {
       if (retryTimer !== undefined) {
         window.clearTimeout(retryTimer)
@@ -977,30 +1280,15 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
 
     const ensureSegments = () => {
       if (segments.length > 0) return true
-      const prose = document.querySelector<HTMLElement>('.mono-prose')
-      if (!prose) return false
-      const result: string[] = []
-      if (articleTitle) result.push(`${articleTitle}.`)
-      const blocks = Array.from(prose.children)
-      for (const el of blocks) {
-        if (
-          el.tagName === 'PRE' ||
-          el.classList.contains('code-block-wrapper') ||
-          Boolean(el.querySelector('pre.astro-code'))
-        ) {
-          result.push('Read the code block in the article.')
-          continue
-        }
-        const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
-        if (text) result.push(text)
-      }
-      segments = result
+      const ttsSegments = highlighter.getTtsSegments()
+      if (ttsSegments.length === 0) return false
+      segments = ttsSegments
       segmentDurations = []
       segmentStarts = []
       let acc = 0
       for (const text of segments) {
         const words = text.split(/\s+/).filter(Boolean).length
-        const dur = Math.max(1.2, words / 2.65)
+        const dur = Math.max(0.9, words / 2.65)
         segmentStarts.push(acc)
         segmentDurations.push(dur)
         acc += dur
@@ -1060,6 +1348,7 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       if (completed) {
         segmentIndex = 0
         renderProgress(1)
+        highlighter.clearHighlight()
       }
     }
 
@@ -1106,11 +1395,14 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       if (Number.isFinite(audio.duration) && audio.duration > 0) {
         renderProgress(audio.currentTime / audio.duration)
       }
+      if (cuesLoaded && hasPlaybackStarted) {
+        highlighter.syncTime(audio.currentTime, audio.duration)
+      }
     }
 
     let lastTickMs = 0
     const tickR2 = (now = performance.now()) => {
-      if (now - lastTickMs >= 120) {
+      if (now - lastTickMs >= 65) {
         lastTickMs = now
         syncAudioProgress()
       }
@@ -1165,6 +1457,9 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
 
       utterance.onstart = () => {
         if (token !== speakToken || !isSpeaking) return
+        hasPlaybackStarted = true
+        highlighter.setInteractive(true)
+        highlighter.setActiveTarget(segmentIndex)
         segmentStartedAt = performance.now()
         setPlayingUi(true)
         window.cancelAnimationFrame(ttsRafId)
@@ -1305,6 +1600,11 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
     const playR2 = async () => {
       if (!audio) return
       wantsR2Play = true
+      hasPlaybackStarted = true
+      highlighter.setInteractive(true)
+      if (highlightEnabled) {
+        void ensureCuesLoaded()
+      }
       if (isPermanentAudioFailure(audio)) {
         r2PermanentlyFailed = true
         switchToTtsFallback(true, currentProgress, false)
@@ -1326,6 +1626,9 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       if (!ensureSegments() || totalDuration <= 0) return
       const clamped = Math.min(totalDuration, Math.max(0, targetTime))
       setTtsPositionFromRatio(clamped / totalDuration)
+      if (hasPlaybackStarted) {
+        highlighter.setActiveTarget(segmentIndex)
+      }
 
       if (isSpeaking && !isPaused) {
         speakToken += 1
@@ -1407,6 +1710,7 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
     }
 
     const skipBy = (delta: number) => {
+      highlighter.resumeAutoScroll()
       if (activeMode === 'r2' && audio) {
         const max = Number.isFinite(audio.duration) ? audio.duration : Infinity
         audio.currentTime = Math.min(
@@ -1421,6 +1725,7 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
     }
 
     const seekToRatio = (ratio: number) => {
+      highlighter.resumeAutoScroll()
       if (activeMode === 'r2' && audio) {
         if (!Number.isFinite(audio.duration) || audio.duration <= 0) return
         audio.currentTime = ratio * audio.duration
@@ -1458,6 +1763,11 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
     const onR2Play = () => {
       if (activeMode !== 'r2') return
       r2Retries = 0
+      hasPlaybackStarted = true
+      highlighter.setInteractive(true)
+      if (highlightEnabled) {
+        void ensureCuesLoaded()
+      }
       setPlayingUi(true)
       window.cancelAnimationFrame(r2RafId)
       r2RafId = window.requestAnimationFrame(tickR2)
@@ -1485,6 +1795,7 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       setPlayingUi(false)
       window.cancelAnimationFrame(r2RafId)
       renderProgress(1)
+      highlighter.clearHighlight()
     }
 
     const onR2CanPlay = () => {
@@ -1556,6 +1867,10 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
     for (const btn of backBtns) btn.addEventListener('click', onBack)
     for (const btn of forwardBtns) btn.addEventListener('click', onForward)
     for (const btn of speedBtns) btn.addEventListener('click', onSpeed)
+    for (const btn of highlightBtns) {
+      btn.addEventListener('click', onHighlightToggle)
+    }
+    returnBtn?.addEventListener('click', onReturnClick)
 
     const unbindWave = bindScrubber(
       waveEl,
@@ -1586,6 +1901,7 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
 
     audio?.addEventListener('loadedmetadata', syncAudioProgress)
     audio?.addEventListener('timeupdate', syncAudioProgress)
+    audio?.addEventListener('seeked', syncAudioProgress)
     audio?.addEventListener('play', onR2Play)
     audio?.addEventListener('pause', onR2Pause)
     audio?.addEventListener('ended', onR2Ended)
@@ -1595,6 +1911,8 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
 
     cleanupAudioPlayer = () => {
       speakToken += 1
+      cuesAbortController?.abort()
+      cuesAbortController = null
       clearTimers()
       window.cancelAnimationFrame(r2RafId)
       window.cancelAnimationFrame(ttsRafId)
@@ -1612,6 +1930,7 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
         }
       }
       cleanupShared()
+      highlighter.destroy()
       unbindWave()
       unbindDockWave()
       window.removeEventListener('online', onOnline)
@@ -1619,8 +1938,13 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       for (const btn of backBtns) btn.removeEventListener('click', onBack)
       for (const btn of forwardBtns) btn.removeEventListener('click', onForward)
       for (const btn of speedBtns) btn.removeEventListener('click', onSpeed)
+      for (const btn of highlightBtns) {
+        btn.removeEventListener('click', onHighlightToggle)
+      }
+      returnBtn?.removeEventListener('click', onReturnClick)
       audio?.removeEventListener('loadedmetadata', syncAudioProgress)
       audio?.removeEventListener('timeupdate', syncAudioProgress)
+      audio?.removeEventListener('seeked', syncAudioProgress)
       audio?.removeEventListener('play', onR2Play)
       audio?.removeEventListener('pause', onR2Pause)
       audio?.removeEventListener('ended', onR2Ended)

@@ -335,7 +335,10 @@
   .audio-pill,
   .audio-ring-progress,
   .audio-eq-bar,
-  .audio-skip-icon {
+  .audio-skip-icon,
+  .audio-sentence,
+  .audio-return-btn,
+  .audio-return-arrow {
     animation: none !important;
     transition: none !important;
   }
@@ -351,6 +354,83 @@
   background-color: var(--fg);
   border-color: var(--fg);
   color: var(--bg);
+}
+
+.audio-highlight-btn[aria-pressed='true'] {
+  border-color: var(--border-strong);
+  background-color: var(--surface-hover);
+  color: var(--fg);
+}
+
+.audio-sentence {
+  border-radius: 2px;
+  transition:
+    background-color 220ms var(--ease-calm),
+    color 220ms var(--ease-calm);
+}
+
+.audio-sentence[data-audio-active='true'] {
+  color: var(--fg);
+  background-color: color-mix(in oklch, var(--fg) 9%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in oklch, var(--fg) 9%, transparent);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+[data-audio-interactive='true'] .audio-sentence {
+  cursor: pointer;
+}
+
+[data-audio-interactive='true']
+  .audio-sentence:hover:not([data-audio-active='true']) {
+  background-color: color-mix(in oklch, var(--fg) 4.5%, transparent);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.mono-prose .code-block-wrapper[data-audio-active='true'] pre.astro-code,
+.mono-prose pre.astro-code[data-audio-active='true'] {
+  border-color: var(--border-strong);
+  box-shadow: inset 3px 0 0 var(--fg);
+}
+
+.audio-return-btn {
+  opacity: 0;
+  visibility: hidden;
+  transform: translate3d(0, 8px, 0) scale(0.9);
+  transition:
+    opacity 220ms var(--ease-calm),
+    transform 280ms var(--ease-calm),
+    visibility 0s linear 280ms,
+    border-color 200ms var(--ease-calm),
+    background-color 200ms var(--ease-calm);
+}
+
+.audio-return-btn[data-visible='true'] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition:
+    opacity 220ms var(--ease-calm),
+    transform 280ms var(--ease-calm),
+    visibility 0s linear 0s,
+    border-color 200ms var(--ease-calm),
+    background-color 200ms var(--ease-calm);
+}
+
+.audio-dock[data-visible='true'][data-expanded='true']
+  ~ .audio-return-btn[data-visible='true'] {
+  transform: translate3d(0, -3.5rem, 0) scale(1);
+}
+
+.audio-return-arrow {
+  transform-origin: 12.25px 8px;
+  transition: transform 220ms var(--ease-calm);
+}
+
+.audio-return-btn[data-direction='down'] .audio-return-arrow {
+  transform: rotate(180deg);
 }
 
 .audio-dock {
