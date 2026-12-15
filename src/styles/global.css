@@ -58,7 +58,7 @@
   --color-accent-soft: var(--accent-soft);
 }
 
-/* Crisp light inversion (WCAG AA/AAA monochrome + Slate-Blue tokens) */
+/* Crisp light inversion (WCAG AA/AAA monochrome + Editorial Violet tokens) */
 :root {
   --bg: oklch(100% 0 0);
   --bg-hover: oklch(97.02% 0 0);
@@ -69,19 +69,19 @@
   --fg-faint: oklch(52.78% 0 0);
   --border: oklch(90.5% 0 0);
   --border-strong: oklch(56.58% 0 0);
-  --primary: oklch(48% 0.14 252);
-  --primary-hover: oklch(42% 0.15 252);
-  --primary-fg: oklch(99% 0 0);
-  --primary-soft: oklch(48% 0.14 252 / 0.12);
-  --secondary: oklch(95.5% 0.02 252);
-  --secondary-fg: oklch(42% 0.08 252);
-  --secondary-border: oklch(86% 0.04 252);
-  --accent: oklch(52% 0.14 295);
-  --accent-soft: oklch(52% 0.14 295 / 0.12);
+  --primary: oklch(50% 0.22 285);
+  --primary-hover: oklch(44% 0.23 285);
+  --primary-fg: oklch(99% 0.005 285);
+  --primary-soft: oklch(55% 0.2 285 / 0.12);
+  --secondary: oklch(95.5% 0.025 285);
+  --secondary-fg: oklch(44% 0.17 285);
+  --secondary-border: oklch(84% 0.07 285);
+  --accent: oklch(50% 0.22 285);
+  --accent-soft: oklch(55% 0.2 285 / 0.12);
   color-scheme: light;
 }
 
-/* Pitch-black monochrome default (WCAG AA/AAA monochrome + Slate-Blue tokens) */
+/* Pitch-black monochrome default (WCAG AA/AAA monochrome + Editorial Violet tokens) */
 .dark {
   --bg: oklch(0% 0 0);
   --bg-hover: oklch(15.43% 0 0);
@@ -92,15 +92,15 @@
   --fg-faint: oklch(59.99% 0 0);
   --border: oklch(23.93% 0 0);
   --border-strong: oklch(56.58% 0 0);
-  --primary: oklch(70% 0.12 252);
-  --primary-hover: oklch(76% 0.12 252);
-  --primary-fg: oklch(10% 0.02 252);
-  --primary-soft: oklch(70% 0.12 252 / 0.18);
-  --secondary: oklch(19% 0.035 252);
-  --secondary-fg: oklch(78% 0.06 252);
-  --secondary-border: oklch(30% 0.05 252);
-  --accent: oklch(73% 0.12 295);
-  --accent-soft: oklch(73% 0.12 295 / 0.18);
+  --primary: oklch(74% 0.17 288);
+  --primary-hover: oklch(79% 0.16 288);
+  --primary-fg: oklch(12% 0.03 285);
+  --primary-soft: oklch(74% 0.17 288 / 0.18);
+  --secondary: oklch(18% 0.045 285);
+  --secondary-fg: oklch(80% 0.13 288);
+  --secondary-border: oklch(34% 0.08 286);
+  --accent: oklch(74% 0.17 288);
+  --accent-soft: oklch(74% 0.17 288 / 0.17);
   color-scheme: dark;
 }
 
@@ -166,7 +166,7 @@
   }
 
   .btn-ink {
-    @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xs border border-primary bg-primary px-4 py-2 font-mono text-xs font-medium text-primary-fg transition-colors duration-200 hover:border-primary-hover hover:bg-primary-hover disabled:pointer-events-none disabled:opacity-45;
+    @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xs border border-ink bg-ink px-4 py-2 font-mono text-xs font-medium text-canvas transition-opacity duration-200 hover:opacity-85 disabled:pointer-events-none disabled:opacity-45;
   }
 }
 
@@ -183,7 +183,8 @@
 }
 
 .link-underline:hover {
-  opacity: 0.82;
+  opacity: 0.88;
+  text-decoration-color: var(--primary);
 }
 
 /* Full-screen mobile nav staggered entrance */
@@ -617,7 +618,11 @@
   --tw-prose-bullets: var(--fg-faint);
   --tw-prose-hr: var(--border);
   --tw-prose-quotes: var(--fg);
-  --tw-prose-quote-borders: var(--border-strong);
+  --tw-prose-quote-borders: color-mix(
+    in oklch,
+    var(--primary) 70%,
+    transparent
+  );
   --tw-prose-captions: var(--fg-faint);
   --tw-prose-code: var(--fg);
   --tw-prose-pre-code: var(--fg);
@@ -669,6 +674,10 @@
   border-left-width: 2px;
 }
 
+.mono-prose :where(blockquote p) {
+  color: var(--fg);
+}
+
 .mono-prose :where(code):not(:where(pre code)) {
   font-family: var(--font-mono);
   font-size: 0.85em;
@@ -678,6 +687,17 @@
   padding: 0.12rem 0.38rem;
   border-radius: 3px;
   overflow-wrap: anywhere;
+  transition:
+    background-color 220ms var(--ease-calm),
+    border-color 220ms var(--ease-calm);
+}
+
+.mono-prose
+  :where(code):not(:where(pre code)):has(
+    .audio-sentence[data-audio-active='true']
+  ) {
+  background-color: var(--secondary);
+  border-color: var(--secondary-border);
 }
 
 .mono-prose :where(code):not(:where(pre code))::before,
