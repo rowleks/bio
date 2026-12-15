@@ -197,11 +197,7 @@ async function hashClientIp(request, env, purpose) {
     request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
     'unknown'
   const ip = normalizeIpForRateLimit(rawIp)
-  const salt =
-    env.IP_HASH_SECRET ||
-    env.TURNSTILE_SECRET ||
-    env.ADMIN_SECRET ||
-    'bio-comments'
+  const salt = env.IP_HASH_SECRET || env.ADMIN_SECRET || 'bio-comments'
   return hmacSign(salt, `${purpose}:${ip}`)
 }
 
@@ -345,51 +341,6 @@ async function enforceRateLimit(request, env, ctx, bucket, limit, message) {
   return errorResponse(message, 429, request, env, {
     'Retry-After': String(retryAfter),
   })
-}
-
-async function verifyTurnstile(token, clientIp, env, action = 'comment') {
-  if (!env.TURNSTILE_SECRET) return false
-  if (typeof token !== 'string' || token.length === 0 || token.length > 2048) {
-    return false
-  }
-  const allowedHostnames = new Set(
-    (env.TURNSTILE_HOSTNAMES || '')
-      .split(',')
-      .map((h) => h.trim())
-      .filter(Boolean)
-  )
-  if (env.ALLOW_LOCALHOST === 'true') {
-    allowedHostnames.add('localhost')
-    allowedHostnames.add('127.0.0.1')
-  }
-  if (allowedHostnames.size === 0) return false
-
-  const form = new URLSearchParams({
-    secret: env.TURNSTILE_SECRET,
-    response: token,
-  })
-  if (clientIp) form.set('remoteip', clientIp)
-
-  try {
-    const res = await fetch(
-      'https://challenges.cloudflare.com/turnstile/v0/siteverify',
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        signal: AbortSignal.timeout(10_000),
-        body: form,
-      }
-    )
-    if (!res.ok) return false
-    const data = await res.json()
-    return (
-      data.success === true &&
-      data.action === action &&
-      allowedHostnames.has(data.hostname)
-    )
-  } catch {
-    return false
-  }
 }
 
 async function getReactionMap(db, targetType, targetId) {
@@ -563,8 +514,6 @@ async function handleContact(request, env, ctx) {
   )
   const message =
     typeof payload?.message === 'string' ? payload.message.trim() : ''
-  const turnstileToken =
-    typeof payload?.turnstileToken === 'string' ? payload.turnstileToken : ''
 
   if (name.length < 1 || name.length > 80) {
     return errorResponse('Name must be 1-80 characters.', 400, request, env)
@@ -576,22 +525,6 @@ async function handleContact(request, env, ctx) {
     return errorResponse(
       'Message must be between 10 and 4000 characters.',
       400,
-      request,
-      env
-    )
-  }
-
-  const clientIp = request.headers.get('CF-Connecting-IP') || ''
-  const verified = await verifyTurnstile(
-    turnstileToken,
-    clientIp,
-    env,
-    'contact'
-  )
-  if (!verified) {
-    return errorResponse(
-      'Verification failed. Please try again.',
-      403,
       request,
       env
     )
@@ -832,10 +765,6 @@ export default {
         const rawParentId =
           typeof payload?.parentId === 'string' ? payload.parentId.trim() : ''
         const parentId = rawParentId || null
-        const turnstileToken =
-          typeof payload?.turnstileToken === 'string'
-            ? payload.turnstileToken
-            : ''
 
         if (!SLUG_RE.test(slug)) {
           return errorResponse('Invalid post slug.', 400, request, env)
@@ -858,17 +787,6 @@ export default {
         }
         if (parentId && !UUID_RE.test(parentId)) {
           return errorResponse('Invalid parent comment id.', 400, request, env)
-        }
-
-        const clientIp = request.headers.get('CF-Connecting-IP') || ''
-        const verified = await verifyTurnstile(turnstileToken, clientIp, env)
-        if (!verified) {
-          return errorResponse(
-            'Verification failed. Please try again.',
-            403,
-            request,
-            env
-          )
         }
 
         if (parentId) {

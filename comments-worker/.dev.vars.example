@@ -1,6 +1,5 @@
 # Copy to .dev.vars for local `wrangler dev` testing (never commit .dev.vars)
 ALLOW_LOCALHOST=true
-TURNSTILE_SECRET=1x0000000000000000000000000000000AA
 ADMIN_SECRET=dev-local-secret
 RESEND_API_KEY=re_000000000000000000000000000000
 CONTACT_TO=you@example.com

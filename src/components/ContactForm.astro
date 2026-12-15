@@ -1,8 +1,8 @@
 ---
 import { siteConfig } from '@/config/site'
 
-const { apiUrl, turnstileSitekey } = siteConfig.comments
-const isConfigured = Boolean(apiUrl && turnstileSitekey)
+const { apiUrl } = siteConfig.comments
+const isConfigured = Boolean(apiUrl)
 
 const fieldClass =
   'mt-1.5 w-full rounded-xs border border-hairline bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-faint transition-colors duration-200 hover:border-hairline-strong focus:border-primary focus:bg-canvas focus:outline-none'
@@ -12,7 +12,6 @@ const fieldClass =
   <form
     data-contact-form
     data-api-url={apiUrl}
-    data-sitekey={turnstileSitekey}
     class="mt-10 max-w-xl space-y-4"
   >
     <div class="grid gap-4 sm:grid-cols-2">
@@ -81,8 +80,7 @@ const fieldClass =
       </label>
     </div>
 
-    <div class="flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between">
-      <div data-turnstile-slot class="min-h-16" />
+    <div>
       <button type="submit" class="btn-ink">
         Send message
       </button>
@@ -98,43 +96,7 @@ const fieldClass =
 )}
 
 <script>
-  interface TurnstileApi {
-    render: (
-      container: HTMLElement,
-      options: {
-        sitekey: string
-        action: string
-        theme: 'dark' | 'light'
-        callback?: (token: string) => void
-        'expired-callback'?: () => void
-        'error-callback'?: () => void
-      }
-    ) => string
-    reset: (widgetId: string) => void
-    remove: (widgetId: string) => void
-  }
-
-  const win = window as Window & { turnstile?: TurnstileApi }
   let cleanup: (() => void) | null = null
-
-  function ensureTurnstile(onReady: () => void) {
-    if (win.turnstile) return onReady()
-    const existing = document.querySelector<HTMLScriptElement>(
-      'script[data-turnstile-script]'
-    )
-    if (existing) {
-      existing.addEventListener('load', onReady, { once: true })
-      return
-    }
-    const script = document.createElement('script')
-    script.src =
-      'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
-    script.async = true
-    script.defer = true
-    script.dataset.turnstileScript = 'true'
-    script.addEventListener('load', onReady, { once: true })
-    document.head.appendChild(script)
-  }
 
   function initContactForm() {
     cleanup?.()
@@ -143,17 +105,11 @@ const fieldClass =
     const form = document.querySelector<HTMLFormElement>('[data-contact-form]')
     if (!form) return
     const apiUrl = (form.dataset.apiUrl ?? '').replace(/\/+$/, '')
-    const sitekey = form.dataset.sitekey ?? ''
-    const slot = form.querySelector<HTMLElement>('[data-turnstile-slot]')
     const status = form.querySelector<HTMLElement>('[data-contact-status]')
     const submit = form.querySelector<HTMLButtonElement>(
       'button[type="submit"]'
     )
-    if (!apiUrl || !sitekey || !slot || !status || !submit) return
-
-    let token = ''
-    let widgetId = ''
-    let destroyed = false
+    if (!apiUrl || !status || !submit) return
 
     const setStatus = (msg: string, ok: boolean) => {
       status.textContent = msg
@@ -162,27 +118,8 @@ const fieldClass =
       status.classList.toggle('text-red-600', !ok)
     }
 
-    const renderWidget = () => {
-      if (destroyed || !win.turnstile) return
-      widgetId = win.turnstile.render(slot, {
-        sitekey,
-        action: 'contact',
-        theme: document.documentElement.classList.contains('dark')
-          ? 'dark'
-          : 'light',
-        callback: (t) => (token = t),
-        'expired-callback': () => (token = ''),
-        'error-callback': () => (token = ''),
-      })
-    }
-    ensureTurnstile(renderWidget)
-
     const onSubmit = async (e: SubmitEvent) => {
       e.preventDefault()
-      if (!token) {
-        setStatus('Please complete the verification first.', false)
-        return
-      }
       const data = new FormData(form)
       submit.disabled = true
       setStatus('Sending…', true)
@@ -195,7 +132,6 @@ const fieldClass =
             email: String(data.get('email') ?? ''),
             message: String(data.get('message') ?? ''),
             website: String(data.get('website') ?? ''),
-            turnstileToken: token,
           }),
         })
         if (!res.ok) {
@@ -212,17 +148,13 @@ const fieldClass =
           false
         )
       } finally {
-        token = ''
         submit.disabled = false
-        if (widgetId) win.turnstile?.reset(widgetId)
       }
     }
 
     form.addEventListener('submit', onSubmit)
     cleanup = () => {
-      destroyed = true
       form.removeEventListener('submit', onSubmit)
-      if (widgetId) win.turnstile?.remove(widgetId)
     }
   }
 

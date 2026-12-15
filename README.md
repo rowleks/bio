@@ -8,7 +8,7 @@ My personal space for showcasing what I build, writing about how things work, an
 - **Projects:** Case studies and builds written in MDX (`src/content/projects/`) with cover images and live/repo links.
 - **Hybrid Blog:** Supports both native MDX articles (`src/content/blog/`) and my writing on Medium. It can pull stories automatically from Medium's RSS feed at build time and merge them with local posts without duplicates.
 - **Reading Experience:** Articles support series navigation, related posts, a clean top-of-post share menu, and an RSS feed.
-- **Native Comments & Moderation:** A lightweight comment system powered by a Cloudflare Worker, D1, and Turnstile — plus a private `/admin/comments` page for moderating comments without needing a third-party dashboard.
+- **Native Comments & Moderation:** A lightweight comment system powered by a Cloudflare Worker and D1 — plus a private `/admin/comments` page for moderating comments without needing a third-party dashboard.
 - **About Page:** My background, education, certifications, tech stack, and an interactive sketch-to-color portrait reveal.
 
 ## Settings & Customization
@@ -20,7 +20,7 @@ From there, you can update:
 - **Profile & copy:** Name, greeting, role, location, headline, about statement, email, and resume PDF path.
 - **Navigation & socials:** Header links and social profiles.
 - **Medium sync:** Set `mediumUsername` (without the `@`) to pull Medium stories automatically at build time, or leave it blank to stick to local posts.
-- **Comments:** Point `comments.apiUrl` and `comments.turnstileSitekey` to your own Cloudflare Worker and Turnstile widget.
+- **Comments:** Point `comments.apiUrl` to your own Cloudflare Worker.
 - **Background:** Experience timeline, education, certifications, and tech stack groups.
 
 To add content:

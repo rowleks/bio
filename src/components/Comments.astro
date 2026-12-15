@@ -6,8 +6,8 @@ interface Props {
 }
 
 const { slug } = Astro.props
-const { apiUrl, turnstileSitekey } = siteConfig.comments
-const isConfigured = Boolean(apiUrl && turnstileSitekey)
+const { apiUrl } = siteConfig.comments
+const isConfigured = Boolean(apiUrl)
 ---
 
 {isConfigured && (
@@ -16,7 +16,6 @@ const isConfigured = Boolean(apiUrl && turnstileSitekey)
     data-comments-root
     data-slug={slug}
     data-api-url={apiUrl}
-    data-sitekey={turnstileSitekey}
     class="mt-16 border-t border-hairline pt-12"
   >
     <div class="flex items-baseline justify-between gap-4">
@@ -87,9 +86,7 @@ const isConfigured = Boolean(apiUrl && turnstileSitekey)
         ></textarea>
       </div>
 
-      <div class="flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div data-turnstile-slot class="min-h-16"></div>
-
+      <div>
         <button type="submit" data-comments-submit class="btn-ink">
           Post comment
         </button>
@@ -124,30 +121,7 @@ const isConfigured = Boolean(apiUrl && turnstileSitekey)
     reactions?: Record<string, number>
   }
 
-  interface TurnstileApi {
-    render: (
-      container: HTMLElement,
-      options: {
-        sitekey: string
-        action: string
-        theme: 'dark' | 'light'
-        callback?: (token: string) => void
-        'expired-callback'?: () => void
-        'error-callback'?: () => void
-      }
-    ) => string
-    reset: (widgetId: string) => void
-    remove: (widgetId: string) => void
-  }
-
-  const turnstileWin = window as Window & { turnstile?: TurnstileApi }
   let cleanupComments: (() => void) | null = null
-
-  function getTheme(): 'dark' | 'light' {
-    return document.documentElement.classList.contains('dark')
-      ? 'dark'
-      : 'light'
-  }
 
   function formatCommentDate(iso: string): string {
     try {
@@ -161,28 +135,6 @@ const isConfigured = Boolean(apiUrl && turnstileSitekey)
     }
   }
 
-  function ensureTurnstileScript(onReady: () => void) {
-    if (turnstileWin.turnstile) {
-      onReady()
-      return
-    }
-    const existing = document.querySelector<HTMLScriptElement>(
-      'script[data-turnstile-script]'
-    )
-    if (existing) {
-      existing.addEventListener('load', onReady, { once: true })
-      return
-    }
-    const script = document.createElement('script')
-    script.src =
-      'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
-    script.async = true
-    script.defer = true
-    script.dataset.turnstileScript = 'true'
-    script.addEventListener('load', onReady, { once: true })
-    document.head.appendChild(script)
-  }
-
   function initComments() {
     cleanupComments?.()
     cleanupComments = null
@@ -192,8 +144,7 @@ const isConfigured = Boolean(apiUrl && turnstileSitekey)
 
     const slug = root.dataset.slug ?? ''
     const apiUrl = (root.dataset.apiUrl ?? '').replace(/\/+$/, '')
-    const sitekey = root.dataset.sitekey ?? ''
-    if (!slug || !apiUrl || !sitekey) return
+    if (!slug || !apiUrl) return
 
     const listEl = root.querySelector<HTMLElement>('[data-comments-list]')
     const countEl = root.querySelector<HTMLElement>('[data-comments-count]')
@@ -202,9 +153,6 @@ const isConfigured = Boolean(apiUrl && turnstileSitekey)
       '[data-comments-submit]'
     )
     const statusEl = root.querySelector<HTMLElement>('[data-comments-status]')
-    const turnstileSlot = root.querySelector<HTMLElement>(
-      '[data-turnstile-slot]'
-    )
     const replyBanner = root.querySelector<HTMLElement>('[data-reply-banner]')
     const replyLabel = root.querySelector<HTMLElement>('[data-reply-label]')
     const replyCancelBtn = root.querySelector<HTMLButtonElement>(
@@ -212,15 +160,12 @@ const isConfigured = Boolean(apiUrl && turnstileSitekey)
     )
     const bodyInput = root.querySelector<HTMLTextAreaElement>('#comment-body')
 
-    if (!listEl || !form || !turnstileSlot) return
+    if (!listEl || !form) return
 
     let comments: CommentRecord[] = []
     let replyToId: string | null = null
-    let widgetId: string | undefined
-    let turnstileToken = ''
     let destroyed = false
     let loaded = false
-    let currentTheme = getTheme()
 
     const setStatus = (message: string, isError = false) => {
       if (!statusEl) return
@@ -397,34 +342,6 @@ const isConfigured = Boolean(apiUrl && turnstileSitekey)
       }
     }
 
-    const renderWidget = () => {
-      if (destroyed || !turnstileWin.turnstile) return
-      if (widgetId !== undefined) {
-        try {
-          turnstileWin.turnstile.remove(widgetId)
-        } catch {
-          // ignore
-        }
-        widgetId = undefined
-      }
-      turnstileToken = ''
-      turnstileSlot.replaceChildren()
-      widgetId = turnstileWin.turnstile.render(turnstileSlot, {
-        sitekey,
-        action: 'comment',
-        theme: currentTheme,
-        callback: (token) => {
-          turnstileToken = token
-        },
-        'expired-callback': () => {
-          turnstileToken = ''
-        },
-        'error-callback': () => {
-          turnstileToken = ''
-        },
-      })
-    }
-
     const fetchComments = async () => {
       try {
         const res = await fetch(
@@ -449,7 +366,6 @@ const isConfigured = Boolean(apiUrl && turnstileSitekey)
       if (loaded || destroyed) return
       loaded = true
       void fetchComments()
-      ensureTurnstileScript(renderWidget)
     }
 
     const io = new IntersectionObserver(
@@ -463,18 +379,6 @@ const isConfigured = Boolean(apiUrl && turnstileSitekey)
     )
     io.observe(root)
 
-    const themeObserver = new MutationObserver(() => {
-      const nextTheme = getTheme()
-      if (nextTheme !== currentTheme) {
-        currentTheme = nextTheme
-        if (loaded) renderWidget()
-      }
-    })
-    themeObserver.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['class'],
-    })
-
     const onCancelReply = () => setReplyTarget(null)
     replyCancelBtn?.addEventListener('click', onCancelReply)
 
@@ -485,16 +389,9 @@ const isConfigured = Boolean(apiUrl && turnstileSitekey)
       const formData = new FormData(form)
       const authorName = String(formData.get('authorName') ?? '').trim()
       const body = String(formData.get('body') ?? '').trim()
-      const token =
-        turnstileToken ||
-        String(formData.get('cf-turnstile-response') ?? '').trim()
 
       if (!authorName || !body) {
         setStatus('Please enter your name and comment.', true)
-        return
-      }
-      if (!token) {
-        setStatus('Please complete the verification check first.', true)
         return
       }
 
@@ -512,7 +409,6 @@ const isConfigured = Boolean(apiUrl && turnstileSitekey)
             authorName,
             body,
             parentId: replyToId,
-            turnstileToken: token,
           }),
         })
         const data = (await res.json().catch(() => null)) as {
@@ -534,10 +430,6 @@ const isConfigured = Boolean(apiUrl && turnstileSitekey)
           true
         )
       } finally {
-        turnstileToken = ''
-        if (widgetId !== undefined) {
-          turnstileWin.turnstile?.reset(widgetId)
-        }
         if (submitBtn) {
           submitBtn.disabled = false
           submitBtn.textContent = 'Post comment'
@@ -550,17 +442,8 @@ const isConfigured = Boolean(apiUrl && turnstileSitekey)
     cleanupComments = () => {
       destroyed = true
       io.disconnect()
-      themeObserver.disconnect()
       replyCancelBtn?.removeEventListener('click', onCancelReply)
       form.removeEventListener('submit', onSubmit)
-      if (widgetId !== undefined) {
-        try {
-          turnstileWin.turnstile?.remove(widgetId)
-        } catch {
-          // ignore
-        }
-        widgetId = undefined
-      }
     }
   }
 

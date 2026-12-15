@@ -85,11 +85,10 @@ export const siteConfig = {
    */
   mediumUsername: 'rowleks',
   /**
-   * Native comments backed by Cloudflare Workers + D1 + Turnstile.
+   * Native comments backed by Cloudflare Workers + D1.
    */
   comments: {
     apiUrl: 'https://api.rowlandmomoh.com',
-    turnstileSitekey: '0x4AAAAAAGXXkDtomXxQPkX6',
   },
   /** Cookie-free Cloudflare Web Analytics beacon token */
   analytics: {
