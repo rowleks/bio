@@ -18,7 +18,7 @@ const BLOG_DIR = path.join(ROOT, 'src', 'content', 'blog')
 const ENV_PATH = path.join(ROOT, '.env')
 const LOCAL_AUDIO_DIR = path.join(ROOT, 'public', 'audio')
 
-const DEFAULT_VOICE = 'en-US-BrianNeural'
+const DEFAULT_VOICE = 'en-US-AndrewNeural'
 const MAX_CHUNK_CHARS = 2400
 const CHUNK_CONCURRENCY = 3
 const FFMPEG_TIMEOUT_MS = 120_000
