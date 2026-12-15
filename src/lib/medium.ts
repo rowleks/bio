@@ -1,6 +1,6 @@
 export function estimateReadingTime(text: string): string {
   const words = text.trim().split(/\s+/).filter(Boolean).length
-  const minutes = Math.max(2, Math.ceil(words / 245))
+  const minutes = Math.max(2, Math.ceil(words / 265))
   return `${minutes} min read`
 }
 
