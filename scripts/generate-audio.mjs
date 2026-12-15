@@ -1,3 +1,4 @@
+import crypto from 'node:crypto'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -17,6 +18,7 @@ const ROOT = process.cwd()
 const BLOG_DIR = path.join(ROOT, 'src', 'content', 'blog')
 const ENV_PATH = path.join(ROOT, '.env')
 const LOCAL_AUDIO_DIR = path.join(ROOT, 'public', 'audio')
+const LOCAL_CUES_DIR = path.join(ROOT, 'public', 'audio-cues')
 
 const DEFAULT_VOICE = 'en-US-AndrewNeural'
 const MAX_CHUNK_CHARS = 2400
@@ -27,6 +29,7 @@ const args = process.argv.slice(2)
 const isDryRun = args.includes('--dry-run')
 const isForce = args.includes('--force')
 const isLocalOnly = args.includes('--local-only')
+const isCuesOnly = args.includes('--cues-only')
 const shouldCleanR2 = args.includes('--clean-r2')
 
 const rawSlugArg = args.find((a) => a.startsWith('--slug='))
@@ -47,6 +50,11 @@ if (limit !== null && (!Number.isInteger(limit) || limit <= 0)) {
   console.error(
     `Invalid --limit value "${limitArg}". Expected a positive integer.`
   )
+  process.exit(1)
+}
+
+if (shouldCleanR2 && isCuesOnly) {
+  console.error('Cannot combine --clean-r2 with --cues-only.')
   process.exit(1)
 }
 
@@ -405,17 +413,201 @@ function splitIntoChunks(text, maxChars = MAX_CHUNK_CHARS) {
   return chunks
 }
 
+async function probeDurationSeconds(
+  filePath,
+  fallbackByteLength,
+  bitrateBps = 48_000
+) {
+  let durationSeconds = (fallbackByteLength * 8) / bitrateBps
+  try {
+    const { stdout } = await execFileAsync(
+      'ffprobe',
+      [
+        '-v',
+        'error',
+        '-show_entries',
+        'format=duration',
+        '-of',
+        'default=noprint_wrappers=1:nokey=1',
+        '-i',
+        filePath,
+      ],
+      { timeout: FFMPEG_TIMEOUT_MS }
+    )
+    const parsed = Number.parseFloat(stdout.trim())
+    if (Number.isFinite(parsed) && parsed > 0) {
+      durationSeconds = parsed
+    }
+  } catch {
+    // fall back to bitrate estimate if ffprobe is unavailable
+  }
+  return durationSeconds
+}
+
+function extractCuesFromMetadata(metadataItems, offsetSeconds) {
+  const cues = []
+  let wordAcc = null
+
+  const flushWords = () => {
+    if (!wordAcc || !wordAcc.text.trim()) {
+      wordAcc = null
+      return
+    }
+    const startSec = Number((offsetSeconds + wordAcc.startSec).toFixed(2))
+    const endSec = Number((offsetSeconds + wordAcc.endSec).toFixed(2))
+    cues.push({
+      t: startSec,
+      d: Number(Math.max(0.1, endSec - startSec).toFixed(2)),
+      text: wordAcc.text.trim(),
+    })
+    wordAcc = null
+  }
+
+  for (const item of metadataItems) {
+    const type = item?.Type
+    const data = item?.Data
+    if (!data) continue
+    const rawOffset = Number(data.Offset ?? 0)
+    const rawDuration = Number(data.Duration ?? 0)
+    const startSec = rawOffset / 10_000_000
+    const durSec = rawDuration / 10_000_000
+    const text = String(data?.text?.Text ?? '')
+      .replace(/\s+/g, ' ')
+      .trim()
+    if (!text) continue
+
+    if (type === 'SentenceBoundary') {
+      flushWords()
+      cues.push({
+        t: Number((offsetSeconds + startSec).toFixed(2)),
+        d: Number(Math.max(0.1, durSec).toFixed(2)),
+        text,
+      })
+    } else if (type === 'WordBoundary') {
+      if (!wordAcc) {
+        wordAcc = {
+          startSec,
+          endSec: startSec + durSec,
+          text,
+        }
+      } else {
+        wordAcc.endSec = Math.max(wordAcc.endSec, startSec + durSec)
+        wordAcc.text = `${wordAcc.text} ${text}`
+      }
+      if (/[.!?]["')\]]*$/.test(text)) {
+        flushWords()
+      }
+    }
+  }
+
+  flushWords()
+  return cues
+}
+
 async function synthesizeChunkOnce(text, voice) {
   const tts = new MsEdgeTTS()
   try {
-    await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3)
-    const { audioStream } = tts.toStream(text)
+    await tts.setMetadata(
+      voice,
+      OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3,
+      {
+        sentenceBoundaryEnabled: true,
+        wordBoundaryEnabled: false,
+      }
+    )
+    const { audioStream, metadataStream } = tts.toStream(text)
 
     const buffers = []
-    for await (const chunk of audioStream) {
-      buffers.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
+    const metadata = []
+    let leftover = ''
+    let metadataError = null
+
+    const drainMetadataJsonObjects = () => {
+      let start = -1
+      let depth = 0
+      let inString = false
+      let escaped = false
+      let lastConsumed = 0
+
+      for (let i = 0; i < leftover.length; i += 1) {
+        const ch = leftover[i]
+        if (inString) {
+          if (escaped) {
+            escaped = false
+          } else if (ch === '\\') {
+            escaped = true
+          } else if (ch === '"') {
+            inString = false
+          }
+          continue
+        }
+        if (ch === '"') {
+          inString = true
+        } else if (ch === '{') {
+          if (depth === 0) start = i
+          depth += 1
+        } else if (ch === '}') {
+          if (depth > 0) {
+            depth -= 1
+            if (depth === 0 && start !== -1) {
+              const slice = leftover.slice(start, i + 1)
+              try {
+                const parsed = JSON.parse(slice)
+                if (Array.isArray(parsed?.Metadata)) {
+                  metadata.push(...parsed.Metadata)
+                }
+              } catch {
+                // ignore malformed JSON object
+              }
+              lastConsumed = i + 1
+              start = -1
+            }
+          }
+        }
+      }
+
+      if (lastConsumed > 0) {
+        leftover = leftover.slice(lastConsumed)
+      }
     }
-    return Buffer.concat(buffers)
+
+    const onMetadataChunk = (chunk) => {
+      leftover += chunk.toString('utf8')
+      drainMetadataJsonObjects()
+    }
+
+    const onMetadataError = (err) => {
+      metadataError = err
+    }
+
+    metadataStream?.on('data', onMetadataChunk)
+    metadataStream?.on('error', onMetadataError)
+
+    try {
+      for await (const chunk of audioStream) {
+        buffers.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
+      }
+    } finally {
+      metadataStream?.off('data', onMetadataChunk)
+      metadataStream?.off('error', onMetadataError)
+      metadataStream?.destroy()
+    }
+
+    if (metadataError) {
+      throw metadataError
+    }
+
+    drainMetadataJsonObjects()
+    if (leftover.trim()) {
+      console.warn(
+        `  [warn] unparsed trailing metadata (${leftover.trim().length} chars)`
+      )
+    }
+
+    return {
+      mp3Buffer: Buffer.concat(buffers),
+      metadata,
+    }
   } finally {
     try {
       tts.close()
@@ -464,7 +656,33 @@ async function synthesizeArticleMp3(script, voice) {
   )
   await Promise.all(workers)
   process.stdout.write(' '.repeat(45) + '\r')
-  return Buffer.concat(results)
+
+  const cues = []
+  let cumulativeSeconds = 0
+  const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'bio-chunks-'))
+  try {
+    for (let i = 0; i < results.length; i += 1) {
+      const { mp3Buffer, metadata } = results[i]
+      const chunkCues = extractCuesFromMetadata(metadata, cumulativeSeconds)
+      cues.push(...chunkCues)
+
+      const chunkPath = path.join(tmpDir, `chunk-${i}.mp3`)
+      await fs.writeFile(chunkPath, mp3Buffer)
+      const chunkDuration = await probeDurationSeconds(
+        chunkPath,
+        mp3Buffer.length
+      )
+      cumulativeSeconds += chunkDuration
+    }
+  } finally {
+    await fs.rm(tmpDir, { recursive: true, force: true })
+  }
+
+  return {
+    chunkBuffers: results.map((r) => r.mp3Buffer),
+    cues,
+    durationSeconds: Number(cumulativeSeconds.toFixed(2)),
+  }
 }
 
 function formatDurationSeconds(totalSeconds) {
@@ -474,13 +692,21 @@ function formatDurationSeconds(totalSeconds) {
   return `${minutes}:${String(seconds).padStart(2, '0')}`
 }
 
-async function encodeToWebmOpus(mp3Buffer, slug) {
+async function encodeToWebmOpus(chunkBuffers, slug) {
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'bio-audio-'))
-  const inPath = path.join(tmpDir, `${slug}.mp3`)
+  const concatListPath = path.join(tmpDir, 'concat.txt')
   const outPath = path.join(tmpDir, `${slug}.webm`)
+  const totalBytes = chunkBuffers.reduce((acc, buf) => acc + buf.length, 0)
 
   try {
-    await fs.writeFile(inPath, mp3Buffer)
+    const listLines = []
+    for (let i = 0; i < chunkBuffers.length; i += 1) {
+      const chunkFile = `chunk-${i}.mp3`
+      const chunkPath = path.join(tmpDir, chunkFile)
+      await fs.writeFile(chunkPath, chunkBuffers[i])
+      listLines.push(`file '${chunkFile}'`)
+    }
+    await fs.writeFile(concatListPath, listLines.join('\n'), 'utf8')
 
     // Opus 24 kbps mono VBR (voip) — crisp spoken voice at ~half the size of 48k MP3
     await execFileAsync(
@@ -489,8 +715,10 @@ async function encodeToWebmOpus(mp3Buffer, slug) {
         '-y',
         '-v',
         'error',
+        '-f',
+        'concat',
         '-i',
-        inPath,
+        concatListPath,
         '-vn',
         '-c:a',
         'libopus',
@@ -509,33 +737,17 @@ async function encodeToWebmOpus(mp3Buffer, slug) {
       { timeout: FFMPEG_TIMEOUT_MS }
     )
 
-    let durationSeconds = (mp3Buffer.length * 8) / 48_000
-    try {
-      const { stdout } = await execFileAsync(
-        'ffprobe',
-        [
-          '-v',
-          'error',
-          '-show_entries',
-          'format=duration',
-          '-of',
-          'default=noprint_wrappers=1:nokey=1',
-          outPath,
-        ],
-        { timeout: FFMPEG_TIMEOUT_MS }
-      )
-      const parsed = Number.parseFloat(stdout.trim())
-      if (Number.isFinite(parsed) && parsed > 0) {
-        durationSeconds = parsed
-      }
-    } catch {
-      // fall back to bitrate estimate if ffprobe is unavailable
-    }
+    const durationSeconds = await probeDurationSeconds(
+      outPath,
+      totalBytes,
+      48_000
+    )
 
     const webmBuffer = await fs.readFile(outPath)
     return {
       buffer: webmBuffer,
       duration: formatDurationSeconds(durationSeconds),
+      durationSeconds: Number(durationSeconds.toFixed(2)),
     }
   } finally {
     await fs.rm(tmpDir, { recursive: true, force: true })
@@ -586,6 +798,53 @@ function createR2Client() {
   })
 
   return { client, bucket, publicUrl }
+}
+
+async function deleteOldSlugObjects(r2, slug, keepKey) {
+  let continuationToken
+  const keysToDelete = []
+  const legacyKey = `blog/${slug}.webm`
+  const versionedPrefix = `blog/${slug}.`
+
+  do {
+    const listRes = await r2.client.send(
+      new ListObjectsV2Command({
+        Bucket: r2.bucket,
+        Prefix: `blog/${slug}`,
+        ContinuationToken: continuationToken,
+      })
+    )
+    for (const obj of listRes.Contents ?? []) {
+      const key = obj.Key
+      if (!key || key === keepKey) continue
+      if (
+        key === legacyKey ||
+        (key.startsWith(versionedPrefix) && key.endsWith('.webm'))
+      ) {
+        keysToDelete.push(key)
+      }
+    }
+    continuationToken = listRes.IsTruncated
+      ? listRes.NextContinuationToken
+      : undefined
+  } while (continuationToken)
+
+  if (keysToDelete.length === 0) return
+
+  const deleteRes = await r2.client.send(
+    new DeleteObjectsCommand({
+      Bucket: r2.bucket,
+      Delete: { Objects: keysToDelete.map((Key) => ({ Key })) },
+    })
+  )
+  const failedKeys = new Set(
+    (deleteRes.Errors ?? []).map((e) => e.Key).filter(Boolean)
+  )
+  for (const k of keysToDelete) {
+    if (!failedKeys.has(k)) {
+      console.log(`[deleted old from R2] ${k}`)
+    }
+  }
 }
 
 async function cleanR2Prefix(r2, prefix = 'blog/') {
@@ -661,15 +920,36 @@ function updateFrontmatterAudio(rawFrontmatter, audioUrl, audioDuration) {
   return fm
 }
 
+async function writeCuesFile(slug, durationSeconds, cues) {
+  await fs.mkdir(LOCAL_CUES_DIR, { recursive: true })
+  const cuesPath = path.join(LOCAL_CUES_DIR, `${slug}.json`)
+  const payload = {
+    version: 1,
+    duration: durationSeconds,
+    cues,
+  }
+  await fs.writeFile(cuesPath, JSON.stringify(payload), 'utf8')
+  return cuesPath
+}
+
+async function fileExists(targetPath) {
+  try {
+    await fs.access(targetPath)
+    return true
+  } catch {
+    return false
+  }
+}
+
 async function main() {
   await loadEnvFile()
 
-  const r2 = isLocalOnly ? null : createR2Client()
-  if (!isDryRun && !isLocalOnly && !r2) {
+  const r2 = isLocalOnly || isCuesOnly ? null : createR2Client()
+  if (!isDryRun && !isLocalOnly && !isCuesOnly && !r2) {
     console.error(
       'Missing Cloudflare R2 environment variables in .env.\n' +
         'Required: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, R2_PUBLIC_URL\n' +
-        'Tip: copy .env.example to .env, or pass --dry-run / --local-only to test locally.'
+        'Tip: copy .env.example to .env, or pass --dry-run / --local-only / --cues-only to test locally.'
     )
     process.exit(1)
   }
@@ -680,6 +960,9 @@ async function main() {
 
   if (isLocalOnly && !isDryRun) {
     await fs.mkdir(LOCAL_AUDIO_DIR, { recursive: true })
+  }
+  if (!isDryRun) {
+    await fs.mkdir(LOCAL_CUES_DIR, { recursive: true })
   }
 
   const files = (await fs.readdir(BLOG_DIR))
@@ -714,7 +997,19 @@ async function main() {
       continue
     }
 
-    if (fields.audioUrl && !isForce && !shouldCleanR2) {
+    if (isCuesOnly) {
+      if (!fields.audioUrl && !isForce) {
+        console.log(`[skip: no audioUrl] ${file}`)
+        skipped += 1
+        continue
+      }
+      const cuesPath = path.join(LOCAL_CUES_DIR, `${slug}.json`)
+      if (!isForce && (await fileExists(cuesPath))) {
+        console.log(`[skip: cues already exist] ${file}`)
+        skipped += 1
+        continue
+      }
+    } else if (fields.audioUrl && !isForce && !shouldCleanR2) {
       console.log(`[skip: already has audio] ${file}`)
       skipped += 1
       continue
@@ -732,26 +1027,47 @@ async function main() {
     }
 
     console.log(
-      `Generating WebM audio for ${file} (${voiceArg}, ${codeCueCount} code cue(s))...`
+      `${isCuesOnly ? 'Generating cues' : 'Generating WebM audio'} for ${file} (${voiceArg}, ${codeCueCount} code cue(s))...`
     )
-    const mp3Buffer = await synthesizeArticleMp3(script, voiceArg)
-    const { buffer: webmBuffer, duration } = await encodeToWebmOpus(
-      mp3Buffer,
-      slug
-    )
-    const sizeMb = (webmBuffer.length / (1024 * 1024)).toFixed(2)
+    const {
+      chunkBuffers,
+      cues,
+      durationSeconds: synthDurationSeconds,
+    } = await synthesizeArticleMp3(script, voiceArg)
 
-    if (isLocalOnly) {
-      const localPath = path.join(LOCAL_AUDIO_DIR, `${slug}.webm`)
-      await fs.writeFile(localPath, webmBuffer)
+    if (isCuesOnly) {
+      await writeCuesFile(slug, synthDurationSeconds, cues)
       console.log(
-        `[saved local] public/audio/${slug}.webm (${duration}, ${sizeMb} MB)`
+        `[saved cues] public/audio-cues/${slug}.json (${cues.length} cues, ${formatDurationSeconds(synthDurationSeconds)})`
       )
       generated += 1
       continue
     }
 
-    const objectKey = `blog/${slug}.webm`
+    const {
+      buffer: webmBuffer,
+      duration,
+      durationSeconds: webmDurationSeconds,
+    } = await encodeToWebmOpus(chunkBuffers, slug)
+    const sizeMb = (webmBuffer.length / (1024 * 1024)).toFixed(2)
+
+    if (isLocalOnly) {
+      const localPath = path.join(LOCAL_AUDIO_DIR, `${slug}.webm`)
+      await fs.writeFile(localPath, webmBuffer)
+      await writeCuesFile(slug, webmDurationSeconds, cues)
+      console.log(
+        `[saved local] public/audio/${slug}.webm + cues (${duration}, ${sizeMb} MB, ${cues.length} cues)`
+      )
+      generated += 1
+      continue
+    }
+
+    const contentHash = crypto
+      .createHash('sha256')
+      .update(webmBuffer)
+      .digest('hex')
+      .slice(0, 8)
+    const objectKey = `blog/${slug}.${contentHash}.webm`
     await r2.client.send(
       new PutObjectCommand({
         Bucket: r2.bucket,
@@ -761,6 +1077,7 @@ async function main() {
         CacheControl: 'public, max-age=31536000, immutable',
       })
     )
+    await deleteOldSlugObjects(r2, slug, objectKey)
 
     const audioUrl = `${r2.publicUrl}/${objectKey}`
     const nextFrontmatter = updateFrontmatterAudio(
@@ -773,6 +1090,7 @@ async function main() {
       `---\n${nextFrontmatter}\n---\n${body.startsWith('\n') ? body : `\n${body}`}`,
       'utf8'
     )
+    await writeCuesFile(slug, webmDurationSeconds, cues)
     console.log(
       `[uploaded -> R2] ${objectKey} (${duration}, ${sizeMb} MB) -> ${audioUrl}`
     )

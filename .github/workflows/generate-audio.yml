@@ -64,7 +64,7 @@ jobs:
       - name: Check for blog changes
         id: changes
         run: |
-          if [[ -n "$(git status --porcelain src/content/blog/)" ]]; then
+          if [[ -n "$(git status --porcelain src/content/blog/ public/audio-cues/)" ]]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"
@@ -85,7 +85,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/content/blog/
+          git add src/content/blog/ public/audio-cues/
           if git diff --staged --quiet; then
             echo "No staged changes to commit."
           else
