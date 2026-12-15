@@ -127,8 +127,8 @@
   }
 
   ::selection {
-    background-color: var(--primary);
-    color: var(--primary-fg);
+    background-color: var(--fg);
+    color: var(--bg);
   }
 
   a,
@@ -137,7 +137,7 @@
   }
 
   :focus-visible {
-    outline: 1.5px solid var(--primary);
+    outline: 1.5px solid var(--fg);
     outline-offset: 4px;
     border-radius: 2px;
   }
@@ -183,8 +183,7 @@
 }
 
 .link-underline:hover {
-  opacity: 0.88;
-  text-decoration-color: var(--primary);
+  opacity: 0.82;
 }
 
 /* Full-screen mobile nav staggered entrance */
@@ -196,7 +195,7 @@
 /* Homepage section nav active states (desktop thin ticks) */
 .section-nav-item[data-active='true'] .section-nav-tick {
   width: 1.5rem;
-  background-color: var(--primary);
+  background-color: var(--fg);
 }
 
 /* Scroll-brightening typography (min opacity 0.55 maintains WCAG AA contrast >= 4.5:1 in both themes) */
@@ -219,8 +218,8 @@
 }
 
 .experience-item[data-active='true'] .experience-node {
-  border-color: var(--accent);
-  background-color: var(--accent);
+  border-color: var(--fg);
+  background-color: var(--fg);
   scale: 1.1;
 }
 
@@ -618,11 +617,7 @@
   --tw-prose-bullets: var(--fg-faint);
   --tw-prose-hr: var(--border);
   --tw-prose-quotes: var(--fg);
-  --tw-prose-quote-borders: color-mix(
-    in oklch,
-    var(--primary) 70%,
-    transparent
-  );
+  --tw-prose-quote-borders: var(--border-strong);
   --tw-prose-captions: var(--fg-faint);
   --tw-prose-code: var(--fg);
   --tw-prose-pre-code: var(--fg);
@@ -655,16 +650,13 @@
   text-decoration: underline;
   text-underline-offset: 4px;
   text-decoration-thickness: 1.5px;
-  text-decoration-color: color-mix(in oklch, var(--primary) 50%, transparent);
+  text-decoration-color: var(--border-strong);
   overflow-wrap: anywhere;
-  transition:
-    color 200ms var(--ease-calm),
-    text-decoration-color 200ms var(--ease-calm);
+  transition: text-decoration-color 200ms var(--ease-calm);
 }
 
 .mono-prose :where(a):hover {
-  color: var(--primary);
-  text-decoration-color: var(--primary);
+  text-decoration-color: var(--fg);
 }
 
 .mono-prose :where(blockquote) {
