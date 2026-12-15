@@ -12,6 +12,15 @@ const httpUrl = z.url().refine((value) => {
   }
 }, 'URL must use http or https protocol')
 
+const httpsUrl = z.url().refine((value) => {
+  try {
+    const { protocol } = new URL(value)
+    return protocol === 'https:'
+  } catch {
+    return false
+  }
+}, 'URL must use https protocol')
+
 const projects = defineCollection({
   loader: glob({
     pattern: '**/[^_]*.{md,mdx}',
@@ -51,7 +60,7 @@ const blog = defineCollection({
     source: z.enum(['local', 'medium']).default('local'),
     externalUrl: httpUrl.optional(),
     canonicalUrl: httpUrl.optional(),
-    audioUrl: httpUrl.optional(),
+    audioUrl: httpsUrl.optional(),
     audioDuration: z.string().optional(),
     series: z
       .object({

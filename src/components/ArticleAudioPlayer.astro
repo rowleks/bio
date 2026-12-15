@@ -1,4 +1,5 @@
 ---
+import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -12,14 +13,18 @@ interface Props {
 const { slug, audioUrl, title } = Astro.props
 
 const safeSlug = /^[a-z0-9._-]+$/i.test(slug) ? slug : ''
-const hasCuesFile =
-  Boolean(safeSlug) &&
-  fs.existsSync(
-    path.join(process.cwd(), 'public', 'audio-cues', `${safeSlug}.json`)
-  )
-const cuesUrl = hasCuesFile
-  ? `/audio-cues/${encodeURIComponent(safeSlug)}.json`
+const cuesFilePath = safeSlug
+  ? path.join(process.cwd(), 'public', 'audio-cues', `${safeSlug}.json`)
   : ''
+let cuesUrl = ''
+if (cuesFilePath && fs.existsSync(cuesFilePath)) {
+  const hash = crypto
+    .createHash('sha256')
+    .update(fs.readFileSync(cuesFilePath))
+    .digest('hex')
+    .slice(0, 8)
+  cuesUrl = `/audio-cues/${encodeURIComponent(safeSlug)}.json?v=${hash}`
+}
 
 // Generate a deterministic, speech-like monochrome waveform silhouette per article
 const BAR_COUNT = 48
@@ -636,9 +641,18 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
 
 <script>
   import { AudioHighlighter, isValidCueFile } from '@/scripts/audio-highlighter'
+  import {
+    cacheAudioInBackground,
+    deleteCachedAudio,
+    isAllowedAudioUrl,
+    readCachedAudioBlobUrl,
+    readCachedCues,
+    writeCachedCues,
+  } from '@/scripts/audio-cache'
 
   const HIGHLIGHT_STORAGE_KEY = 'audio-highlight-enabled'
-  const VALID_CUES_PATH_REGEX = /^\/audio-cues\/[a-z0-9._-]+\.json$/i
+  const VALID_CUES_PATH_REGEX =
+    /^\/audio-cues\/[a-z0-9._-]+\.json(?:\?v=[a-f0-9]{8})?$/i
   let cleanupAudioPlayer: (() => void) | null = null
 
   function initArticleAudioPlayer() {
@@ -1084,6 +1098,71 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
     let recoveryArmed = false
     let r2ReadyForHandoff = false
     let r2RafId = 0
+    let cachedBlobUrl: string | null = null
+    let usingCachedBlob = false
+    let cacheWriteStarted = false
+    let playGeneration = 0
+    let pendingBlobRestore: (() => void) | null = null
+    const mediaCacheAbortController = new AbortController()
+
+    const clearCachedBlobState = (deleteFromCache: boolean) => {
+      if (pendingBlobRestore && audio) {
+        audio.removeEventListener('loadedmetadata', pendingBlobRestore)
+        pendingBlobRestore = null
+      }
+      usingCachedBlob = false
+      if (cachedBlobUrl) {
+        URL.revokeObjectURL(cachedBlobUrl)
+        cachedBlobUrl = null
+      }
+      if (deleteFromCache && audioUrl) {
+        void deleteCachedAudio(audioUrl)
+      }
+    }
+
+    const applyCachedBlobToAudio = (blobUrl: string) => {
+      if (!audio) return
+      const prevTime = Number.isFinite(audio.currentTime)
+        ? audio.currentTime
+        : 0
+      cachedBlobUrl = blobUrl
+      usingCachedBlob = true
+      audio.src = blobUrl
+      audio.playbackRate = speeds[speedIndex]
+      if (prevTime > 0) {
+        const restore = () => {
+          pendingBlobRestore = null
+          if (Number.isFinite(audio.duration) && audio.duration > 0) {
+            audio.currentTime = Math.min(audio.duration, prevTime)
+          }
+        }
+        pendingBlobRestore = restore
+        audio.addEventListener('loadedmetadata', restore, { once: true })
+      }
+    }
+
+    // Pre-warm cached blob URL on init so Play can invoke audio.play() synchronously
+    const prewarmCachedAudioPromise: Promise<string | null> =
+      audio && audioUrl && isAllowedAudioUrl(audioUrl)
+        ? readCachedAudioBlobUrl(
+            audioUrl,
+            mediaCacheAbortController.signal
+          ).then((blobUrl) => {
+            if (!blobUrl) return null
+            if (
+              mediaCacheAbortController.signal.aborted ||
+              activeMode !== 'r2'
+            ) {
+              URL.revokeObjectURL(blobUrl)
+              return null
+            }
+            if (!usingCachedBlob && !hasPlaybackStarted && audio.paused) {
+              applyCachedBlobToAudio(blobUrl)
+              return blobUrl
+            }
+            return blobUrl
+          })
+        : Promise.resolve(null)
 
     const isPermanentAudioFailure = (el: HTMLAudioElement) =>
       el.error?.code === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED ||
@@ -1210,17 +1289,28 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       const controller = new AbortController()
       cuesAbortController = controller
 
-      cuesLoadPromise = fetch(cuesUrl, { signal: controller.signal })
-        .then(async (res) => {
+      cuesLoadPromise = (async () => {
+        try {
+          const res = await fetch(cuesUrl, { signal: controller.signal })
           if (res.status === 404) {
             cuesNotFound = true
             return null
           }
-          if (!res.ok) return null
+          if (res.status !== 200) {
+            return await readCachedCues(cuesUrl)
+          }
           const contentType = res.headers.get('content-type') ?? ''
-          if (!contentType.includes('application/json')) return null
-          return (await res.json()) as unknown
-        })
+          if (!/^application\/json\b/i.test(contentType)) return null
+          const parsed = (await res.json()) as unknown
+          if (isValidCueFile(parsed)) {
+            void writeCachedCues(cuesUrl, parsed)
+          }
+          return parsed
+        } catch {
+          if (controller.signal.aborted) return null
+          return await readCachedCues(cuesUrl)
+        }
+      })()
         .then((data) => {
           if (controller.signal.aborted) return false
           if (isValidCueFile(data) && highlighter.loadCues(data)) {
@@ -1557,9 +1647,24 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       }
     }
 
+    const recoverFromCachedBlobFailure = () => {
+      if (!audio || !usingCachedBlob || !audioUrl) return false
+      clearCachedBlobState(true)
+      audio.src = audioUrl
+      audio.playbackRate = speeds[speedIndex]
+      return true
+    }
+
     const handleR2Failure = () => {
       if (!audio || activeMode !== 'r2') return
       if (retryTimer !== undefined) return
+
+      if (recoverFromCachedBlobFailure()) {
+        if (wantsR2Play && navigator.onLine) {
+          void playR2()
+          return
+        }
+      }
 
       if (isPermanentAudioFailure(audio)) {
         r2PermanentlyFailed = true
@@ -1599,25 +1704,54 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
 
     const playR2 = async () => {
       if (!audio) return
+      const token = ++playGeneration
       wantsR2Play = true
       hasPlaybackStarted = true
       highlighter.setInteractive(true)
       if (highlightEnabled) {
         void ensureCuesLoaded()
       }
-      if (isPermanentAudioFailure(audio)) {
+      if (!usingCachedBlob && isPermanentAudioFailure(audio)) {
         r2PermanentlyFailed = true
         switchToTtsFallback(true, currentProgress, false)
         return
       }
-      if (!navigator.onLine && audio.readyState < 2) {
+      if (!usingCachedBlob && audioUrl) {
+        const blobUrl = await prewarmCachedAudioPromise
+        if (
+          token !== playGeneration ||
+          !wantsR2Play ||
+          activeMode !== 'r2' ||
+          mediaCacheAbortController.signal.aborted
+        ) {
+          return
+        }
+        if (blobUrl && !usingCachedBlob) {
+          applyCachedBlobToAudio(blobUrl)
+        }
+      }
+      if (!usingCachedBlob && !navigator.onLine && audio.readyState < 2) {
         switchToTtsFallback(true, currentProgress, true)
         return
       }
       try {
         await audio.play()
+        if (!usingCachedBlob && !cacheWriteStarted && audioUrl) {
+          cacheWriteStarted = true
+          void cacheAudioInBackground(
+            audioUrl,
+            mediaCacheAbortController.signal
+          ).then((ok) => {
+            if (!ok) cacheWriteStarted = false
+          })
+        }
       } catch (err) {
         if (err instanceof DOMException && err.name === 'AbortError') return
+        if (err instanceof DOMException && err.name === 'NotAllowedError') {
+          wantsR2Play = false
+          setPlayingUi(false)
+          return
+        }
         handleR2Failure()
       }
     }
@@ -1913,10 +2047,16 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       speakToken += 1
       cuesAbortController?.abort()
       cuesAbortController = null
+      mediaCacheAbortController.abort()
       clearTimers()
       window.cancelAnimationFrame(r2RafId)
       window.cancelAnimationFrame(ttsRafId)
       audio?.pause()
+      if (audio) {
+        audio.removeAttribute('src')
+        audio.load()
+      }
+      clearCachedBlobState(false)
       synth?.cancel()
       if ('mediaSession' in navigator) {
         try {
