@@ -90,11 +90,7 @@ const isConfigured = Boolean(apiUrl && turnstileSitekey)
       <div class="flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div data-turnstile-slot class="min-h-16"></div>
 
-        <button
-          type="submit"
-          data-comments-submit
-          class="inline-flex cursor-pointer items-center justify-center rounded-xs border border-ink bg-ink px-4 py-2 font-mono text-xs font-medium text-canvas transition-opacity duration-200 hover:opacity-85 disabled:pointer-events-none disabled:opacity-45"
-        >
+        <button type="submit" data-comments-submit class="btn-ink">
           Post comment
         </button>
       </div>
@@ -297,7 +293,7 @@ const isConfigured = Boolean(apiUrl && turnstileSitekey)
         btn.title = r.label
         btn.setAttribute('aria-pressed', String(savedSet.has(r.id)))
         btn.className =
-          'reaction-btn inline-flex cursor-pointer items-center gap-1 rounded-xs border border-hairline bg-canvas px-2 py-1 font-mono text-[11px] text-ink-muted transition-colors duration-200 hover:border-hairline-strong hover:text-ink aria-[pressed=true]:border-ink aria-[pressed=true]:bg-ink aria-[pressed=true]:text-canvas'
+          'reaction-btn inline-flex cursor-pointer items-center gap-1 rounded-xs border border-hairline bg-canvas px-2 py-1 font-mono text-[11px] text-ink-muted transition-colors duration-200 hover:border-hairline-strong hover:text-ink aria-[pressed=true]:border-accent aria-[pressed=true]:bg-accent-soft aria-[pressed=true]:text-accent'
 
         const svgIcon = createReactionSvg(r.path)
 

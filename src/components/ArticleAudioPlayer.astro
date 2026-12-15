@@ -245,7 +245,7 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
         <use
           href={`#${waveGroupId}`}
           clip-path={`url(#${playedClipId})`}
-          class="fill-ink"
+          class="fill-primary"
         ></use>
       </svg>
     </div>
@@ -323,7 +323,7 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
         cy="24"
         r={RING_RADIUS}
         fill="none"
-        stroke="var(--fg)"
+        stroke="var(--primary)"
         stroke-width="2"
         stroke-linecap="round"
         stroke-dasharray={RING_CIRCUMFERENCE}
@@ -347,9 +347,9 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
       class="relative hidden h-3.5 items-end gap-[2.5px]"
       aria-hidden="true"
     >
-      <span class="audio-eq-bar block h-full w-[2.5px] rounded-full bg-ink"></span>
-      <span class="audio-eq-bar block h-full w-[2.5px] rounded-full bg-ink"></span>
-      <span class="audio-eq-bar block h-full w-[2.5px] rounded-full bg-ink"></span>
+      <span class="audio-eq-bar block h-full w-[2.5px] rounded-full bg-primary"></span>
+      <span class="audio-eq-bar block h-full w-[2.5px] rounded-full bg-primary"></span>
+      <span class="audio-eq-bar block h-full w-[2.5px] rounded-full bg-primary"></span>
     </span>
   </button>
 
@@ -423,7 +423,7 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
         <use
           href={`#${dockWaveGroupId}`}
           clip-path={`url(#${dockPlayedClipId})`}
-          class="fill-ink"
+          class="fill-primary"
         ></use>
       </svg>
     </div>
@@ -612,7 +612,7 @@ const RING_CIRCUMFERENCE = Number((2 * Math.PI * RING_RADIUS).toFixed(2))
   tabindex="-1"
   aria-label="Back to reading"
   title="Back to reading"
-  class="audio-return-btn pointer-events-none fixed right-5 bottom-19 z-40 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-hairline-strong bg-canvas/95 text-ink shadow-md backdrop-blur-md hover:scale-105 hover:border-ink hover:bg-canvas-hover sm:right-7 sm:bottom-21"
+  class="audio-return-btn pointer-events-none fixed right-5 bottom-19 z-40 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-hairline-strong bg-canvas/95 text-ink shadow-md backdrop-blur-md hover:scale-105 hover:border-primary hover:bg-canvas-hover hover:text-primary sm:right-7 sm:bottom-21"
 >
   <svg
     class="h-4 w-4 shrink-0"
