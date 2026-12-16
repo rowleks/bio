@@ -622,7 +622,11 @@
   --tw-prose-bullets: var(--fg-faint);
   --tw-prose-hr: var(--border);
   --tw-prose-quotes: var(--fg);
-  --tw-prose-quote-borders: var(--border-strong);
+  --tw-prose-quote-borders: color-mix(
+    in oklch,
+    var(--primary) 70%,
+    transparent
+  );
   --tw-prose-captions: var(--fg-faint);
   --tw-prose-code: var(--fg);
   --tw-prose-pre-code: var(--fg);
