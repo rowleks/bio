@@ -257,6 +257,7 @@ Formatting & cleanup rules:
    - If an italicized subtitle/deck immediately follows the cover image (e.g. \`*...*\` or \`_..._\`), REMOVE it from \`body_mdx\` and use it to inform \`description\` so the site's voice reader does not read the description twice.
 3. Preserve content:
    - Keep all sections, examples, links, heading levels (do NOT change \`##\` to \`###\` or vice versa), and the author's exact wording intact. Do NOT reword sentences, truncate, or summarize the body.
+   - Do NOT convert regular or italicized quoted sentences (e.g. \`*“...”*\`) into Markdown blockquotes (\`>\`); only use \`>\` when the input is already a blockquote.
    - Use standard ASCII spaces and hyphens—do NOT insert Unicode non-breaking spaces (\`\\u202f\`, \`\\u00a0\`) or non-breaking hyphens (\`\\u2011\`).
 4. MDX safety:
    - Outside fenced code blocks and inline code, escape bare \`<\` before numbers/words (e.g. \`&lt;10ms\`) and bare \`{\` or \`}\` (\`\\{\`, \`\\}\`) so MDX compiles cleanly.

@@ -679,6 +679,11 @@
   color: var(--fg);
 }
 
+.mono-prose :where(blockquote p:first-of-type)::before,
+.mono-prose :where(blockquote p:last-of-type)::after {
+  content: none;
+}
+
 .mono-prose :where(code):not(:where(pre code)) {
   font-family: var(--font-mono);
   font-size: 0.85em;
