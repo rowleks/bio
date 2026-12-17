@@ -12,6 +12,7 @@
     "astro": "astro",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "format:post-ai": "node scripts/format-post-ai.mjs",
     "generate:audio": "node scripts/generate-audio.mjs",
     "import:medium": "node scripts/import-medium.mjs",
     "prepare": "husky"
