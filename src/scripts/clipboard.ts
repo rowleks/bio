@@ -16,7 +16,10 @@ export async function copyToClipboard(text: string): Promise<boolean> {
       input.style.opacity = '0'
       document.body.appendChild(input)
       input.select()
-      const ok = document.execCommand('copy')
+      const legacyDoc = document as unknown as {
+        execCommand?: (commandId: string) => boolean
+      }
+      const ok = legacyDoc.execCommand?.('copy') ?? false
       document.body.removeChild(input)
       return ok
     } catch {
