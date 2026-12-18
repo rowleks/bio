@@ -28,15 +28,6 @@ function extractCoverImage(
   )
 }
 
-function inferImageMimeType(url: string): string {
-  const lower = url.toLowerCase()
-  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg'
-  if (lower.endsWith('.webp')) return 'image/webp'
-  if (lower.endsWith('.gif')) return 'image/gif'
-  if (lower.endsWith('.svg')) return 'image/svg+xml'
-  return 'image/png'
-}
-
 function absolutizeHtmlUrls(html: string, siteOrigin: string): string {
   return html.replace(
     /\b(href|src)=("|')(\/(?!\/)[^"']*)\2/gi,
@@ -91,8 +82,6 @@ export async function GET(context: APIContext) {
         contentHtml = `<p>${escapeXml(post.description)}</p><p><a href="${escapeXml(articleUrl)}">Read the full story on Medium →</a></p>`
       }
 
-      // Astro has no item-level updated field. Some readers use atom:updated
-      // to detect edits without changing the GUID (which would duplicate items).
       const updatedDate = entry?.data.updatedDate ?? post.pubDate
 
       const customParts: string[] = [
@@ -102,12 +91,7 @@ export async function GET(context: APIContext) {
 
       if (coverImageUrl) {
         const escapedCover = escapeXml(coverImageUrl)
-        const mimeType = inferImageMimeType(coverImageUrl)
-        customParts.push(
-          `<media:content url="${escapedCover}" medium="image" />`,
-          `<media:thumbnail url="${escapedCover}" />`,
-          `<enclosure url="${escapedCover}" type="${mimeType}" length="0" />`
-        )
+        customParts.push(`<media:thumbnail url="${escapedCover}" />`)
       }
 
       return {
@@ -115,7 +99,6 @@ export async function GET(context: APIContext) {
         pubDate: post.pubDate,
         description: post.description,
         link: articleUrl,
-        author: `${siteConfig.email} (${siteConfig.name})`,
         categories: post.tags,
         content: contentHtml,
         customData: customParts.join(''),
@@ -137,10 +120,6 @@ export async function GET(context: APIContext) {
     customData: [
       `<language>en-us</language>`,
       `<lastBuildDate>${new Date().toUTCString()}</lastBuildDate>`,
-      `<ttl>60</ttl>`,
-      `<managingEditor>${escapeXml(siteConfig.email)} (${escapeXml(siteConfig.name)})</managingEditor>`,
-      `<webMaster>${escapeXml(siteConfig.email)} (${escapeXml(siteConfig.name)})</webMaster>`,
-      `<copyright>© ${new Date().getFullYear()} ${escapeXml(siteConfig.name)}. All rights reserved.</copyright>`,
       `<atom:link href="${escapeXml(feedUrl)}" rel="self" type="application/rss+xml" />`,
       `<image><url>${escapeXml(avatarUrl)}</url><title>${escapeXml(feedTitle)}</title><link>${escapeXml(siteOrigin)}</link></image>`,
     ].join(''),
