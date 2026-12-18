@@ -4,3 +4,4 @@ ADMIN_SECRET=dev-local-secret
 RESEND_API_KEY=re_000000000000000000000000000000
 CONTACT_TO=you@example.com
 CONTACT_FROM=Site <contact@rowlandmomoh.com>
+DISCORD_WEBHOOK_URL=

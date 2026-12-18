@@ -44,6 +44,43 @@ function emptyReactionMap() {
   return { like: 0, love: 0, insightful: 0, fire: 0 }
 }
 
+async function notifyDiscordNewComment(
+  env,
+  { slug, authorName, body, parentId }
+) {
+  if (!env.DISCORD_WEBHOOK_URL) return
+  try {
+    const res = await fetch(env.DISCORD_WEBHOOK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        embeds: [
+          {
+            title: parentId
+              ? `New reply on /blog/${slug}`
+              : `New comment on /blog/${slug}`,
+            description: body.slice(0, 1000),
+            fields: [
+              { name: 'Author', value: authorName, inline: true },
+              { name: 'Post', value: `/blog/${slug}`, inline: true },
+            ],
+            color: 0x5865f2,
+          },
+        ],
+      }),
+    })
+    if (!res.ok) {
+      console.error(
+        '[comments-worker] Discord webhook failed:',
+        res.status,
+        await res.text()
+      )
+    }
+  } catch (err) {
+    console.error('[comments-worker] Discord webhook error:', err)
+  }
+}
+
 function isAllowedOrigin(origin, env) {
   if (!origin) return false
   if (env.ALLOW_LOCALHOST === 'true') {
@@ -816,6 +853,10 @@ export default {
         )
           .bind(id, slug, parentId, authorName, body, 'approved', createdAt)
           .run()
+
+        ctx.waitUntil(
+          notifyDiscordNewComment(env, { slug, authorName, body, parentId })
+        )
 
         return json(
           {
