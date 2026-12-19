@@ -46,7 +46,7 @@ pnpm check     # Run Astro & TypeScript checks
 Two GitHub Actions workflows automate publishing from Medium:
 
 1. **Sync Medium RSS (`.github/workflows/sync-medium.yml`):** Runs twice daily at `06:17` and `18:17 UTC` (and via manual dispatch). Imports new Medium RSS posts, runs AI formatting on newly added/modified posts, formats with Prettier, runs `pnpm check` and `pnpm build`, and commits to `main`.
-2. **Generate Voice Reader Audio (`.github/workflows/generate-audio.yml`):** Runs twice daily at `06:47` and `18:47 UTC`, on pushes to `src/content/blog/**`, and via manual dispatch. Synthesizes WebM/Opus audio with Edge TTS, uploads it to Cloudflare R2, and writes cue timestamps to `public/audio-cues/`.
+2. **Generate Voice Reader Audio (`.github/workflows/generate-audio.yml`):** Runs automatically whenever **Sync Medium RSS** completes successfully, on pushes to `src/content/blog/**`, and via manual dispatch. Synthesizes WebM/Opus audio with Edge TTS, uploads it to Cloudflare R2, and writes cue timestamps to `public/audio-cues/`.
 
 Useful local commands:
 

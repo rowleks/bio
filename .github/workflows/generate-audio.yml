@@ -6,9 +6,13 @@ on:
       - main
     paths:
       - 'src/content/blog/**'
-  schedule:
-    # Run twice daily at 06:47 and 18:47 UTC (after sync-medium.yml at 06:17 and 18:17 UTC)
-    - cron: '47 6,18 * * *'
+  workflow_run:
+    workflows:
+      - 'Sync Medium RSS'
+    types:
+      - completed
+    branches:
+      - main
   workflow_dispatch:
 
 permissions: {}
@@ -20,6 +24,7 @@ concurrency:
 jobs:
   generate-audio:
     name: Generate & upload post audio
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
