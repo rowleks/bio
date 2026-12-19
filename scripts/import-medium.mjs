@@ -683,11 +683,14 @@ function htmlToMdx(html) {
   })
 
   // Convert any leftover non-placeholder inline HTML/text safely through inlineHtmlToMarkdown
+  // while preserving blank-line separators between stashed blocks
   working = working
     .split(/(__BLOCK_\d+__)/g)
-    .map((segment, index) =>
-      index % 2 === 1 ? segment : inlineHtmlToMarkdown(segment)
-    )
+    .map((segment, index) => {
+      if (index % 2 === 1) return `\n\n${segment}\n\n`
+      const text = inlineHtmlToMarkdown(segment)
+      return text ? `\n\n${text}\n\n` : '\n\n'
+    })
     .join('')
     .trim()
 
