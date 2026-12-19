@@ -896,6 +896,52 @@ function resolveUniqueFilename(baseSlug, mediumId, usedFilenames) {
   return filename
 }
 
+function buildInternalLinkMap(existingPosts) {
+  const byMediumId = new Map()
+  const byUrl = new Map()
+
+  for (const post of existingPosts) {
+    const slug = post.file.replace(/\.(mdx|md)$/, '')
+    const localHref = `/blog/${slug}`
+    for (const rawUrl of [post.fields.canonicalUrl, post.fields.externalUrl]) {
+      if (!rawUrl) continue
+      const cleaned = cleanMediumUrl(rawUrl)
+      if (!cleaned) continue
+      byUrl.set(cleaned, localHref)
+      const mediumId = extractMediumId(cleaned)
+      if (mediumId) byMediumId.set(mediumId, localHref)
+    }
+  }
+
+  return { byMediumId, byUrl }
+}
+
+function rewriteSelfLinks(mdBody, { byMediumId, byUrl }) {
+  if (byMediumId.size === 0 && byUrl.size === 0) return mdBody
+
+  // Rewrite Markdown links `[label](url)` (ignoring images `![alt](url)`)
+  return mdBody.replace(
+    /(?<!!)(\[[^\]]+\]\()([^)\s]+)(\))/g,
+    (match, prefix, rawUrl, suffix) => {
+      let hash = ''
+      let urlWithoutHash = rawUrl
+      const hashIdx = rawUrl.indexOf('#')
+      if (hashIdx !== -1) {
+        urlWithoutHash = rawUrl.slice(0, hashIdx)
+        hash = rawUrl.slice(hashIdx)
+      }
+
+      const cleaned = cleanMediumUrl(urlWithoutHash)
+      if (!cleaned) return match
+
+      const mediumId = extractMediumId(cleaned)
+      const target =
+        (mediumId && byMediumId.get(mediumId)) || byUrl.get(cleaned)
+      return target ? `${prefix}${target}${hash}${suffix}` : match
+    }
+  )
+}
+
 async function processImportedItem(
   { title, subtitle = '', link, pubDate: rawPubDate, categories, rawHtml },
   existingPosts,
@@ -923,6 +969,8 @@ async function processImportedItem(
     stats.paywalled += 1
     return
   }
+
+  mdBody = rewriteSelfLinks(mdBody, buildInternalLinkMap(existingPosts))
 
   const readingTime = estimateReadingTime(mdBody)
   const parsedPubDate = rawPubDate ? new Date(rawPubDate) : new Date()
