@@ -34,6 +34,7 @@ To add content:
 Built with Astro, Tailwind CSS v4, TypeScript, and `pnpm`.
 
 ```bash
+pnpm install   # Install dependencies
 pnpm dev       # Start the local dev server
 pnpm build     # Build the static site to dist/
 pnpm preview   # Preview the production build
@@ -44,8 +45,8 @@ pnpm check     # Run Astro & TypeScript checks
 
 Two GitHub Actions workflows automate publishing from Medium:
 
-1. **Sync Medium RSS (`.github/workflows/sync-medium.yml`):** Runs daily at `06:17 UTC` (and via manual dispatch). Imports new Medium RSS posts, runs AI formatting on newly added/modified posts, formats with Prettier, runs `pnpm check` and `pnpm build`, and commits to `main`.
-2. **Generate Voice Reader Audio (`.github/workflows/generate-audio.yml`):** Runs daily at `06:47 UTC`, on pushes to `src/content/blog/**`, and via manual dispatch. Synthesizes WebM/Opus audio with Edge TTS, uploads it to Cloudflare R2, and writes cue timestamps to `public/audio-cues/`.
+1. **Sync Medium RSS (`.github/workflows/sync-medium.yml`):** Runs twice daily at `06:17` and `18:17 UTC` (and via manual dispatch). Imports new Medium RSS posts, runs AI formatting on newly added/modified posts, formats with Prettier, runs `pnpm check` and `pnpm build`, and commits to `main`.
+2. **Generate Voice Reader Audio (`.github/workflows/generate-audio.yml`):** Runs twice daily at `06:47` and `18:47 UTC`, on pushes to `src/content/blog/**`, and via manual dispatch. Synthesizes WebM/Opus audio with Edge TTS, uploads it to Cloudflare R2, and writes cue timestamps to `public/audio-cues/`.
 
 Useful local commands:
 
@@ -73,3 +74,7 @@ pnpm dlx wrangler deploy
 ```
 
 If `/admin/comments` throws a CORS error in local development, copy `comments-worker/.dev.vars.example` to `comments-worker/.dev.vars` (which sets `ALLOW_LOCALHOST=true`) and run `wrangler dev` locally. Keep `ALLOW_LOCALHOST` set to `"false"` in `comments-worker/wrangler.jsonc` for production.
+
+## License
+
+The source code is licensed under the [MIT License](./LICENSE). If you fork this repo for your own site, please replace the personal content, resume, photos, analytics token, and branding in `src/config/site.ts`, `src/content/`, and `public/`.
