@@ -196,15 +196,19 @@ function sanitizeImageAlt(alt) {
     .replace(/</g, '&lt;')
 }
 
-function slugify(text) {
-  return text
+function slugify(text, maxLength = 80) {
+  const full = text
     .toLowerCase()
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-    .slice(0, 64)
-    .replace(/-+$/, '')
+
+  if (full.length <= maxLength) return full
+
+  const sliced = full.slice(0, maxLength)
+  const lastDash = sliced.lastIndexOf('-')
+  return (lastDash > 0 ? sliced.slice(0, lastDash) : sliced).replace(/-+$/, '')
 }
 
 function inlineHtmlToMarkdown(html) {
