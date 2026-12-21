@@ -1,0 +1,324 @@
+---
+title: 'How I Over-engineered My Portfolio Website'
+description: 'A full-stack developer recounts how rebuilding a simple portfolio with Astro, AI tools, and extensive automation turned into an over-engineered but rewarding project.'
+pubDate: 2026-12-21T07:59:58Z
+updatedDate: 2026-12-21T07:59:58Z
+tags: ['AI', 'Web', 'Tooling']
+readingTime: '15 min read'
+featured: false
+source: 'local'
+canonicalUrl: 'https://medium.com/@rowleks/how-i-over-engineered-my-portfolio-website-40e6de47d4d5'
+---
+
+![I wanted was a simple portfolio website but somehow, I ended up here](https://cdn-images-1.medium.com/max/1024/0*Z0bS7mhY1OpiwYDu.png)
+
+A portfolio website is supposed to be a simple platform with a few pages for showcasing your skills, projects, and work — or so I thought before beginning my quest to revamp my old portfolio.
+
+It had been over two years since I updated my portfolio. Back then I was just a frontend guy, but now that I’m a full-stack developer, I knew my portfolio was due for a change. Instead of merely renovating the old site, I decided to rebuild everything from scratch, aiming for something simple that more accurately reflects my current skills and projects. Nothing prepared me for the amount of thought and engineering I poured into the project. After completing the website and reflecting on it, I realized I may have over-engineered it, yet I’d do it all again because the lessons and satisfaction were worth it.
+
+In this article, I’ll walk you through how a simple portfolio rebuild turned into an excuse to experiment with automation, AI-assisted development, AI integration and technologies I’d been curious about for a while. I’ll share what I built, the decisions I made along the way, and why I think going overboard was worth it.
+
+## How it Began
+
+I built my [old portfolio](https://rowland-momoh.netlify.app/) in 2024 with React and SASS, based on a Figma community design I found. At the time I was just a frontend developer who had recently learned React and a few other tools. Since then, I’ve grown as both a developer and a writer, and I needed a better platform to showcase that growth. So I began building a new portfolio website, intending to keep it as simple as the old one — just add a couple of projects and articles from the two-year gap and call it a day.
+
+Needless to say, it took more than a day, even with Antigravity. I’m not a fan of AI-generated slop, so I spent a good amount of time refining the design until it looked and felt like something I’d actually want to put my name on. Building this project also reaffirmed my belief that using AI isn’t only about doing many tasks in a short time; doing a few things well is just as productive.
+
+I knew I needed a different framework for the new portfolio, and because it’s a static, content-heavy project, Astro was the obvious choice. I hadn’t written Astro code before, but luckily that’s what AI is for. One thing I appreciate about coding with AI is how much easier it has become to work with unfamiliar technologies. I can choose a tool because it’s right for the project, rather than avoiding it simply because I haven’t used it before. Of course, I still need to understand what I’m building, but I don’t have to spend days or weeks learning the syntax before getting started.
+
+## Setting Up the Project
+
+I started by skimming the [Astro Docs](https://docs.astro.build/en/guides/build-with-ai/#google-antigravity), but not with the intention of learning the syntax from scratch. These days, I prefer learning a technology as I build with it, using AI to handle much of the initial implementation while I focus on understanding the concepts and making decisions. So I went straight to the AI section of the docs to see what skills or MCP integrations I could give my agent.
+
+Next, I explained the project to Gemini Neon and had it create an **AGENTS.md** file containing the project's tech stack, coding conventions, styling rules, and validation checks. The idea was simple: rather than repeatedly explaining how I wanted things done, I could give every agent a shared set of instructions to follow.
+
+Alongside **AGENTS.md**, I also added the [frontend-design](https://www.skills.sh/anthropics/skills/frontend-design) and [web-design-guidelines](https://www.skills.sh/vercel-labs/agent-skills/web-design-guidelines) skills to keep the agent from reverting to generic UI habits. The first nudged it toward more intentional typography, layout, and visual choices rather than templated defaults, while the second gave it a baseline for reviewing the interface’s accessibility, UX, and overall best practices. It was a simple setup, but it saved me from having to repeat the same design feedback every time the agent generated something new.
+
+The agent got to work, scaffolding the project in a few minutes but still producing a generic, sloppy UI and placeholder content that didn’t impress me. I searched Pinterest for UI references, fed them to the agent, and after a couple of prompts got it to generate something I liked. Then I connected GitHub MCP so it could access my profile and projects, and I had it replace the placeholder content with my information.
+
+## Adding the Blog Section
+
+This is where the engineering started getting interesting.
+
+Since I already had several articles published on Medium, I wanted to bring them over to my portfolio. But I didn’t want to manually copy and paste every article into my codebase. I needed something more automated.
+
+Astro has support for Markdown and MDX, which makes it a great choice for content-heavy websites. MDX is essentially Markdown with the ability to use JSX expressions and components inside your content. This means you can write articles in plain Markdown while still having the flexibility to embed interactive components when necessary.
+
+With Astro’s content collections, you can organize these MDX files, define schemas for their metadata, and render them as individual pages. It’s a simple way to manage a blog without a database or a traditional CMS.
+
+The plan was straightforward: fetch my existing Medium articles, convert them to MDX, and let Astro handle the rest.
+
+## Fetching My Articles from Medium
+
+RSS, which stands for **Really Simple Syndication**, is a way for websites to distribute content in a structured XML format. Instead of visiting a site to check for new content, you can use an RSS reader like Inoreader or Feedly to retrieve and read updates. It’s like subscribing to a cable network, but for articles from many sites.
+
+Medium provides an RSS feed that lets you retrieve your publicly published articles. You can access it via a URL like:
+
+```text
+https://medium.com/feed/@username
+```
+
+Replace the placeholder with your username, open the link, and you’ll see something like this:
+
+![](https://cdn-images-1.medium.com/max/1024/0*7K2tY1r4sHNbI5ee.png)
+
+The feed contains information about each article, including its title, publication date, and content.
+
+I fetched the RSS feed, extracted the relevant information, and converted the content into MDX files. It worked, but there was a catch: the feed only returned my ten most recent articles, leaving the older ones out. Since I wanted my entire archive on the site, I needed another way to retrieve the rest. Fortunately, Medium lets you export your account data, including published articles.
+
+Under **Settings > Security and apps > Download your information**, you can request an export of your Medium account. Medium then emails you a downloadable ZIP archive containing your stories as HTML files.
+
+I provided those HTML files to Neon, which then generated the MDX files for each article.
+
+## Publishing My RSS Feed
+
+With all my articles in my website, I wanted to publish my own RSS feed so readers could subscribe directly from my site instead of relying on Medium.
+
+Luckily, Astro makes this quite easy with its `@astrojs/rss` package. I created an RSS endpoint, passed each article's title, publication date, link, and other relevant metadata, and let Astro generate the XML feed.
+
+Now, when users visit my RSS feed link, they can add it to their readers and receive all my articles along with regular updates of new ones.
+
+Working on the RSS fetching and publishing feature taught me a lot about RSS and gave me a clear understanding of the XML fields that had once seemed confusing. After a few rounds of prompting my agent and some manual testing of how the feed appeared in Inoreader, I was pleased with the result.
+
+Looking back, most visitors to my portfolio probably won’t subscribe to the RSS feed. Still, there’s something satisfying about controlling the distribution of my own writing. It even got me thinking about building my own RSS reader someday, especially after discovering a few features I’d love to have that are either behind a paywall or missing from the readers I’ve tried.
+
+## Automating Medium Sync
+
+So far everything worked fine, but there was one more issue: each time I posted a new Medium article, I had to run the `import-medium` script manually to fetch and store it locally as an MDX file.
+
+Running the script manually took less than a minute, so automation wasn’t exactly necessary. But as the saying goes, “Why spend five minutes doing something manually when you can spend five hours automating it?”
+
+Besides, I already had an excuse to experiment with GitHub Actions, and AI made setting everything up much easier.
+
+I’d previously written about [building a simple and robust CI/CD pipeline](/blog/everything-i-learnt-from-building-a-simple-and-robust-ci-cd-pipe), so this seemed like a good opportunity to put some of that knowledge to use. I created a GitHub Actions workflow called `sync-medium.yml` to run the import script automatically every day.
+
+Here’s what the workflow looked like initially:
+
+```yaml
+name: Sync Medium RSS
+
+on:
+  schedule:
+    # Run daily at 06:17 UTC (off-peak minute)
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: sync-medium
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Pull Medium RSS posts
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: '12.9.1'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Import Medium RSS posts
+        run: pnpm import:medium
+
+      - name: Check for blog changes
+        id: changes
+        run: |
+          if [[ -n "$(git status --porcelain src/content/blog/)" ]]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Format imported posts
+        if: steps.changes.outputs.changed == 'true'
+        run: pnpm exec prettier --write src/content/blog/
+
+      - name: Typecheck and build
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          pnpm check
+          pnpm build
+
+      - name: Commit and push imported posts
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/content/blog/
+          if git diff --staged --quiet; then
+            echo "No staged changes to commit."
+          else
+            git commit -m "chore(blog): sync Medium RSS posts"
+            git push
+          fi
+```
+
+## Upgrading the Reading Experience
+
+At this point, I thought I was about 90 % done. But then I remembered Tom Cargill’s famous observation about software development:
+
+> _The first 90 percent of the code accounts for the first 90 percent of the development time. The remaining 10 percent of the code accounts for the other 90 percent of the development time._
+
+So, I started looking for ways to enhance the reading experience — and spotted a few things I wanted to add.
+
+### Better Code Blocks with Shiki
+
+Much of my writing includes code snippets, and plain syntax highlighting only gets you so far when you’re trying to walk someone through a change or point out a bug. So I turned to Shiki and its transformers to make the code blocks do more of the explaining.
+
+I added support for file-title headers with a docked copy button, added and removed diff lines for before-and-after examples, a focus mode that dims surrounding boilerplate, and warning, error, and word highlights to draw attention to the lines that really matter. To keep myself (and my agent) from forgetting the little quirks — like how diffs behave in JSON or Dockerfiles, or how Prettier moves comments around — I documented the entire setup in a reusable blog-formatting skill. That way, every post followed the same style without me having to recall every rule.
+
+Some code blocks in my article now looked like this:
+
+![](https://cdn-images-1.medium.com/max/747/0*RYZx6IKJkxpUUvts.png)
+
+### Adding a Voice Reader with Synced Sentence Highlighting
+
+I love listening to articles while reading along because it helps me stay focused, so naturally, I wanted to bring that experience to my own website. Medium already has a built-in audio player, and I figured I could build something similar, except this time I’d have complete control over how it worked.
+
+I used Microsoft’s Edge neural text-to-speech to generate narration with a natural-sounding voice, converted the files to the lightweight Opus web format with ffmpeg, and hosted them on Cloudflare R2 under my custom domain so the audio wouldn’t bloat my repository or static build.
+
+A simple play/pause button would have been enough, but apparently, I’d forgotten what the word “simple” meant at this point. I gave each article a unique waveform generated from its title, added a floating mini-player that stays with you as you scroll down the page, and included a quick way to jump back to where you were reading.
+
+Then another idea occurred to me: _if the audio is already playing while someone reads, why not highlight each sentence as it’s spoken?_
+
+That turned out to be more interesting than simply playing an audio file. I needed a way to tell which sentence was being spoken at any given moment, so I generated sentence-level timing cues alongside the narration. The player then uses those cues to keep the highlighted text synchronized with the audio.
+
+The result is a reading experience where you can follow along visually as the narration progresses, rather than constantly trying to figure out which part of the article you’re hearing. I even experimented with client-side caching for the audio and cue files, but later removed it when I realized it added unnecessary complexity.
+
+At this point, the reading and listening experience felt genuinely great, but generating audio and formatting posts by hand wasn’t something I wanted to keep doing every time I published. So I realized I needed another workflow to automate that part.
+
+## Automating the Audio Generation
+
+Since I already had a GitHub Actions workflow pulling new posts from Medium, the natural next step was automating the two things I didn’t want to keep doing by hand: formatting new articles and generating their audio.
+
+First, I updated the Medium sync workflow to run twice daily and added an AI formatting step after importing new posts. The `format-post-ai` script sends newly imported articles to an open-weight Qwen model through Groq, using the blog-formatting skill I previously created. This ensures that tags, metadata, and code blocks are automatically cleaned before the post is prettified, checked, and committed to the main branch. This way, I didn't have to manually clean up every imported article before publishing it on my site.
+
+Now the `sync-medium.yml` workflow becomes:
+
+```yaml
+on:
+  schedule:
+    # Run twice daily at 06:17 and 18:17 UTC (off-peak minute)
+    - cron: '17 6,18 * * *'
+  workflow_dispatch:
+    # ... existing setup & import steps ...
+
+    - name: Check for blog changes
+      id: changes
+      run: |
+        if [[ -n "$(git status --porcelain src/content/blog/)" ]]; then
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "changed=false" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: AI format newly imported posts
+      if: steps.changes.outputs.changed == 'true'
+      env:
+        GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      run: |
+        for attempt in 1 2 3; do
+          if pnpm format:post-ai -- --changed; then
+            exit 0
+          fi
+          if [ "$attempt" -lt 3 ]; then
+            echo "Attempt $attempt failed; retrying in 30s..."
+            sleep 30
+          fi
+        done
+        exit 1
+
+    - name: Format imported posts
+      if: steps.changes.outputs.changed == 'true'
+      run: pnpm exec prettier --write src/content/blog/
+```
+
+Then I set up a second `generate-audio.yml` workflow for audio generation. At first, I had it scheduled to run thirty minutes after the Medium sync, but GitHub’s free scheduler wasn’t always reliable and sometimes delayed runs by hours. So I switched it to a `workflow_run` trigger instead — now it just runs automatically as soon as the Medium sync finishes. It also still triggers whenever I push changes to a blog post directly, or when I run it manually. Behind the scenes, the job makes sure ffmpeg is available, synthesizes the narration, uploads the finished audio to Cloudflare R2, saves the sentence timing cues and updated metadata back to the repo, and runs the same typecheck and build checks before committing.
+
+A few flaky runs quickly reminded me that automated workflows that rely on external services can fail randomly, so I added retry logic to both the AI-formatting step and the audio job. Now, if a request hiccups, the workflow pauses briefly and retries instead of waking me up with a failed run.
+
+With both workflows in place, the publishing process largely runs itself. I can publish an article on Medium and the scheduled workflows import it, format the content, generate the narration, upload the audio to R2, and update my site’s RSS feed — all without opening my editor.
+
+## Adding Comments and Reactions
+
+A blog feels a little quiet when readers have no way to respond, so I wanted comments and reactions at the bottom of every post.
+
+The sensible thing would have been to use an existing solution like Giscus or Disqus. But after everything I’d already built, why start making sensible decisions now?
+
+So I built my own lightweight comments backend using Cloudflare Workers and D1, exposed through a custom subdomain. No third-party embeds, no sign-in required, and everything styled to match the rest of the site.
+
+Once the comments backend was in place, adding reactions felt like an easy win — four simple options (_Like_, _Love_, _Insightful_, and _Fire_) that update immediately when clicked and stay in sync with the database.
+
+Of course, opening a comment box on the internet comes with a few extra things to think about. I built a private moderation page right inside the site so I could review and manage comments without digging through a database dashboard. Then I realized I wasn’t going to remember to check that page every day, so I hooked up a Discord webhook to ping me the moment a new comment comes in. I initially added Cloudflare Turnstile to reduce bot activity, but eventually removed it because I felt the extra verification step introduced unnecessary friction for a personal blog. It was one of those moments where I had to step back and ask whether a feature was actually improving the experience or just adding more complexity.
+
+Looking back, building a custom comment system, reactions API, moderation dashboard, and Discord alerts for a portfolio website is definitely overkill — but it also ended up being one of the most fun parts of the project, and it gave me a clean, real-world excuse to wire up Cloudflare Workers and D1 from scratch.
+
+## Making It Friendly for Search Engines and AI Agents
+
+I also spent some time on SEO. I added the usual basics like a sitemap, `robots.txt`, canonical URLs since my posts also live on Medium, structured data for search engines, and auto-generated preview images so shared links don’t look blank.
+
+While working on that, I came across [Jimmy Guzman Moreno’s article on making an Astro site agent-friendly](https://www.jimmy.codes/blog/making-astro-site-agent-friendly), and it gave me another idea. Since AI agents often struggle through HTML boilerplate just to read a page, I generated plain Markdown versions of every public page along with an `/llms.txt` index, and pointed each page to its Markdown version. You can even check out the AI-friendly version of this post [here](https://rowlandmomoh.com/blog/how-i-over-engineered-my-portfolio-website.md).
+
+It’s one more thing a portfolio probably doesn’t need, but it was fun to add. Now the site is just as easy for an AI agent to read as it is for a person.
+
+## Closing Remarks
+
+If you’re reading this on [my portfolio](https://rowlandmomoh.com/), you’re already experiencing some of the features I’ve spent this entire article talking about. The code blocks, audio player, sentence highlighting, comments, and reactions are all part of the system I built.
+
+And perhaps the most satisfying part is that this very article went through the publishing pipeline I’ve just described.
+
+If you want the full experience, come read it [here](https://rowlandmomoh.com/blog/how-i-over-engineered-my-portfolio-website).
+
+## Why I Did All of This
+
+As much as I enjoyed building this project, my portfolio still has a practical purpose: helping potential employers and clients understand what I can do.
+
+I’m Rowland Momoh, a full-stack developer who enjoys building thoughtful, functional software. AI has become an important part of how I work, but I believe the real value an engineer brings lies in understanding problems, making good decisions, and knowing what deserves to be built.
+
+If you’re looking for someone to help bring your ideas to life or contribute to your engineering team, I’d love to connect. You can learn more about me [here](https://rowlandmomoh.com/about).
+
+## What I’m Building Next
+
+Before I go, I’m working on a new project called [Vetdraft](https://vetdraft-orcin.vercel.app/) — an AI-powered writing workspace that helps writers move from rough draft to finished article while retaining control of their voice. You can highlight a passage for inline AI edits, accept or reject changes in a diff view, track versions, and export cleanly to platforms such as Medium and Substack. I actually used it to draft this article.
+
+If you write online, I’d genuinely love for you to give it a try and share your feedback — what works well, what feels awkward, and especially which features I should reconsider to avoid over-engineering.
+
+## Conclusion
+
+What began as a simple portfolio rebuild quickly grew into a much larger project than I’d expected. I kept discovering things to improve, new technologies to explore, and problems that seemed interesting to solve. Before I knew it, I’d built far more than a portfolio website probably needs.
+
+Google Antigravity played a huge role in making that possible. I didn’t manually write a single line of code in a project that eventually grew to over twenty thousand lines. Along the way, I experimented with different AI models, subagents, MCPs, and skills, and learned a lot about working effectively with coding agents.
+
+One thing this experience reinforced for me is that AI makes it easier to implement ideas, but that doesn’t mean every idea is worth implementing. Some of the features I built genuinely improved the experience, while others introduced complexity I eventually decided wasn’t necessary.
+
+And that’s something I think is easy to overlook when talking about AI-assisted development. Generating code is only part of the process. You still have to decide what to build, evaluate the results, make trade-offs, and sometimes throw away work that isn’t worth keeping.
+
+Would a simpler portfolio have accomplished my original goal? Absolutely. Still, I don’t regret going overboard — I got to explore technologies I was curious about, build things I’d never attempted before, and create something that reflects both my skills and my interests.
+
+I guess over-engineering isn’t always a bad thing, especially when learning is part of the goal.
+
+You can check out the finished portfolio at [https://rowlandmomoh.com](https://rowlandmomoh.com/). I’ve also open-sourced the project, so feel free to explore [the code](https://github.com/rowleks/bio), fork it, or use it as inspiration for your own portfolio. And if you find it useful, a GitHub star would be appreciated!
+
+If you enjoyed reading this, consider sharing it with anyone who might find it interesting. I’d love to hear your thoughts in the comments, especially if you’ve ever over-engineered a project that was supposed to be simple.
+
+Thank you for reading!
