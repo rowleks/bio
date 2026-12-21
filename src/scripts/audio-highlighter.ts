@@ -42,21 +42,21 @@ const SKIP_TAGS = new Set([
   'NOSCRIPT',
 ])
 
+const HEADING_TAGS = new Set(['H1', 'H2', 'H3', 'H4', 'H5', 'H6'])
+
 const BLOCK_TAGS = new Set([
   'P',
   'LI',
   'BLOCKQUOTE',
-  'H1',
-  'H2',
-  'H3',
-  'H4',
-  'H5',
-  'H6',
+  ...HEADING_TAGS,
   'TD',
   'TH',
   'DT',
   'DD',
 ])
+
+const ABBREV_END_REGEX =
+  /\b(?:vs|e\.g|i\.e|etc|mr|mrs|ms|dr|prof|jr|sr|st|no)\.$/i
 
 const CODE_CUE_REGEX =
   /^read the (?:code block|terminal commands|.+ code block) in the article\.?$/i
@@ -83,6 +83,24 @@ function tokenize(normalized: string): string[] {
   return normalized ? normalized.split(' ') : []
 }
 
+function mergeAbbreviationSegments(
+  segments: Array<{ start: number; end: number; text: string }>,
+  fullText: string
+): Array<{ start: number; end: number; text: string }> {
+  if (segments.length <= 1) return segments
+  const merged: Array<{ start: number; end: number; text: string }> = []
+  for (const seg of segments) {
+    const prev = merged.at(-1)
+    if (prev && ABBREV_END_REGEX.test(prev.text)) {
+      prev.end = seg.end
+      prev.text = fullText.slice(prev.start, seg.end).trim()
+    } else {
+      merged.push({ ...seg })
+    }
+  }
+  return merged
+}
+
 function segmentSentences(
   text: string
 ): Array<{ start: number; end: number; text: string }> {
@@ -97,7 +115,7 @@ function segmentSentences(
       const end = seg.index + seg.segment.length - trailingSpaces
       results.push({ start, end, text: trimmed })
     }
-    return results
+    return mergeAbbreviationSegments(results, text)
   }
 
   const regex = /[^.!?]+[.!?]+(?:\s+|$)|[^.!?]+$/g
@@ -114,7 +132,7 @@ function segmentSentences(
       text: trimmed,
     })
   }
-  return results
+  return mergeAbbreviationSegments(results, text)
 }
 
 function isSkippableNode(node: Node, root: HTMLElement): boolean {
@@ -410,7 +428,13 @@ export class AudioHighlighter {
       nodeRanges.push({ node, start, end })
     }
 
-    const sentences = segmentSentences(fullText)
+    const trimmedFull = fullText.trim()
+    if (!trimmedFull) return
+    const lead = fullText.length - fullText.trimStart().length
+    const trail = fullText.length - fullText.trimEnd().length
+    const sentences = HEADING_TAGS.has(block.tagName)
+      ? [{ start: lead, end: fullText.length - trail, text: trimmedFull }]
+      : segmentSentences(fullText)
     if (sentences.length === 0) return
 
     const targetStartIdx = this.targets.length

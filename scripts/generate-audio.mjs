@@ -285,6 +285,9 @@ function mdxToSpeechScript(title, mdxBody) {
     /^import\s+(?:(?:\{[^}]*\}|[^\r\n]*?)\s+from\s+['"][^'"\r\n]+['"]|['"][^'"\r\n]+['"]);?\s*$/gm,
     ''
   )
+  // Remove MDX/JSX and HTML comments sitting outside code blocks (e.g. {/* prettier-ignore */})
+  text = text.replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
+  text = text.replace(/<!--[\s\S]*?-->/g, '')
   text = text.replace(/!\[[^\]]*\]\([^)]*\)/g, '') // images
   text = text.replace(/<[^>]+>/g, ' ')
 
