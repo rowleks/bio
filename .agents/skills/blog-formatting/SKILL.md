@@ -21,6 +21,7 @@ Add `title="path/to/file"` on fenced code blocks whenever the snippet belongs to
 ````
 
 - **Move file-path comments out of the code:** Replace top-of-block comments like `// .vscode/settings.json` with `title=".vscode/settings.json"` so copied code stays clean.
+- **Infer filenames from nearby prose:** When the sentence right before a code block names a file (e.g. "called `sync-medium.yml`" or "Now `worker.ts` becomes:"), add `title="sync-medium.yml"` (or the full path when known from the post/repo) on the fence.
 - Rendered at build time by `transformerCodeTitle()` in [astro.config.mjs](file:///c:/Users/Rolex/Desktop/projects/bio/astro.config.mjs) with the copy button docked in the header.
 
 ## 2. Shiki Annotations
@@ -69,7 +70,10 @@ All of the following are enabled in `astro.config.mjs` (and styled in [src/style
    ```
    ````
 
-4. **Comment hygiene:**
+4. **Partial YAML snippets + Prettier:**
+   If a YAML block omits parent keys (like `jobs:` / `steps:`), Prettier will re-indent the steps under the wrong key (e.g. `workflow_dispatch:`). Either include the parent keys or add `{/* prettier-ignore */}` directly above the fence.
+
+5. **Comment hygiene:**
    - Don't over-annotate standalone one-off examples or short CLI commands.
    - Remove redundant placeholder comments (`// Before updating user`, `// Keep previous imports`) when diffs or `title="..."` already convey the context.
 

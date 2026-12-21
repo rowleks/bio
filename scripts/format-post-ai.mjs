@@ -9,13 +9,6 @@ const execFileAsync = promisify(execFile)
 const ROOT = process.cwd()
 const BLOG_DIR = path.join(ROOT, 'src', 'content', 'blog')
 const ENV_PATH = path.join(ROOT, '.env')
-const SKILL_PATH = path.join(
-  ROOT,
-  '.agents',
-  'skills',
-  'blog-formatting',
-  'SKILL.md'
-)
 
 const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions'
 const DEFAULT_MODELS = [
@@ -81,22 +74,6 @@ async function loadEnvFile() {
     if (err?.code !== 'ENOENT') {
       console.warn(`[format-post-ai] Could not read .env: ${err.message}`)
     }
-  }
-}
-
-async function loadFormattingSkill() {
-  try {
-    const raw = await fs.readFile(SKILL_PATH, 'utf8')
-    return raw
-      .replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n*/, '')
-      .replace(/\n## 4\. Verification[\s\S]*$/m, '')
-      .replace(/\[([^\]]+)\]\(file:\/\/\/[^)]+\)/g, '$1')
-      .trim()
-  } catch (err) {
-    console.warn(
-      `[format-post-ai] Could not load formatting skill at ${SKILL_PATH}: ${err.message}`
-    )
-    return ''
   }
 }
 
@@ -220,47 +197,37 @@ function normalizeCharacters(text) {
   return text.replace(/[\u202f\u00a0]/g, ' ').replace(/\u2011/g, '-')
 }
 
-function buildSystemPrompt(skillText, hasCodeBlocks) {
+function buildSystemPrompt(hasCodeBlocks) {
   const codeSection = hasCodeBlocks
-    ? `5. Repo code-block & Shiki conventions:\n${skillText || '- Add title="path/to/file" on fenced code blocks belonging to a named file and remove top-of-block file-path comments.'}`
-    : '5. Format inline filenames, CLI commands, and identifiers as inline code (`like_this`) where clearly helpful.'
+    ? `5. Code blocks & Shiki (allowed under rule 3):
+   - Add \`title="file/or/path"\` from top-of-block path comments (remove the comment) or prose directly above (e.g. "called \`sync-medium.yml\`").
+   - When a later block updates an earlier block of the same file ("initially" -> "becomes"), mark diff lines with \`// [!code --]\` / \`// [!code ++]\` (or \`#\` for YAML/bash/Python; put inside existing comments).
+   - Other directives when clearly useful: \`[!code highlight]\`, \`[!code error]\`, \`[!code warning]\`, \`[!code focus]\`, \`[!code word:name]\`. Use \`jsonc\` + fence meta \`{lines}\` for JSON, standalone \`# [!code ++/--]\` above lines in Dockerfiles, and \`{/* prettier-ignore */}\` above blocks with \`[!code ...]\` on \`{\` lines or partial YAML omitting parent keys like \`jobs:\` / \`steps:\`.`
+    : '5. Format inline filenames, CLI commands, and identifiers as backtick code where helpful.'
 
-  return `You are an expert technical editor formatting an imported Medium blog post for an Astro + MDX portfolio blog.
+  return `Format an imported Medium blog post for an Astro + MDX portfolio. Do NOT rewrite the author's voice or drop content.
 
-Your job is to clean up the post's structure, frontmatter metadata, and code formatting WITHOUT rewriting the author's voice or summarizing/omitting any content.
-
-Return ONLY these two tagged sections and nothing else:
-
+Return ONLY:
 <metadata>
 {
-  "description": "1 concise sentence (120-160 characters) summarizing the article for SEO/RSS/cards; must NOT duplicate the title",
+  "description": "1 sentence (120-160 chars) for SEO/RSS/cards; no title duplicate. Match post voice (first-person for personal posts, direct for guides); no third-person meta ('The author...', 'A developer recounts...').",
   "seoTitle": null,
-  "tags": ["1 to 3 tags chosen STRICTLY from the allowed list below"]
+  "tags": ["1-3 tags strictly from allowed list"]
 }
 </metadata>
 <body_mdx>
-The complete formatted MDX body goes here (raw Markdown/MDX, NOT JSON-escaped).
+Complete formatted MDX body (raw, not JSON-escaped).
 </body_mdx>
 
-Note: "seoTitle" may be a shorter <=${SEO_TITLE_MAX_LENGTH} char string if the post title is longer than ${SEO_TITLE_MAX_LENGTH} chars, otherwise null.
+Set "seoTitle" to a <=${SEO_TITLE_MAX_LENGTH} char shorter title only if title >${SEO_TITLE_MAX_LENGTH} chars.
 
-Allowed tags (pick 1 to 3 most accurate):
-${BLOG_TAGS.map((t) => `- ${t}`).join('\n')}
+Allowed tags: ${BLOG_TAGS.join(', ')}
 
-Formatting & cleanup rules:
-1. Structure & whitespace:
-   - Fix squashed paragraphs/headings/lists from Medium RSS so every paragraph, heading (##, ###), list, blockquote, and fenced code block is separated by a blank line.
-   - Keep list items tight (no blank lines between items in the same list).
-   - Remove any stray trailing code fences (like a lone \`\`\` at the end of the post) or leftover Medium RSS HTML artifacts.
-2. Cover image & duplicate subtitle:
-   - If the cover image has empty alt text \`![](url)\`, add concise descriptive alt text: \`![Descriptive alt text](url)\`.
-   - If an italicized subtitle/deck immediately follows the cover image (e.g. \`*...*\` or \`_..._\`), REMOVE it from \`body_mdx\` and use it to inform \`description\` so the site's voice reader does not read the description twice.
-3. Preserve content:
-   - Keep all sections, examples, links, heading levels (do NOT change \`##\` to \`###\` or vice versa), and the author's exact wording intact. Do NOT reword sentences, truncate, or summarize the body.
-   - Do NOT convert regular or italicized quoted sentences (e.g. \`*“...”*\`) into Markdown blockquotes (\`>\`); only use \`>\` when the input is already a blockquote.
-   - Use standard ASCII spaces and hyphens—do NOT insert Unicode non-breaking spaces (\`\\u202f\`, \`\\u00a0\`) or non-breaking hyphens (\`\\u2011\`).
-4. MDX safety:
-   - Outside fenced code blocks and inline code, escape bare \`<\` before numbers/words (e.g. \`&lt;10ms\`) and bare \`{\` or \`}\` (\`\\{\`, \`\\}\`) so MDX compiles cleanly.
+Rules:
+1. Separate paragraphs, headings, lists, blockquotes, and code fences with a blank line. Keep list items tight. Remove stray trailing fences or Medium HTML leftovers.
+2. Add concise alt text to \`![](url)\` cover images. If an italicized subtitle immediately follows the cover image, remove it from \`body_mdx\` and use it for \`description\`.
+3. Keep all sections, links, heading levels, and author wording intact. Do not turn italicized quotes (\`*"..."*\`) into blockquotes (\`>\`). Use ASCII spaces/hyphens only.
+4. Outside code, escape bare \`<\` before words/numbers (\`&lt;10ms\`) and bare \`{\`/\`}\` (\`\\{\`, \`\\}\`).
 ${codeSection}`
 }
 
@@ -474,7 +441,6 @@ async function main() {
     ? [envModel, ...DEFAULT_MODELS.filter((m) => m !== envModel)]
     : [...DEFAULT_MODELS]
 
-  const skillText = await loadFormattingSkill()
   const deadlineMs = Date.now() + RUN_BUDGET_MS
 
   let formattedCount = 0
@@ -502,7 +468,7 @@ async function main() {
 
     const title = fields.title ?? file.replace(/\.(mdx|md)$/, '')
     const hasCodeBlocks = /^[ \t]*(?:`{3,}|~{3,})/m.test(body)
-    const systemPrompt = buildSystemPrompt(skillText, hasCodeBlocks)
+    const systemPrompt = buildSystemPrompt(hasCodeBlocks)
 
     console.log(`[format-post-ai] Formatting ${file}...`)
 
