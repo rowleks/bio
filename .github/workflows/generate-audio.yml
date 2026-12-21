@@ -1,11 +1,6 @@
 name: Generate Voice Reader Audio
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'src/content/blog/**'
   workflow_run:
     workflows:
       - 'Sync Medium RSS'
