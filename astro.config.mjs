@@ -131,38 +131,34 @@ function transformerCommentClass() {
 }
 
 /**
- * Adds subtle inline background styles onto Shiki diff & highlighted lines
- * so RSS readers (which strip external CSS) still render line changes.
+ * Handles `# [!code ++]` / `# [!code --]` inside YAML block scalars (e.g. `run: |`
+ * in GitHub Actions workflows), where Shiki tokenizes the whole line as a string
+ * so `transformerNotationDiff()` skips it.
  */
-function transformerRssLineStyles() {
+function transformerYamlScalarDiff() {
+  const RE_TRAILING_DIFF = /\s*#\s*\[!code\s+(\+\+|--)\]\s*$/
   return {
-    name: 'rss-line-styles',
-    code(hast) {
-      for (const node of hast.children) {
-        if (node.type !== 'element' || node.tagName !== 'span') continue
-        const rawClass = node.properties?.class ?? node.properties?.className
-        const classes = Array.isArray(rawClass)
-          ? rawClass.map(String)
-          : typeof rawClass === 'string'
-            ? rawClass.split(/\s+/)
-            : []
+    name: 'yaml-scalar-diff',
+    code(code) {
+      const lang = this.options.lang?.toLowerCase()
+      if (lang !== 'yaml' && lang !== 'yml') return
 
-        const rawStyle =
-          typeof node.properties.style === 'string'
-            ? node.properties.style.trim()
-            : ''
-        const prefix =
-          rawStyle && !rawStyle.endsWith(';') ? `${rawStyle};` : rawStyle
+      for (const line of code.children) {
+        if (line.type !== 'element' || line.tagName !== 'span') continue
+        const lastToken = line.children.at(-1)
+        if (!lastToken || lastToken.type !== 'element') continue
+        const textNode = lastToken.children?.at(-1)
+        if (!textNode || textNode.type !== 'text') continue
 
-        if (classes.includes('add')) {
-          node.properties.style = `${prefix}background-color:rgba(46,160,67,0.18);`
-        } else if (classes.includes('remove')) {
-          node.properties.style = `${prefix}background-color:rgba(248,81,73,0.12);`
-        } else if (classes.includes('error')) {
-          node.properties.style = `${prefix}background-color:rgba(239,68,68,0.25);`
-        } else if (classes.includes('highlighted')) {
-          node.properties.style = `${prefix}background-color:rgba(210,153,34,0.16);`
-        }
+        const match = RE_TRAILING_DIFF.exec(textNode.value)
+        if (!match) continue
+
+        textNode.value = textNode.value.slice(0, match.index)
+        this.addClassToHast(
+          line,
+          match[1] === '++' ? ['diff', 'add'] : ['diff', 'remove']
+        )
+        this.addClassToHast(this.pre, 'has-diff')
       }
     },
   }
@@ -186,13 +182,13 @@ export default defineConfig({
       transformers: [
         transformerCodeTitle(),
         transformerNotationDiff(),
+        transformerYamlScalarDiff(),
         transformerNotationHighlight(),
         transformerNotationFocus(),
         transformerNotationErrorLevel(),
         transformerNotationWordHighlight(),
         transformerMetaHighlight(),
         transformerCommentClass(),
-        transformerRssLineStyles(),
       ],
     },
   },
