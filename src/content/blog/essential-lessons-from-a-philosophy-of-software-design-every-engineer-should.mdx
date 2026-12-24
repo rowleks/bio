@@ -68,7 +68,7 @@ Consider an e‑commerce application that calculates an order’s total cost. Ea
 
 An initial implementation might look like this:
 
-```js
+```csharp
 public decimal CalculateTotal(Order order)
 {
     decimal total = 0;
@@ -104,7 +104,7 @@ Nothing is fundamentally wrong with this implementation. It works, and the logic
 
 We can simplify the implementation by expressing the calculation more directly.
 
-```js
+```csharp
 public decimal CalculateTotal(Order order)
 {
     var subtotal = order.Items.Sum(item =>
@@ -132,7 +132,7 @@ These operations are inherently complicated because they involve multiple extern
 
 Suppose the checkout controller handles everything directly.
 
-```js
+```csharp title="CheckoutController.cs"
 public async Task<IActionResult> Checkout(Order order)
 {
     var stock = await inventory.GetStock(order.ProductId);
@@ -169,7 +169,7 @@ Adding requirements like payment retries, partial fulfilment, or shipment failur
 
 Instead, we can encapsulate the fulfilment process in a dedicated service.
 
-```js
+```csharp title="OrderFulfillmentService.cs"
 public class OrderFulfillmentService
 {
     public async Task<FulfillmentResult> FulfillAsync(
@@ -188,7 +188,7 @@ public class OrderFulfillmentService
 
 Now the controller becomes much simpler.
 
-```js
+```csharp title="CheckoutController.cs"
 [HttpPost("checkout")]
 public async Task<IActionResult> Checkout(Order order)
 {
@@ -260,7 +260,7 @@ const hashedPassword = await bcrypt.hash(password, 12)
 
 With a single function call, we can securely hash a password without understanding the underlying hashing algorithm.
 
-The hash() function gives you a simple interface through its arguments, while its implementation handles generating a salt and repeatedly processing the password to return a hash.
+The `hash()` function gives you a simple interface through its arguments, while its implementation handles generating a salt and repeatedly processing the password to return a hash.
 
 This illustrates the fundamental principle of modular design: hide complexity behind simple interfaces so developers can focus on what a module does rather than how it works.
 
@@ -276,7 +276,7 @@ A deep module provides powerful functionality through a simple interface while h
 
 For example, a file storage service might expose just two methods:
 
-```ts
+```csharp
 public interface IFileStorage
 {
     Task SaveAsync(string path, byte[] data);
@@ -286,10 +286,10 @@ public interface IFileStorage
 
 The implementation could handle file validation, compression, encryption, and storage without exposing these details to callers.
 
-Another good example is React’s useState hook.
+Another good example is React’s `useState` hook.
 
-```text
-const [count, setCount] = useState(0);
+```js
+const [count, setCount] = useState(0)
 ```
 
 With just one line of code, we can manage a component’s state without worrying about how React preserves that state between renders, schedules updates, or updates the UI. All these operations are handled internally by React, while developers interact with a simple interface.
@@ -302,7 +302,7 @@ A shallow module exposes an interface that is nearly as complicated as its imple
 
 For example:
 
-```js
+```csharp
 public class UserService
 {
     public User GetUser(int id)
@@ -338,19 +338,20 @@ A pass-through method does little more than invoke another method with the same 
 
 Consider a simple Express application:
 
-```js
-// routes/user.js
+```js title="routes/user.js"
 router.get('/:id', async (req, res) => {
   const user = await userService.getUser(req.params.id)
   res.json(user)
 })
+```
 
-// services/user.js
+```js title="services/user.js"
 async function getUser(id) {
-  return userRepository.getUser(id)
+  return userRepository.getUser(id) // [!code warning]
 }
+```
 
-// repositories/user.js
+```js title="repositories/user.js"
 async function getUser(id) {
   return db.user.findUnique({
     where: { id },
@@ -366,7 +367,7 @@ If the repository’s interface changes, the service might also need to change.
 
 Now consider a service that implements actual business logic:
 
-```js
+```js title="services/user.js"
 async function getUserProfile(id) {
   const user = await userRepository.getUser(id)
 
@@ -406,7 +407,7 @@ class PaystackPaymentProvider {
 
 Both classes expose the same method, but their implementations handle payments through different providers.
 
-We could introduce a PaymentProcessor class that selects the appropriate provider:
+We could introduce a `PaymentProcessor` class that selects the appropriate provider:
 
 ```js
 class PaymentProcessor {
@@ -495,7 +496,7 @@ class OrderService {
 }
 ```
 
-Now callers only need to invoke process(), while the service handles validation and calculation internally.
+Now callers only need to invoke `process()`, while the service handles validation and calculation internally.
 
 This improves cohesion by grouping related operations and provides a simpler interface.
 
@@ -579,7 +580,7 @@ class NotificationService {
 }
 ```
 
-Now each provider implements its own send() method, and the notification service simply selects the appropriate implementation. This makes adding new providers easier, but it also introduces additional abstractions that might be unnecessary for a small application.
+Now each provider implements its own `send()` method, and the notification service simply selects the appropriate implementation. This makes adding new providers easier, but it also introduces additional abstractions that might be unnecessary for a small application.
 
 Neither approach is inherently better. The first favors simplicity, while the second offers greater flexibility. The important thing is understanding these tradeoffs before choosing an implementation.
 
@@ -597,20 +598,20 @@ A common mistake is writing comments that simply repeat what the code already co
 
 For example:
 
-```text
+```js
 // Check if the user is an admin
-if (user.role === "admin") {
-  allowAccess();
+if (user.role === 'admin') {
+  allowAccess()
 }
 ```
 
 The comment doesn’t provide any additional information because the condition is already obvious. A more useful comment would explain a decision that isn’t immediately apparent from the implementation.
 
-```text
+```js
 /* Admin access bypasses subscription checks
 because internal accounts aren't associated with billing plans. */
-if (user.role === "admin") {
-  allowAccess();
+if (user.role === 'admin') {
+  allowAccess()
 }
 ```
 
@@ -622,13 +623,13 @@ The truth is that it’s highly unlikely you’ll write comments by hand, since 
 
 Consistency is one of the simplest ways to reduce complexity in a codebase. When similar things are implemented in similar ways, understanding one part of the system makes it easier to understand others. This applies to naming conventions, coding styles, error handling, interfaces, and how modules are organized.
 
-For example, imagine a codebase where some services throw exceptions when an operation fails, while others return null or an error object. Without a consistent convention, you have to inspect each service to understand how failures are handled. Establishing a common approach makes the system more predictable and reduces the chances of making incorrect assumptions.
+For example, imagine a codebase where some services throw exceptions when an operation fails, while others return `null` or an error object. Without a consistent convention, you have to inspect each service to understand how failures are handled. Establishing a common approach makes the system more predictable and reduces the chances of making incorrect assumptions.
 
 ### Maintaining Consistency
 
 Maintaining consistency becomes harder as a project grows, especially when multiple people contribute to the codebase. One way to address this is by establishing coding standards early and automating their enforcement.
 
-In JavaScript projects, tools like **ESLint and Prettier** help enforce coding styles and formatting conventions, while **Husky and lint-staged** can run these checks automatically before commits. Similarly, C# projects can use .editorconfig, Roslyn analyzers, and dotnet format to maintain consistent coding conventions.
+In JavaScript projects, tools like **ESLint and Prettier** help enforce coding styles and formatting conventions, while **Husky and lint-staged** can run these checks automatically before commits. Similarly, C# projects can use `.editorconfig`, Roslyn analyzers, and `dotnet format` to maintain consistent coding conventions.
 
 Setting this up at the start of a project is usually worth it, linking back to **strategic programming**. Rather than focusing solely on shipping features, we invest some time upfront in practices that reduce long‑term complexity. The initial setup may seem unnecessary, but it prevents inconsistencies from accumulating as the codebase grows.
 
@@ -658,11 +659,12 @@ Once we’ve identified a performance bottleneck, the next step is to simplify t
 
 Consider an endpoint that retrieves a list of orders and their associated customers.
 
+{/* prettier-ignore */}
 ```js
 const orders = await db.order.findMany()
 
 for (const order of orders) {
-  order.customer = await db.customer.findUnique({
+  order.customer = await db.customer.findUnique({ // [!code error]
     where: { id: order.customerId },
   })
 }
@@ -672,7 +674,7 @@ This implementation makes an additional database query for every order, creating
 
 A better approach is to retrieve the related data in a single database operation, where supported by the ORM.
 
-```js
+```js {2-4}
 const orders = await db.order.findMany({
   include: {
     customer: true,
