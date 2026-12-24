@@ -52,6 +52,22 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: AI format newly imported posts
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          for attempt in 1 2 3; do
+            if pnpm format:post-ai -- --changed; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Attempt $attempt failed; retrying in 30s..."
+              sleep 30
+            fi
+          done
+          exit 1
+
       - name: Format imported posts
         if: steps.changes.outputs.changed == 'true'
         run: pnpm exec prettier --write src/content/blog/
