@@ -182,7 +182,7 @@ export async function GET(context: APIContext) {
       const updatedDate = entry?.data.updatedDate ?? post.pubDate
 
       const customParts: string[] = [
-        `<atom:updated>${updatedDate.toUTCString()}</atom:updated>`,
+        `<atom:updated>${updatedDate.toISOString()}</atom:updated>`,
         `<dc:creator>${escapeXml(siteConfig.name)}</dc:creator>`,
       ]
 

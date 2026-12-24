@@ -2,14 +2,12 @@
 title: 'How I Over-engineered My Portfolio Website'
 description: 'How a simple portfolio rebuild turned into an Astro site with automated Medium syncing, AI formatting, voice narration on Cloudflare R2, synced highlighting, and self-hosted comments.'
 pubDate: 2026-12-21T07:59:58Z
-updatedDate: 2026-12-21T07:59:58Z
+updatedDate: 2026-12-24T05:05:19Z
 tags: ['AI', 'Web', 'Tooling']
 readingTime: '15 min read'
 featured: true
 source: 'local'
 canonicalUrl: 'https://medium.com/@rowleks/how-i-over-engineered-my-portfolio-website-40e6de47d4d5'
-audioUrl: 'https://media.rowlandmomoh.com/blog/how-i-over-engineered-my-portfolio-website.eefa50c7.webm'
-audioDuration: '19:44'
 ---
 
 ![I wanted was a simple portfolio website but somehow, I ended up here](https://cdn-images-1.medium.com/max/1024/0*Z0bS7mhY1OpiwYDu.png)
@@ -268,6 +266,14 @@ Then I set up a second `generate-audio.yml` workflow for audio generation. At fi
 A few flaky runs quickly reminded me that automated workflows that rely on external services can fail randomly, so I added retry logic to both the AI-formatting step and the audio job. Now, if a request hiccups, the workflow pauses briefly and retries instead of waking me up with a failed run.
 
 With both workflows in place, the publishing process largely runs itself. I can publish an article on Medium and the scheduled workflows import it, format the content, generate the narration, upload the audio to R2, and update my site’s RSS feed — all without opening my editor.
+
+### Update: Replacing the AI Formatting Step
+
+A few days after publishing this article, Google rolled out the new Antigravity mobile app with remote control support, and it convinced me to rethink the `format-post-ai` step in `sync-medium.yml`.
+
+In practice, the models I was running through Groq hadn’t been as consistent or efficient at formatting imported posts as I’d hoped. Worse, when that step failed all its retries, it blocked the entire import job from committing the new post and triggering audio generation. So I decided to let go of it entirely, removing the step from `sync-medium.yml` along with the `format-post-ai` script itself.
+
+Now I use Antigravity’s remote controller from my phone to format newly imported posts directly, using the `blog-formatting` skill I already set up. Yes, it means sacrificing a bit of full hands-off automation. Still, since it’s easy to just pull out my phone and quickly tell the AI what I want updated, the trade-off feels well worth it for a simpler pipeline and cleaner, more reliable formatting.
 
 ## Adding Comments and Reactions
 
