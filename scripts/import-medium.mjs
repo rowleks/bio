@@ -432,6 +432,24 @@ function detectCodeLanguage(code) {
     return 'bash'
   }
 
+  // C#
+  if (
+    /^\s*using\s+System(?:\.[\w.]+)?\s*;/m.test(trimmed) ||
+    /^\s*namespace\s+[A-Z][\w.]*\s*[{;]/m.test(trimmed) ||
+    /^\s*\[(?:Http(?:Get|Post|Put|Delete|Patch)|ApiController|Route|Authorize)\b/m.test(
+      trimmed
+    ) ||
+    /\b(?:public|private|protected|internal)\s+(?:static\s+|async\s+|sealed\s+|abstract\s+|partial\s+)*(?:class|interface|struct|record|enum|decimal|Task(?:<[^>]+>)?|IActionResult|ActionResult|void)\b/.test(
+      trimmed
+    ) ||
+    /\b(?:public|private|protected|internal)\s+[A-Z]\w*(?:<[^>]+>)?\s+[A-Z]\w*\s*\(/.test(
+      trimmed
+    ) ||
+    /\bforeach\s*\(\s*(?:var|[A-Z]\w*|[a-z]+)\s+\w+\s+in\s+/.test(trimmed)
+  ) {
+    return 'csharp'
+  }
+
   // TypeScript
   if (
     /\b(?:interface|type)\s+[A-Z]\w*\s*(?:=|\{)/.test(trimmed) ||
@@ -445,7 +463,9 @@ function detectCodeLanguage(code) {
 
   // JavaScript
   if (
-    /\b(?:const|let|var)\s+[a-zA-Z_$][\w$]*\s*=/.test(trimmed) ||
+    /\b(?:const|let|var)\s+(?:[a-zA-Z_$][\w$]*|\[[^\]]+\]|\{[^}]+\})\s*=/.test(
+      trimmed
+    ) ||
     /\b(?:async\s+)?function\s+[a-zA-Z_$]/.test(trimmed) ||
     /\bclass\s+[A-Z]\w*(?:\s+extends\s+\w+)?\s*\{/.test(trimmed) ||
     /\b(?:import\s+[^;\n{}]+?\s+from\s+['"]|export\s+(?:default|const|function|class|async)|require\(['"])/.test(
