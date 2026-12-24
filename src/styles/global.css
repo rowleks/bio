@@ -713,7 +713,7 @@
 
 .mono-prose pre.astro-code {
   --pre-pl: 1.25rem;
-  --pre-pr: 5.5rem;
+  --pre-pr: 3.25rem;
   max-width: 100%;
   border: 1px solid var(--border);
   border-radius: 4px;
@@ -744,7 +744,7 @@
   border-top-right-radius: 0;
 }
 
-.code-copy-icon,
+.code-more-icon,
 .code-check-icon {
   position: absolute;
   transition:
@@ -757,19 +757,24 @@
   transform: scale(0.65);
 }
 
-.code-copy-btn[data-copied='true'],
-.code-wrap-btn[data-wrapped='false'] {
+.code-menu-trigger[data-open='true'] {
+  border-color: var(--border-strong);
+  background-color: var(--bg-hover);
+  color: var(--fg);
+}
+
+.code-menu-trigger[data-copied='true'] {
   border-color: var(--fg);
   background-color: var(--fg);
   color: var(--bg);
 }
 
-.code-copy-btn[data-copied='true'] .code-copy-icon {
+.code-menu-trigger[data-copied='true'] .code-more-icon {
   opacity: 0;
   transform: scale(0.65);
 }
 
-.code-copy-btn[data-copied='true'] .code-check-icon {
+.code-menu-trigger[data-copied='true'] .code-check-icon {
   opacity: 1;
   transform: scale(1);
 }
