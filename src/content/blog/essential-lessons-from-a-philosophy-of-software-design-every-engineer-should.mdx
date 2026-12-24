@@ -431,7 +431,7 @@ Unlike a pass-through method, the processor adds meaningful functionality by sel
 
 This is the core idea behind many design patterns: creating meaningful abstractions that hide implementation details and reduce complexity. The [Strategy Pattern](https://stackpractices.com/patterns/strategy-pattern/) is a good example because it allows different implementations to be used through a common interface.
 
-### Better Together or Better Apart?
+## Better Together or Better Apart?
 
 Like most developers, one common misconception I had is that smaller classes and functions mean better software design.
 
@@ -637,13 +637,13 @@ Another important aspect of consistency is **following established patterns and 
 
 However, consistency goes beyond formatting. Architectural conventions, such as how errors are handled or how modules communicate, require documentation and code reviews. It’s also important not to impose the same pattern onto unrelated problems simply for the sake of consistency.
 
-### Designing for Performance
+## Designing for Performance
 
 Performance and clean software design are often treated as competing priorities. We sometimes introduce complicated optimizations to make code faster, sacrificing readability and maintainability in the process. However, simple designs are often naturally efficient because they avoid unnecessary operations, redundant computations, and excessive dependencies.
 
 The challenge is finding the right balance. Optimizing every operation introduces unnecessary complexity, while completely ignoring performance can lead to inefficiencies that become difficult to address later. A better approach is to design for reasonable efficiency from the beginning, paying attention to expensive operations such as database queries, network requests, and disk I/O.
 
-## Measure Before Optimizing
+### Measure Before Optimizing
 
 One important principle is to **measure performance before making changes**. It’s easy to assume that a particular function or database query is responsible for slowing down an application, but intuition isn’t always reliable. Optimizing the wrong part of a system wastes time and can introduce complexity without producing any noticeable improvement.
 
@@ -663,8 +663,8 @@ Consider an endpoint that retrieves a list of orders and their associated custom
 ```js
 const orders = await db.order.findMany()
 
-for (const order of orders) {
-  order.customer = await db.customer.findUnique({ // [!code error]
+for (const order of orders) { // [!code error:5]
+  order.customer = await db.customer.findUnique({
     where: { id: order.customerId },
   })
 }
