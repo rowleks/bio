@@ -1,0 +1,699 @@
+---
+title: 'Essential Lessons From “A Philosophy of Software Design” Every Engineer Should Know'
+description: 'A Philosophy of Software Design by John Ousterhout is a classic programming book that teaches the essence of designing good software. Many other books cover well‑…'
+pubDate: 2026-12-24T07:45:06Z
+updatedDate: 2026-12-24T07:45:06Z
+tags: ['Fundamentals', 'AI', 'Engineering']
+readingTime: '20 min read'
+featured: false
+source: 'local'
+canonicalUrl: 'https://medium.com/@rowleks/essential-lessons-from-a-philosophy-of-software-design-every-engineer-should-know-3687809a7283'
+---
+
+![Cover of “A Philosophy of Software Design” by John Ousterhout](https://cdn-images-1.medium.com/max/736/0*ekW_x7Pm0cT2kBdB.png)
+
+A Philosophy of Software Design by John Ousterhout is a classic programming book that teaches the essence of designing good software. Many other books cover well‑established design patterns, but this book goes further, discussing the fundamental problems those patterns address and how to decompose a complex problem into independently solvable pieces.
+
+The author argues that simplicity is crucial and that software should be structured to minimize interdependencies, making it easier to understand, maintain, and extend. The book also highlights the importance of deep modules and clear interfaces, which help isolate changes and reduce the ripple effects of modifications. Overall, it encourages thinking critically about design choices rather than blindly applying patterns.
+
+As AI gets better at writing code, understanding software design becomes even more important. Engineers need to know how to manage complexity and maintain good architecture so they can guide AI effectively, rather than blindly trusting the code it generates.
+
+Below are the key lessons that changed how I review AI-generated code and think about system design, along with examples to make each idea concrete.
+
+## Software Development is All about Complexity
+
+The core skill programming requires isn’t high intelligence or a good memory, but a creative mind and the ability to structure your thoughts. If you can visualize and conceptualize a system, you can most likely implement it in a computer program.
+
+This is even more evident with the rise of AI, where those who get the most out of it are the ones who can prompt the AI precisely to build what they want.
+
+Our greatest limitation in writing software is understanding the system we’re building. As a program grows, complexity inevitably increases, but building simpler systems helps us manage it.
+
+The author defines complexity as anything related to the structure of the software system that makes it hard to understand and modify the system. It can take many forms, such as a system where it’s hard to see how the pieces of code work, or one where it’s difficult to fix a bug without introducing another.
+
+## Symptoms of Complexity
+
+Complexity often shows up in three general ways:
+
+- **Change amplification:** This occurs when a seemingly simple change forces code edits in many places. For example, changing a website’s primary colour across several files. This approach is error‑prone; instead, define a reusable colour variable and modify it in one location, allowing the update to propagate to all affected pages.
+- **Cognitive load:** This refers to how much a developer must understand before completing a task. A higher cognitive load means you need to spend more time learning about the system before making a change so you don’t miss something important. Usually, this comes from overloading a function or method with too many responsibilities, premature or unnecessary abstractions, and tightly coupled modules.
+- **Unknown unknowns:** This is when a developer doesn’t know which parts of the codebase need to be modified to complete a task or what information is needed to make the change safely. For example, imagine changing how an application calculates discounts without realizing that another module relies on the existing calculation. The change might appear to work correctly but introduce unexpected bugs elsewhere. Unlike cognitive load, where you know what you need to understand, unknown unknowns are more dangerous because you don’t even know what you’re missing. This is often caused by hidden dependencies and code whose behavior isn’t immediately obvious.
+
+## Causes of Complexity
+
+There are two main causes of complexity: **dependencies** and **obscurity.**
+
+### Dependency
+
+A dependency exists when a piece of code cannot be understood or modified in isolation; it is linked to other code that must be considered and possibly changed whenever the original code is altered.
+
+Dependencies are a fundamental part of software and can’t be completely eliminated. In fact, they are often introduced deliberately as part of the design process; every new class or module creates dependencies through its API. However, one of the goals of software design is to minimize unnecessary dependencies and ensure that the remaining ones are as clear and straightforward as possible.
+
+### Obscurity
+
+Obscurity occurs when important information about a system is difficult to discover or understand. For example, a function might depend on a configuration value defined elsewhere in the codebase, but nothing in its name, parameters, or documentation makes that dependency obvious.
+
+This forces developers to spend additional time investigating the codebase to understand how things work. Obscurity is particularly dangerous because it contributes to unknown unknowns, where developers may overlook important details without even realizing it.
+
+We can reduce software complexity using design techniques that minimize dependencies and obscurity.
+
+## Fighting Complexities
+
+There are generally two main approaches to tackling software complexity: The first approach is to **eliminate complexity by making the code simpler and more obvious**. This can be done by removing unnecessary logic, duplication, dependencies, and special cases. The second approach is to **encapsulate complexity by hiding complicated implementation details behind a simple interface so that other parts of the system do not need to understand them**. This can be done by dividing the software into modules that are independent of each other.
+
+### Eliminating Complexity
+
+Consider an e‑commerce application that calculates an order’s total cost. Each item includes a price, quantity, and an optional discount, and the app must decide whether to apply tax.
+
+An initial implementation might look like this:
+
+```js
+public decimal CalculateTotal(Order order)
+{
+    decimal total = 0;
+
+    foreach (var item in order.Items)
+    {
+        decimal itemTotal = item.Price * item.Quantity;
+
+        if (item.DiscountPercentage > 0)
+        {
+            decimal discount =
+                itemTotal * item.DiscountPercentage / 100;
+
+            itemTotal -= discount;
+        }
+
+        total += itemTotal;
+    }
+
+    if (order.IsTaxExempt)
+    {
+        return total;
+    }
+    else
+    {
+        decimal tax = total * 0.075m;
+        return total + tax;
+    }
+}
+```
+
+Nothing is fundamentally wrong with this implementation. It works, and the logic is relatively straightforward. However, understanding the calculation requires following several intermediate variables, a loop, and multiple conditional statements.
+
+We can simplify the implementation by expressing the calculation more directly.
+
+```js
+public decimal CalculateTotal(Order order)
+{
+    var subtotal = order.Items.Sum(item =>
+        item.Price *
+        item.Quantity *
+        (1 - item.DiscountPercentage / 100m));
+
+    var taxRate = order.IsTaxExempt ? 0m : 0.075m;
+
+    return subtotal * (1 + taxRate);
+}
+```
+
+The second implementation communicates the calculation more directly. Instead of manually accumulating the total and adjusting each item through conditional statements, it expresses the subtotal as a single calculation and applies the appropriate tax rate afterward.
+
+This is the essence of eliminating complexity. Rather than introducing additional structures to manage complicated logic, we look for opportunities to make the logic itself simpler.
+
+It isn’t just about writing fewer lines of code. It’s about reducing how much you have to hold in your head to understand it.
+
+### Encapsulating Complexity
+
+Consider an order fulfillment system that, when a customer places an order, checks inventory, reserves the requested products, processes payment, arranges shipping, and handles failures.
+
+These operations are inherently complicated because they involve multiple external systems and business rules. We cannot simply remove inventory verification or payment failure handling to make the implementation easier.
+
+Suppose the checkout controller handles everything directly.
+
+```js
+public async Task<IActionResult> Checkout(Order order)
+{
+    var stock = await inventory.GetStock(order.ProductId);
+
+    if (stock < order.Quantity)
+        return BadRequest("Insufficient stock");
+
+    await inventory.Reserve(
+        order.ProductId,
+        order.Quantity);
+
+    var payment = await paymentService.Charge(
+        order.CustomerId,
+        order.Total);
+
+    if (!payment.Success)
+    {
+        await inventory.Release(
+            order.ProductId,
+            order.Quantity);
+
+        return BadRequest("Payment failed");
+    }
+
+    await shipping.CreateShipment(order);
+
+    return Ok();
+}
+```
+
+This works but the issue is that the controller knows too much about the fulfilment process.
+
+Adding requirements like payment retries, partial fulfilment, or shipment failures will make the controller increasingly difficult to maintain.
+
+Instead, we can encapsulate the fulfilment process in a dedicated service.
+
+```js
+public class OrderFulfillmentService
+{
+    public async Task<FulfillmentResult> FulfillAsync(
+        Order order)
+    {
+        // Verify inventory availability
+        // Reserve products
+        // Process payment
+        // Arrange shipping
+        // Handle failures and recovery
+
+        return FulfillmentResult.Success();
+    }
+}
+```
+
+Now the controller becomes much simpler.
+
+```js
+[HttpPost("checkout")]
+public async Task<IActionResult> Checkout(Order order)
+{
+    var result = await fulfillmentService.FulfillAsync(order);
+
+    return Ok(result);
+}
+```
+
+We’ve moved the complexity elsewhere and reduced who needs to understand it. The controller no longer needs to know how order fulfilment works internally; it simply passes an order to the fulfilment service and receives a result.
+
+## Strategic vs. Tactical Programming
+
+This is my favourite part of the book. In fact, I decided to read it after seeing a [review by Matt Pocock](https://youtube.com/shorts/Vo33extKAeA?si=Kf5C6fx7RU8evvAE), where he talked about the two approaches to programming and how AI has essentially taken over tactical programming, pushing developers to focus more on strategic thinking. One quote that stood out to me was:
+
+> _The first step towards becoming a good software designer is to realize that working code isn’t enough_
+
+This made it clear that generating working code is the bare minimum; what really matters is how it fits into the overall system.
+
+### Tactical Programming
+
+Tactical programming focuses on getting things working as quickly as possible, without paying much attention to the long-term design of the system. The goal is simply to complete the task, whether it’s implementing a feature or fixing a bug.
+
+The problem is that this approach often introduces small amounts of complexity that accumulate over time, making the system increasingly difficult to maintain.
+
+Ousterhout describes developers who take this approach to the extreme as **tactical tornadoes**. They complete tasks incredibly quickly but leave behind poorly structured code that other developers must deal with.
+
+I once worked in a codebase that felt like a landmine where any single change could set off a catastrophic explosion. My guess is that the previous maintainers were mostly tactical programmers.
+
+### Strategic Programming
+
+Strategic programming, on the other hand, focuses on producing a good system design rather than simply getting things working.
+
+It requires an investment mindset. Instead of choosing the quickest solution, developers spend additional time considering alternative designs, reducing unnecessary dependencies, and creating abstractions that make the system easier to maintain and extend.
+
+For example, imagine implementing a new feature that requires changes to several parts of an application. A tactical programmer might focus on getting the feature working as quickly as possible, even if that means introducing duplicated logic or additional dependencies.
+
+A strategic programmer, on the other hand, would first consider how the feature fits into the existing architecture and whether the implementation could make future changes more difficult.
+
+Both approaches might produce working software, but the strategic approach prioritizes long-term maintainability over immediate convenience.
+
+This might slow down development initially, but it makes future changes easier and reduces the overall cost of maintaining the software.
+
+### How AI Changes Things
+
+AI coding agents are incredibly good at tactical programming. They can generate working code quickly, but without proper guidance, they can also introduce unnecessary complexity.
+
+This makes strategic thinking more important than ever. As engineers, we need to go beyond simply telling AI what to build and start thinking critically about how it should be designed.
+
+Getting working code is the easy part now. The harder job is keeping what ships simple enough to change later.
+
+## Modular Design
+
+Modular design is the practice of dividing a software system into independent components, each responsible for a specific part of the system. Modules can take the form of classes, methods, functions, or services.
+
+The goal isn’t simply to split code into smaller pieces, but to reduce the amount of complexity developers need to understand when working with different parts of the system.
+
+A module consists of two parts: an **interface** and an **implementation**. The interface defines what the module does and how other parts of the system interact with it, while the implementation contains the actual logic that makes it work.
+
+A good module hides its implementation details, allowing developers to use its functionality without understanding its internal complexity.
+
+For example, consider hashing a password using bcrypt.
+
+```js
+import bcrypt from 'bcrypt'
+
+const hashedPassword = await bcrypt.hash(password, 12)
+```
+
+With a single function call, we can securely hash a password without understanding the underlying hashing algorithm.
+
+The hash() function gives you a simple interface through its arguments, while its implementation handles generating a salt and repeatedly processing the password to return a hash.
+
+This illustrates the fundamental principle of modular design: hide complexity behind simple interfaces so developers can focus on what a module does rather than how it works.
+
+The better a module hides its complexity, the less other parts of the system need to know about its implementation.
+
+## Types of Modules
+
+Modules can be classified by the complexity of their functionality and the simplicity of their interface. There are two types: deep modules and shallow modules.
+
+### Deep modules
+
+A deep module provides powerful functionality through a simple interface while hiding significant implementation details.
+
+For example, a file storage service might expose just two methods:
+
+```ts
+public interface IFileStorage
+{
+    Task SaveAsync(string path, byte[] data);
+    Task<byte[]> ReadAsync(string path);
+}
+```
+
+The implementation could handle file validation, compression, encryption, and storage without exposing these details to callers.
+
+Another good example is React’s useState hook.
+
+```text
+const [count, setCount] = useState(0);
+```
+
+With just one line of code, we can manage a component’s state without worrying about how React preserves that state between renders, schedules updates, or updates the UI. All these operations are handled internally by React, while developers interact with a simple interface.
+
+This is the essence of a deep module: **a small interface that hides a large amount of complexity.**
+
+### Shallow Modules
+
+A shallow module exposes an interface that is nearly as complicated as its implementation.
+
+For example:
+
+```js
+public class UserService
+{
+    public User GetUser(int id)
+    {
+        return repository.GetUser(id);
+    }
+}
+```
+
+This class merely forwards a call without hiding meaningful complexity.
+
+Shallow modules introduce additional abstractions without providing much benefit. Creating shallow modules often stems from what Ousterhout calls _classitis_, the habit of breaking code into ever-smaller classes and modules just to shrink each piece.
+
+I used to think that modules over 500 lines were bad practice, but this section showed me that it’s not the line count that matters; sometimes breaking a deep module into smaller pieces can actually add overall complexity to the system.
+
+The key lesson is that **good modular design maximizes the functionality hidden behind an interface while minimizing the complexity exposed to its users**.
+
+However, this doesn’t mean every module must be large. The important thing is how much complexity it hides, not how many lines of code it contains.
+
+Ultimately, the best modules allow developers to make changes internally without affecting the rest of the system.
+
+## Different Layers, Different Abstractions
+
+One common mistake developers make is assuming more layers automatically mean better software design.
+
+We create controllers, services, repositories, and helpers, each with its own interface. The code looks organized, but sometimes these layers do nothing more than forward method calls to one another.
+
+Chapter 7 of the book challenges this approach. The author argues that **each layer should provide a different abstraction from the layers above and below it**. The idea is to ensure that each layer hides meaningful complexity.
+
+### Pass-Through Methods
+
+A pass-through method does little more than invoke another method with the same or similar arguments.
+
+Consider a simple Express application:
+
+```js
+// routes/user.js
+router.get('/:id', async (req, res) => {
+  const user = await userService.getUser(req.params.id)
+  res.json(user)
+})
+
+// services/user.js
+async function getUser(id) {
+  return userRepository.getUser(id)
+}
+
+// repositories/user.js
+async function getUser(id) {
+  return db.user.findUnique({
+    where: { id },
+  })
+}
+```
+
+Here, the service layer doesn’t provide any additional functionality. It simply forwards the request to the repository.
+
+This isn’t necessarily wrong, but it introduces another layer that one must understand and maintain without hiding any meaningful complexity.
+
+If the repository’s interface changes, the service might also need to change.
+
+Now consider a service that implements actual business logic:
+
+```js
+async function getUserProfile(id) {
+  const user = await userRepository.getUser(id)
+
+  if (!user) {
+    throw new NotFoundError('User not found')
+  }
+
+  return {
+    name: user.name,
+    avatar: user.avatar,
+    memberSince: user.createdAt,
+  }
+}
+```
+
+This service provides a different abstraction. Instead of simply retrieving a database record, it constructs a user profile while hiding how the data is retrieved and transformed.
+
+### When Similar Interfaces Make Sense
+
+Having similar interfaces across different modules isn’t always bad. What matters is whether they provide distinct functionality.
+
+For example, imagine an application that supports multiple payment providers.
+
+```js
+class StripePaymentProvider {
+  async pay(amount) {
+    // Process payment with Stripe
+  }
+}
+
+class PaystackPaymentProvider {
+  async pay(amount) {
+    // Process payment with Paystack
+  }
+}
+```
+
+Both classes expose the same method, but their implementations handle payments through different providers.
+
+We could introduce a PaymentProcessor class that selects the appropriate provider:
+
+```js
+class PaymentProcessor {
+  constructor(providers) {
+    this.providers = providers
+  }
+
+  async pay(providerName, amount) {
+    const provider = this.providers[providerName]
+
+    if (!provider) {
+      throw new Error('Unsupported payment provider')
+    }
+
+    return provider.pay(amount)
+  }
+}
+```
+
+Unlike a pass-through method, the processor adds meaningful functionality by selecting the appropriate implementation. This allows the rest of the application to process payments without knowing how each provider works.
+
+This is the core idea behind many design patterns: creating meaningful abstractions that hide implementation details and reduce complexity. The [Strategy Pattern](https://stackpractices.com/patterns/strategy-pattern/) is a good example because it allows different implementations to be used through a common interface.
+
+### Better Together or Better Apart?
+
+Like most developers, one common misconception I had is that smaller classes and functions mean better software design.
+
+We often break functionality into smaller modules to follow the Single Responsibility Principle, but sometimes this introduces more complexity than it removes.
+
+A good question to ask is: **When should functionality be combined and when should it be separated?**
+
+This relates closely to two important software design principles: cohesion and coupling.
+
+### Cohesion and Coupling
+
+Cohesion describes how closely related a module’s responsibilities are. A highly cohesive module contains functionality that serves a clear, well‑defined purpose. Coupling, on the other hand, describes how dependent different modules are on one another.
+
+Ideally, we want high cohesion — where related functionality stays together — and low coupling — where modules have minimal dependencies on each other.
+
+Most problems arise from trying to achieve low coupling but ending up with low cohesion, or from seeking high cohesion and ending up with high coupling.
+
+### When Should We Combine Functionality?
+
+We should bring functionality together when it shares information, simplifies interfaces, or eliminates unnecessary duplication.
+
+Consider an order processing system:
+
+```js
+async function validateOrder(order) {
+  if (!order.items.length) {
+    throw new Error('Order is empty')
+  }
+}
+
+async function calculateTotal(order) {
+  return order.items.reduce(
+    (total, item) => total + item.price * item.quantity,
+    0
+  )
+}
+```
+
+Both functions operate on the same order and contribute to processing it.
+
+Rather than exposing these operations separately to every caller, we could encapsulate them:
+
+```js
+class OrderService {
+  validate(order) {
+    if (!order.items.length) {
+      throw new Error('Order is empty')
+    }
+  }
+
+  calculateTotal(order) {
+    return order.items.reduce(
+      (total, item) => total + item.price * item.quantity,
+      0
+    )
+  }
+
+  process(order) {
+    this.validate(order)
+    return this.calculateTotal(order)
+  }
+}
+```
+
+Now callers only need to invoke process(), while the service handles validation and calculation internally.
+
+This improves cohesion by grouping related operations and provides a simpler interface.
+
+The main benefit of using this approach is that callers no longer need to understand how those functions work together.
+
+### When Should We Separate Functionality?
+
+Sometimes obeying the Single Responsibility Principle and separating functionality reduces the overall complexity of the system.
+
+Consider a service that processes orders, sends emails, generates reports, and manages user authentication. Although these operations might be used together, they represent different responsibilities. Combining them creates a module that knows too much about unrelated parts of the system.
+
+Instead, we could separate them:
+
+```js
+class OrderService {
+  constructor(notificationService) {
+    this.notifications = notificationService
+  }
+
+  async process(order) {
+    // Process the order
+    await this.notifications.sendOrderConfirmation(order)
+  }
+}
+
+class NotificationService {
+  async sendOrderConfirmation(order) {
+    // Send confirmation email
+  }
+}
+```
+
+Now, order processing and notification delivery have distinct responsibilities. The order service depends on the notification service, but it doesn’t need to understand how emails are delivered. This reduces coupling to notification implementation details and allows either component to evolve more independently.
+
+## Designing Twice
+
+It’s unlikely that your first design for a software system will be the best one. Software design involves making tradeoffs, and it’s difficult to recognize the weaknesses of an approach without considering alternatives. Rather than immediately implementing the first solution that comes to mind, we should explore at least two different designs and compare their strengths and weaknesses.
+
+This doesn’t mean writing the same code twice, but thinking through different ways to structure it. Even when one approach seems obvious, considering another can reveal opportunities to simplify the interface, reduce dependencies, or improve maintainability.
+
+I’ve found this principle particularly relevant when working with AI coding agents. It’s easy to describe a feature, accept the first implementation an agent generates, and move on once the code works. However, the generated solution might introduce unnecessary abstractions, tightly coupled components, or design decisions that make future changes more difficult.
+
+Instead of immediately asking an agent to implement a feature, we can use it to explore different designs. For example, we might ask it to propose two approaches, explain their tradeoffs, and identify potential maintenance problems before generating the implementation. This shifts our role from simply reviewing generated code to making deliberate architectural decisions.
+
+### Comparing Alternative Designs
+
+Consider an application that supports multiple notification channels, such as email, SMS, and push notifications. One approach is to handle everything in a single function.
+
+```js
+async function sendNotification(type, message, recipient) {
+  switch (type) {
+    case 'email':
+      return emailService.send(recipient, message)
+    case 'sms':
+      return smsService.send(recipient, message)
+    case 'push':
+      return pushService.send(recipient, message)
+    default:
+      throw new Error('Unsupported notification type')
+  }
+}
+```
+
+This works well for a small application, but introducing more providers or provider-specific requirements could make the function increasingly complicated. An alternative is to separate the implementations behind a common interface.
+
+```js
+class NotificationService {
+  constructor(providers) {
+    this.providers = providers
+  }
+
+  async send(type, message, recipient) {
+    const provider = this.providers[type]
+
+    if (!provider) {
+      throw new Error('Unsupported notification type')
+    }
+
+    return provider.send(recipient, message)
+  }
+}
+```
+
+Now each provider implements its own send() method, and the notification service simply selects the appropriate implementation. This makes adding new providers easier, but it also introduces additional abstractions that might be unnecessary for a small application.
+
+Neither approach is inherently better. The first favors simplicity, while the second offers greater flexibility. The important thing is understanding these tradeoffs before choosing an implementation.
+
+## Writing Good Comments
+
+There’s a common belief among developers that good code should be self-documenting, and that needing comments is a sign of poorly written code. Descriptive names and simple implementations can make code easier to understand, but they can’t always communicate why certain decisions were made or what assumptions an implementation relies on.
+
+Comments are particularly important for abstraction because they allow team members to understand how to use a module without reading its implementation. Without sufficient documentation, they might need to inspect the underlying code to understand its behaviour, defeating the purpose of hiding complexity behind a simple interface.
+
+Some engineers today argue for removing comments entirely, claiming that humans rarely read code, comments become stale quickly, and AI agents sometimes use them to justify sloppy code. I still prefer having comments because I do read the code occasionally, and they often clarify complex implementations. I also like the IntelliSense quick-info that pops up when you hover over a well-commented function, giving you its signature and what it does at a glance.
+
+### Comments Should Explain What the Code Doesn’t
+
+A common mistake is writing comments that simply repeat what the code already communicates.
+
+For example:
+
+```text
+// Check if the user is an admin
+if (user.role === "admin") {
+  allowAccess();
+}
+```
+
+The comment doesn’t provide any additional information because the condition is already obvious. A more useful comment would explain a decision that isn’t immediately apparent from the implementation.
+
+```text
+/* Admin access bypasses subscription checks
+because internal accounts aren't associated with billing plans. */
+if (user.role === "admin") {
+  allowAccess();
+}
+```
+
+Now the comment explains the reasoning behind the behavior rather than describing the condition itself. This becomes particularly useful when another developer needs to modify the authorization logic, since the reason for the exception might not otherwise be obvious.
+
+The truth is that it’s highly unlikely you’ll write comments by hand, since AI does most of the coding, but knowing a few best practices for good comments can help you spot when your agent produces poor ones.
+
+## Consistency in Software Design
+
+Consistency is one of the simplest ways to reduce complexity in a codebase. When similar things are implemented in similar ways, understanding one part of the system makes it easier to understand others. This applies to naming conventions, coding styles, error handling, interfaces, and how modules are organized.
+
+For example, imagine a codebase where some services throw exceptions when an operation fails, while others return null or an error object. Without a consistent convention, you have to inspect each service to understand how failures are handled. Establishing a common approach makes the system more predictable and reduces the chances of making incorrect assumptions.
+
+### Maintaining Consistency
+
+Maintaining consistency becomes harder as a project grows, especially when multiple people contribute to the codebase. One way to address this is by establishing coding standards early and automating their enforcement.
+
+In JavaScript projects, tools like **ESLint and Prettier** help enforce coding styles and formatting conventions, while **Husky and lint-staged** can run these checks automatically before commits. Similarly, C# projects can use .editorconfig, Roslyn analyzers, and dotnet format to maintain consistent coding conventions.
+
+Setting this up at the start of a project is usually worth it, linking back to **strategic programming**. Rather than focusing solely on shipping features, we invest some time upfront in practices that reduce long‑term complexity. The initial setup may seem unnecessary, but it prevents inconsistencies from accumulating as the codebase grows.
+
+Another important aspect of consistency is **following established patterns and conventions within a codebase**. Before introducing a new approach, check how similar problems have already been solved. Even if you believe you have a better solution, using a different pattern for the same problem can make the system harder to understand. Unless the improvement is significant enough to justify updating existing implementations, it’s usually better to follow the established convention.
+
+However, consistency goes beyond formatting. Architectural conventions, such as how errors are handled or how modules communicate, require documentation and code reviews. It’s also important not to impose the same pattern onto unrelated problems simply for the sake of consistency.
+
+### Designing for Performance
+
+Performance and clean software design are often treated as competing priorities. We sometimes introduce complicated optimizations to make code faster, sacrificing readability and maintainability in the process. However, simple designs are often naturally efficient because they avoid unnecessary operations, redundant computations, and excessive dependencies.
+
+The challenge is finding the right balance. Optimizing every operation introduces unnecessary complexity, while completely ignoring performance can lead to inefficiencies that become difficult to address later. A better approach is to design for reasonable efficiency from the beginning, paying attention to expensive operations such as database queries, network requests, and disk I/O.
+
+## Measure Before Optimizing
+
+One important principle is to **measure performance before making changes**. It’s easy to assume that a particular function or database query is responsible for slowing down an application, but intuition isn’t always reliable. Optimizing the wrong part of a system wastes time and can introduce complexity without producing any noticeable improvement.
+
+For example, imagine an API endpoint that takes two seconds to respond. We might assume the problem is an inefficient loop and spend time rewriting it, only to discover that most of the response time comes from database queries or external API calls.
+
+Instead, we should use profiling, logging, and performance monitoring to identify where the application spends most of its time. These measurements also provide a baseline for comparing performance before and after optimization. If a change doesn’t produce a meaningful improvement, there’s little reason to retain the additional complexity it introduces.
+
+So the next time you feel the strong urge to rewrite your entire backend in Rust because the whole industry seems to be porting their services to Rust, remember that the bottleneck may not be just the language. Inspect and measure before deciding.
+
+### Design Around the Critical Path
+
+Once we’ve identified a performance bottleneck, the next step is to simplify the **critical path**, which is the sequence of operations that has the greatest impact on the system’s performance.
+
+Consider an endpoint that retrieves a list of orders and their associated customers.
+
+```js
+const orders = await db.order.findMany()
+
+for (const order of orders) {
+  order.customer = await db.customer.findUnique({
+    where: { id: order.customerId },
+  })
+}
+```
+
+This implementation makes an additional database query for every order, creating the infamous N+1 query problem. As the number of orders increases, the endpoint performs increasingly more database operations.
+
+A better approach is to retrieve the related data in a single database operation, where supported by the ORM.
+
+```js
+const orders = await db.order.findMany({
+  include: {
+    customer: true,
+  },
+})
+```
+
+The second implementation is simpler and avoids repeatedly requesting related data. The ORM may use joins or batched queries internally, but the important improvement is reducing unnecessary database round trips.
+
+This illustrates how improving performance doesn’t always require complicated optimizations. Sometimes it comes from eliminating unnecessary work through a better design.
+
+### Simplicity and Performance
+
+When optimizing a critical path, we should minimize unnecessary operations while keeping the code understandable. This may involve choosing a better data structure, reducing repeated calculations, caching expensive results, or eliminating redundant calls.
+
+Not every optimization is worthwhile. Caching can boost performance but brings concerns such as invalidation, stale data, and extra state management. If the current implementation already satisfies performance requirements, that added complexity isn’t justified.
+
+The important thing is to make performance decisions based on actual measurements rather than assumptions or trends. Clean design and high performance aren’t mutually exclusive; often, simplifying the operations that matter most improves both.
+
+## Conclusion
+
+This book was written before the AI age, but most of its lessons remain valuable today, even as AI does more of the coding. It has become even more important for engineers to understand what good software design and code look like to properly steer these agents.
+
+Thinking about complexity and how to reduce it helps you see the tradeoffs between design patterns and pick the one that fits your problem.
+
+If you haven’t read it yet, I recommend grabbing a copy. It changed how I think about software design and how I review the code AI agents generate.
