@@ -42,7 +42,12 @@ const {
 
 const siteOrigin = resolveSiteOrigin(Astro.site)
 const projectUrl = new URL(Astro.url.pathname, siteOrigin).toString()
-const ogImagePath = `/og/projects/${project.id}.png`
+const hasRasterCover = coverImage.format !== 'svg'
+const ogImagePath = hasRasterCover
+  ? coverImage.src
+  : `/og/projects/${project.id}.png`
+const ogImageWidth = hasRasterCover ? coverImage.width : 1200
+const ogImageHeight = hasRasterCover ? coverImage.height : 630
 const projectJsonLd = [
   buildCreativeWorkJsonLd(siteOrigin, {
     url: projectUrl,
@@ -68,6 +73,8 @@ const projectJsonLd = [
   description={summary}
   ogImage={ogImagePath}
   ogImageAlt={coverAlt}
+  ogImageWidth={ogImageWidth}
+  ogImageHeight={ogImageHeight}
   jsonLd={projectJsonLd}
   markdownUrl={`/projects/${project.id}.md`}
 >
