@@ -210,7 +210,7 @@ function buildSystemPrompt(hasCodeBlocks) {
 Return ONLY:
 <metadata>
 {
-  "description": "1 sentence (120-160 chars) for SEO/RSS/cards; no title duplicate. Match post voice (first-person for personal posts, direct for guides); no third-person meta ('The author...', 'A developer recounts...').",
+  "description": "1 sentence (120-160 chars) ending with a period, for SEO/RSS/cards; no title duplicate. Match post voice (first-person for personal posts, direct for guides); no third-person meta ('The author...', 'A developer recounts...'). Be specific (name the tool/subject) and avoid em-dash lists ('— covering X, Y, Z') or clichés ('A closer look at', 'Timeless', 'An essential guide', 'A comprehensive guide', 'A practical walkthrough').",
   "seoTitle": null,
   "tags": ["1-3 tags strictly from allowed list"]
 }
