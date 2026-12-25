@@ -65,9 +65,10 @@ const {
 
 const siteOrigin = resolveSiteOrigin(Astro.site)
 const postUrl = new URL(Astro.url.pathname, siteOrigin).toString()
-const ogImagePath = `/og/blog/${post.id}.png`
-const ogImageUrl = new URL(ogImagePath, siteOrigin).toString()
+const fallbackOgImagePath = `/og/blog/${post.id}.png`
+const fallbackOgImageUrl = new URL(fallbackOgImagePath, siteOrigin).toString()
 const bodyImageUrl = extractFirstMarkdownImage(post.body, siteOrigin)
+const ogImagePath = bodyImageUrl ?? fallbackOgImagePath
 const wordCount = countMarkdownWords(post.body)
 const preconnectUrls = post.body?.includes('cdn-images-1.medium.com')
   ? ['https://cdn-images-1.medium.com']
@@ -81,7 +82,9 @@ const articleJsonLd = [
     pubDate,
     updatedDate,
     tags,
-    images: bodyImageUrl ? [ogImageUrl, bodyImageUrl] : [ogImageUrl],
+    images: bodyImageUrl
+      ? [bodyImageUrl, fallbackOgImageUrl]
+      : [fallbackOgImageUrl],
     wordCount,
     audioUrl,
     audioDuration,
@@ -100,6 +103,8 @@ const articleJsonLd = [
   description={description}
   ogImage={ogImagePath}
   ogImageAlt={title}
+  ogImageWidth={bodyImageUrl ? null : 1200}
+  ogImageHeight={bodyImageUrl ? null : 630}
   ogType="article"
   article={{
     publishedTime: pubDate.toISOString(),
