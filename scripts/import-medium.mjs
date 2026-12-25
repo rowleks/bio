@@ -196,7 +196,50 @@ function sanitizeImageAlt(alt) {
     .replace(/</g, '&lt;')
 }
 
-function slugify(text, maxLength = 80) {
+const SLUG_MAX_LENGTH = 60
+const GROQ_ENDPOINT = 'https://api.groq.com/openai/v1/chat/completions'
+const SLUG_AI_MODELS = [
+  'openai/gpt-oss-120b',
+  'qwen/qwen3.8-27b',
+  'openai/gpt-oss-20b',
+]
+const TRAILING_STOP_WORDS = new Set([
+  'a',
+  'an',
+  'and',
+  'are',
+  'at',
+  'be',
+  'but',
+  'by',
+  'can',
+  'every',
+  'for',
+  'from',
+  'in',
+  'is',
+  'of',
+  'on',
+  'or',
+  'should',
+  'that',
+  'the',
+  'this',
+  'to',
+  'will',
+  'with',
+  'your',
+])
+
+function trimTrailingStopWords(slug) {
+  const parts = slug.split('-').filter(Boolean)
+  while (parts.length > 2 && TRAILING_STOP_WORDS.has(parts[parts.length - 1])) {
+    parts.pop()
+  }
+  return parts.join('-')
+}
+
+function slugify(text, maxLength = SLUG_MAX_LENGTH) {
   const full = text
     .toLowerCase()
     .normalize('NFKD')
@@ -208,7 +251,101 @@ function slugify(text, maxLength = 80) {
 
   const sliced = full.slice(0, maxLength)
   const lastDash = sliced.lastIndexOf('-')
-  return (lastDash > 0 ? sliced.slice(0, lastDash) : sliced).replace(/-+$/, '')
+  const trimmed = (lastDash > 0 ? sliced.slice(0, lastDash) : sliced).replace(
+    /-+$/,
+    ''
+  )
+  return trimTrailingStopWords(trimmed)
+}
+
+function normalizeAndValidateAiSlug(raw, maxLength = SLUG_MAX_LENGTH) {
+  if (typeof raw !== 'string') return null
+  const firstLine = raw.trim().split(/\r?\n/)[0] ?? ''
+  const cleaned = firstLine
+    .replace(/^['"`]+|['"`]+$/g, '')
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+
+  if (
+    !cleaned ||
+    cleaned.length < 3 ||
+    cleaned.length > maxLength ||
+    !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(cleaned)
+  ) {
+    return null
+  }
+
+  return trimTrailingStopWords(cleaned)
+}
+
+async function generateAiSlug({
+  title,
+  description,
+  maxLength = SLUG_MAX_LENGTH,
+}) {
+  const apiKey = process.env.GROQ_API_KEY?.trim()
+  if (!apiKey) return null
+
+  const configuredModel = process.env.GROQ_MODEL?.trim()
+  const models = configuredModel
+    ? [configuredModel, ...SLUG_AI_MODELS.filter((m) => m !== configuredModel)]
+    : SLUG_AI_MODELS
+
+  const systemPrompt = [
+    'You generate concise, SEO-friendly URL slugs for blog posts.',
+    `Rules:`,
+    `- Output ONLY the slug (lowercase letters, numbers, and single hyphens). No quotes, no explanation, no extra text.`,
+    `- Maximum ${maxLength} characters, ideally 3 to 6 words.`,
+    '- Keep short, clear titles essentially verbatim (e.g. "Big O Notation" -> big-o-notation).',
+    '- For long titles, drop filler words ("every engineer should know", "everything I learnt from", etc.) and summarize to the core topic without cutting off mid-phrase or ending on a stop word.',
+  ].join('\n')
+
+  const userPrompt = `Title: ${title}\nDescription: ${description || '(none)'}`
+
+  for (const model of models) {
+    try {
+      const response = await fetch(GROQ_ENDPOINT, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0.2,
+          max_tokens: 40,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt },
+          ],
+        }),
+        signal: AbortSignal.timeout(15_000),
+      })
+
+      if (!response.ok) continue
+      const data = await response.json()
+      const content = data?.choices?.[0]?.message?.content
+      const slug = normalizeAndValidateAiSlug(content, maxLength)
+      if (slug) return slug
+    } catch {
+      // Try next model, then fall back to rule-based slugify
+    }
+  }
+
+  return null
+}
+
+async function generateSmartSlug({
+  title,
+  description,
+  maxLength = SLUG_MAX_LENGTH,
+}) {
+  const aiSlug = await generateAiSlug({ title, description, maxLength })
+  if (aiSlug) return aiSlug
+  return slugify(title, maxLength)
 }
 
 function inlineHtmlToMarkdown(html) {
@@ -1080,7 +1217,14 @@ async function processImportedItem(
   const description =
     plainDesc.length > 165 ? `${plainDesc.slice(0, 162).trimEnd()}…` : plainDesc
 
-  const baseSlug = slugify(title) || itemMediumId || 'imported-post'
+  const baseSlug =
+    (await generateSmartSlug({
+      title,
+      description,
+      maxLength: SLUG_MAX_LENGTH,
+    })) ||
+    itemMediumId ||
+    'imported-post'
   const filename = resolveUniqueFilename(baseSlug, itemMediumId, usedFilenames)
   const targetPath = path.join(BLOG_DIR, filename)
 
