@@ -884,10 +884,7 @@
 
 .mono-prose pre.astro-code .line.highlighted.error {
   background-color: rgba(239, 68, 68, 0.25) !important;
-  box-shadow:
-    inset 4px 0 0 oklch(58% 0.24 25),
-    inset 0 1px 0 rgba(239, 68, 68, 0.35),
-    inset 0 -1px 0 rgba(239, 68, 68, 0.35);
+  box-shadow: inset 4px 0 0 oklch(58% 0.24 25);
 }
 
 .mono-prose pre.astro-code .line.highlighted.warning {
