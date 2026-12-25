@@ -30,9 +30,6 @@ interface Props {
   noIndex?: boolean
 }
 
-const TITLE_SUFFIX_MAX_LENGTH = 52
-const SOCIAL_TITLE_SUFFIX_MAX_LENGTH = 65
-
 const {
   title,
   seoTitle,
@@ -51,16 +48,8 @@ const {
 
 const siteOrigin = resolveSiteOrigin(Astro.site)
 const baseTitle = seoTitle ?? title
-const pageTitle = baseTitle
-  ? baseTitle.length <= TITLE_SUFFIX_MAX_LENGTH
-    ? `${baseTitle} — ${siteConfig.name}`
-    : baseTitle
-  : `${siteConfig.name} — ${siteConfig.role}`
-const socialTitle = title
-  ? title.length <= SOCIAL_TITLE_SUFFIX_MAX_LENGTH
-    ? `${title} — ${siteConfig.name}`
-    : title
-  : pageTitle
+const pageTitle = baseTitle ?? `${siteConfig.name} — ${siteConfig.role}`
+const socialTitle = title ?? pageTitle
 const resolvedPageUrl = new URL(Astro.url.pathname, siteOrigin).toString()
 const resolvedOgImage = new URL(ogImage, siteOrigin).toString()
 const resolvedOgImageAlt = ogImageAlt ?? socialTitle
