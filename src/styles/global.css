@@ -311,6 +311,11 @@
     will-change: auto;
   }
 
+  ::view-transition-group(*) {
+    animation-timing-function: var(--ease-calm);
+    animation-duration: 360ms;
+  }
+
   ::view-transition-old(root) {
     animation: mono-fade-out 180ms var(--ease-calm) both;
   }
@@ -370,6 +375,7 @@
     transition: none !important;
   }
 
+  ::view-transition-group(*),
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation: none !important;
