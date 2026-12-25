@@ -27,7 +27,10 @@ const previewStack = stack.slice(0, 3)
   class="group min-w-0"
 >
   <a href={`/projects/${project.id}`} class="block rounded-xs">
-    <div class="aspect-16/10 w-full overflow-hidden border border-hairline bg-canvas-hover transition-colors duration-300 group-hover:border-hairline-strong">
+    <div
+      transition:name={`project-cover-${project.id}`}
+      class="aspect-16/10 w-full overflow-hidden border border-hairline bg-canvas-hover transition-colors duration-300 group-hover:border-hairline-strong"
+    >
       {coverImage.format === 'svg' ? (
         <img
           src={coverImage.src}
@@ -57,7 +60,10 @@ const previewStack = stack.slice(0, 3)
 
     <div class="mt-4">
       <div class="flex items-baseline justify-between gap-4">
-        <HeadingTag class="text-lg font-bold tracking-[-0.02em] text-ink transition-opacity duration-200 group-hover:opacity-75">
+        <HeadingTag
+          transition:name={`project-title-${project.id}`}
+          class="text-lg font-bold tracking-[-0.02em] text-ink transition-opacity duration-200 group-hover:opacity-75"
+        >
           {title}
         </HeadingTag>
         <span class="shrink-0 text-xs font-medium text-ink-faint">{year}</span>
