@@ -31,7 +31,7 @@ function bindGlobalListeners(): void {
  * inside `.mono-prose` containers. Opens a compact menu with Copy code and
  * Wrap/Unwrap lines options. Safe to re-run on `astro:page-load`.
  */
-export function initCodeCopy(): void {
+export function initCodeBlockActions(): void {
   const blocks = document.querySelectorAll<HTMLPreElement>(
     '.mono-prose pre.astro-code'
   )
@@ -43,8 +43,8 @@ export function initCodeCopy(): void {
     'flex w-full cursor-pointer items-center gap-2 rounded-xs px-2.5 py-1.5 text-left font-mono text-xs text-ink-muted transition-colors duration-150 hover:bg-surface-hover hover:text-ink'
 
   for (const pre of blocks) {
-    if (pre.dataset.copyBound === 'true') continue
-    pre.dataset.copyBound = 'true'
+    if (pre.dataset.actionsBound === 'true') continue
+    pre.dataset.actionsBound = 'true'
 
     const existingWrapper = pre.closest<HTMLElement>('.code-block-wrapper')
     const header = existingWrapper?.classList.contains(

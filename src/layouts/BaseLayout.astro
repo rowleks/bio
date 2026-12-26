@@ -215,11 +215,11 @@ const serializedJsonLd = jsonLdPayload
 
     <script>
       import { initReveal } from '@/scripts/reveal'
-      import { initCodeCopy } from '@/scripts/code-copy'
+      import { initCodeBlockActions } from '@/scripts/code-block-actions'
 
       document.addEventListener('astro:page-load', () => {
         initReveal()
-        initCodeCopy()
+        initCodeBlockActions()
       })
     </script>
   </body>
