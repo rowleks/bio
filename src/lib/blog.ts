@@ -1,14 +1,13 @@
 import { getCollection } from 'astro:content'
 import { XMLParser } from 'fast-xml-parser'
 import { siteConfig } from '@/config/site'
+import { cleanMediumUrl, extractMediumId } from '@/lib/medium'
+import { normalizeTags } from '@/lib/tags'
 import {
-  cleanMediumUrl,
   estimateReadingTime,
-  extractMediumId,
   normalizeTitle,
   parseDateOrNow,
-} from '@/lib/medium'
-import { normalizeTags } from '@/lib/tags'
+} from '@/lib/utils'
 
 export interface UnifiedPost {
   id: string
