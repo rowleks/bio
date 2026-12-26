@@ -105,8 +105,6 @@ export function initCodeCopy(): void {
       </svg>
       <span class="code-wrap-label">Unwrap lines</span>
     `
-    const wrapLabel =
-      wrapItem.querySelector<HTMLSpanElement>('.code-wrap-label')
 
     const closeMenu = () => {
       menu.hidden = true
@@ -158,15 +156,23 @@ export function initCodeCopy(): void {
     })
 
     wrapItem.addEventListener('click', () => {
-      const currentlyWrapped = pre.dataset.wrapped !== 'false'
-      if (currentlyWrapped) {
-        pre.dataset.wrapped = 'false'
-        wrapItem.setAttribute('aria-checked', 'false')
-        if (wrapLabel) wrapLabel.textContent = 'Wrap lines'
-      } else {
-        delete pre.dataset.wrapped
-        wrapItem.setAttribute('aria-checked', 'true')
-        if (wrapLabel) wrapLabel.textContent = 'Unwrap lines'
+      const nextWrapped = pre.dataset.wrapped === 'false'
+      for (const block of blocks) {
+        if (nextWrapped) {
+          delete block.dataset.wrapped
+        } else {
+          block.dataset.wrapped = 'false'
+        }
+      }
+      const allWrapItems = document.querySelectorAll<HTMLButtonElement>(
+        '.mono-prose .code-block-actions button[role="menuitemcheckbox"]'
+      )
+      for (const item of allWrapItems) {
+        item.setAttribute('aria-checked', String(nextWrapped))
+        const label = item.querySelector<HTMLSpanElement>('.code-wrap-label')
+        if (label) {
+          label.textContent = nextWrapped ? 'Unwrap lines' : 'Wrap lines'
+        }
       }
       closeMenu()
     })

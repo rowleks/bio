@@ -736,6 +736,12 @@
   word-break: normal !important;
 }
 
+.mono-prose pre.astro-code[data-wrapped='false'] code {
+  display: block;
+  width: fit-content;
+  min-width: 100%;
+}
+
 .mono-prose .code-block-wrapper--titled {
   margin-top: 1.5em;
   margin-bottom: 1.5em;
