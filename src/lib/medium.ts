@@ -1,9 +1,3 @@
-export function estimateReadingTime(text: string): string {
-  const words = text.trim().split(/\s+/).filter(Boolean).length
-  const minutes = Math.max(2, Math.ceil(words / 265))
-  return `${minutes} min read`
-}
-
 export function cleanMediumUrl(url: string): string {
   try {
     const parsed = new URL(url)
@@ -17,15 +11,6 @@ export function cleanMediumUrl(url: string): string {
   }
 }
 
-export function normalizeTitle(title: string): string {
-  return title
-    .replace(/[“”]/g, '"')
-    .replace(/[‘’]/g, "'")
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase()
-}
-
 export function extractMediumId(url: string): string | null {
   try {
     const pathname = new URL(url).pathname.replace(/\/+$/, '')
@@ -34,9 +19,4 @@ export function extractMediumId(url: string): string | null {
   } catch {
     return null
   }
-}
-
-export function parseDateOrNow(raw?: string): Date {
-  const parsed = raw ? new Date(raw) : new Date()
-  return Number.isNaN(parsed.getTime()) ? new Date() : parsed
 }

@@ -35,6 +35,7 @@ Before creating a git commit, complete all of the following steps in order:
    - Avoid arbitrary or misspelled utility classes that trigger Tailwind CSS warnings or fail to generate styles.
 
 5. **Commit via Git Hooks (Do Not Bypass)**
+   - Before the first `git commit` in a remote session, run `gh auth status` once so Git uses the connected GitHub account's author identity instead of the default VM author.
    - Stage your files and run `git commit`.
    - Husky's `.husky/pre-commit` hook runs `pnpm exec lint-staged`, which runs `prettier --write` on staged files.
    - Never pass `--no-verify` to `git commit` unless the user explicitly instructs you to.
