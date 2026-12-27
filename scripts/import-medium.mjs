@@ -2,13 +2,9 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import { XMLParser } from 'fast-xml-parser'
 import { siteConfig } from '../src/config/site.ts'
-import {
-  cleanMediumUrl,
-  estimateReadingTime,
-  extractMediumId,
-  normalizeTitle,
-} from '../src/lib/medium.ts'
+import { cleanMediumUrl, extractMediumId } from '../src/lib/medium.ts'
 import { normalizeTags } from '../src/lib/tags.ts'
+import { estimateReadingTime, normalizeTitle } from '../src/lib/utils.ts'
 
 const ROOT = process.cwd()
 const BLOG_DIR = path.join(ROOT, 'src', 'content', 'blog')
