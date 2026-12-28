@@ -8,6 +8,7 @@ export const BLOG_TAGS = [
   'JavaScript',
   'Linux',
   'Security',
+  'System Design',
   'Tooling',
   'Web',
 ] as const
@@ -63,6 +64,11 @@ const TAG_RULES: ReadonlyArray<{ tag: BlogTag; pattern: RegExp }> = [
     tag: 'Career',
     pattern:
       /\b(career|motivation|psychology|mindset|learning|productivity)\b/i,
+  },
+  {
+    tag: 'System Design',
+    pattern:
+      /\b(system design|systems design|distributed systems?|scalability|scalable|high availability|fault toleran\w*|idempoten\w*|outbox|message queue|event driven|microservices?|load balanc\w*|rate limit\w*|caching|sharding|replication|consistency|reliability|software design|software architecture)\b/i,
   },
   {
     tag: 'Engineering',
