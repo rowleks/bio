@@ -874,6 +874,9 @@
   position: relative;
   display: inline-block;
   width: calc(100% + var(--pre-pl) + var(--pre-pr));
+  min-height: 1.65em;
+  min-height: 1lh;
+  vertical-align: top;
   margin: 0 calc(-1 * var(--pre-pr)) 0 calc(-1 * var(--pre-pl));
   padding: 0 var(--pre-pr) 0 var(--pre-pl);
 }
