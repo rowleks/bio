@@ -6,7 +6,7 @@ pubDate: 2026-12-28T19:19:44Z
 updatedDate: 2026-12-28T19:19:44Z
 tags: ['Backend', 'Web', 'Tooling']
 readingTime: '16 min read'
-featured: false
+featured: true
 source: 'local'
 canonicalUrl: 'https://medium.com/@rowleks/understanding-webhooks-part-2-building-a-production-ready-webhook-publisher-b1ddc90406d6'
 ---
@@ -154,7 +154,7 @@ Every outgoing webhook request should have a timeout so a subscriber that accept
 
 We can easily implement this with `AbortSignal.timeout()` in `fetch` to limit a request’s duration. With Axios, the same behavior is achieved via the `timeout` option; for example, `timeout: 5000` aborts the request after five seconds.
 
-```js
+```js title="delivery.js"
 async function sendWebhook(url, payload, secret) {
   const rawBody = JSON.stringify(payload)
   const timestamp = Math.floor(Date.now() / 1000)
@@ -167,8 +167,8 @@ async function sendWebhook(url, payload, secret) {
       'X-Webhook-Signature': signature,
     },
     body: rawBody,
-    signal: AbortSignal.timeout(5000),
-    redirect: 'error',
+    signal: AbortSignal.timeout(5000), // [!code highlight]
+    redirect: 'error', // [!code highlight]
   })
 
   if (!response.ok) {
@@ -191,7 +191,7 @@ On the other hand, retrying the request continuously without any delay could mak
 
 We can solve this using BullMQ’s built-in retry mechanism.
 
-```js
+```js title="queue.js"
 const { Queue } = require('bullmq')
 
 const deliveryQueue = new Queue('webhook-deliveries', {
@@ -230,8 +230,9 @@ A reasonable starting policy is:
 
 Let’s modify our delivery function to classify these responses.
 
-```js
-const { UnrecoverableError } = require('bullmq')
+{/* prettier-ignore */}
+```js title="delivery.js"
+const { UnrecoverableError } = require('bullmq') // [!code ++]
 
 async function sendWebhook(url, payload, secret) {
   const rawBody = JSON.stringify(payload)
@@ -249,20 +250,20 @@ async function sendWebhook(url, payload, secret) {
     redirect: 'error',
   })
 
-  if (response.ok) {
-    return response
-  }
+  if (response.ok) { // [!code ++]
+    return response // [!code ++]
+  } // [!code ++]
 
-  const retryable =
-    response.status === 408 || response.status === 429 || response.status >= 500
+  const retryable = // [!code ++]
+    response.status === 408 || response.status === 429 || response.status >= 500 // [!code ++]
 
-  if (!retryable) {
-    throw new UnrecoverableError(
-      `Permanent delivery failure: ${response.status}`
-    )
-  }
+  if (!retryable) { // [!code ++]
+    throw new UnrecoverableError( // [!code ++]
+      `Permanent delivery failure: ${response.status}` // [!code ++]
+    ) // [!code ++]
+  } // [!code ++]
 
-  throw new Error(`Temporary delivery failure: ${response.status}`)
+  throw new Error(`Temporary delivery failure: ${response.status}`) // [!code ++]
 }
 
 module.exports = { sendWebhook }
@@ -346,7 +347,7 @@ One customer’s failing integration shouldn’t degrade webhook delivery for ev
 
 BullMQ lets us configure the number of jobs a worker can process concurrently.
 
-```js
+```js title="worker.js"
 const { Worker } = require('bullmq')
 
 const worker = new Worker(
@@ -359,7 +360,7 @@ const worker = new Worker(
       host: 'localhost',
       port: 6379,
     },
-    concurrency: 20,
+    concurrency: 20, // [!code highlight]
   }
 )
 ```
@@ -439,13 +440,13 @@ Let’s consider this scenario: A customer successfully places an order, and our
 
 Our implementation might look something like this:
 
-```js
+```js title="order.service.js"
 async function createOrder(data) {
   const order = await db.order.create({
     data,
   })
 
-  await enqueueDeliveries(db, deliveryQueue, 'order.created', order)
+  await enqueueDeliveries(db, deliveryQueue, 'order.created', order) // [!code warning]
 
   return order
 }
@@ -467,15 +468,16 @@ A PostgreSQL transaction can atomically update multiple PostgreSQL tables. It ca
 
 For example:
 
-```text
+{/* prettier-ignore */}
+```js
 await db.$transaction(async (tx) => {
   await tx.order.create({
     data: orderData,
   })
 
-  await deliveryQueue.add('deliver', {
-    event: 'order.created',
-  })
+  await deliveryQueue.add('deliver', { // [!code error]
+    event: 'order.created', // [!code error]
+  }) // [!code error]
 })
 ```
 
@@ -507,7 +509,8 @@ const outboxEvent = {
 
 The updated `createOrder` function becomes:
 
-```js
+{/* prettier-ignore */}
+```js title="order.service.js"
 const crypto = require('crypto')
 
 async function createOrder(orderData) {
@@ -516,18 +519,18 @@ async function createOrder(orderData) {
       data: orderData,
     })
 
-    await tx.outboxEvent.create({
-      data: {
-        id: `evt_${crypto.randomUUID()}`,
-        eventType: 'order.created',
-        aggregateId: order.id,
-        payload: {
-          orderId: order.id,
-          customerId: order.customerId,
-        },
-        status: 'PENDING',
-      },
-    })
+    await tx.outboxEvent.create({ // [!code ++]
+      data: { // [!code ++]
+        id: `evt_${crypto.randomUUID()}`, // [!code ++]
+        eventType: 'order.created', // [!code ++]
+        aggregateId: order.id, // [!code ++]
+        payload: { // [!code ++]
+          orderId: order.id, // [!code ++]
+          customerId: order.customerId, // [!code ++]
+        }, // [!code ++]
+        status: 'PENDING', // [!code ++]
+      }, // [!code ++]
+    }) // [!code ++]
 
     return order
   })
@@ -627,8 +630,8 @@ To support idempotency, every retry should preserve the original event ID. We ca
 ```js
 const headers = {
   'Content-Type': 'application/json',
-  'X-Webhook-Event-Id': event.id,
-  'X-Webhook-Delivery-Id': delivery.id,
+  'X-Webhook-Event-Id': event.id, // [!code highlight]
+  'X-Webhook-Delivery-Id': delivery.id, // [!code highlight]
 }
 ```
 
@@ -650,7 +653,7 @@ However, the consumer could receive `order.shipped` before `order.paid` if the l
 
 One way to handle this is by including a version number in the event payload.
 
-```json
+```json {6}
 {
   "id": "evt_123",
   "type": "order.shipped",
