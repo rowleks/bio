@@ -250,20 +250,20 @@ async function sendWebhook(url, payload, secret) {
     redirect: 'error',
   })
 
-  if (response.ok) { // [!code ++]
-    return response // [!code ++]
-  } // [!code ++]
+  if (response.ok) { // [!code ++:14]
+    return response
+  }
 
-  const retryable = // [!code ++]
-    response.status === 408 || response.status === 429 || response.status >= 500 // [!code ++]
+  const retryable =
+    response.status === 408 || response.status === 429 || response.status >= 500
 
-  if (!retryable) { // [!code ++]
-    throw new UnrecoverableError( // [!code ++]
-      `Permanent delivery failure: ${response.status}` // [!code ++]
-    ) // [!code ++]
-  } // [!code ++]
+  if (!retryable) {
+    throw new UnrecoverableError(
+      `Permanent delivery failure: ${response.status}`
+    )
+  }
 
-  throw new Error(`Temporary delivery failure: ${response.status}`) // [!code ++]
+  throw new Error(`Temporary delivery failure: ${response.status}`)
 }
 
 module.exports = { sendWebhook }
@@ -519,18 +519,18 @@ async function createOrder(orderData) {
       data: orderData,
     })
 
-    await tx.outboxEvent.create({ // [!code ++]
-      data: { // [!code ++]
-        id: `evt_${crypto.randomUUID()}`, // [!code ++]
-        eventType: 'order.created', // [!code ++]
-        aggregateId: order.id, // [!code ++]
-        payload: { // [!code ++]
-          orderId: order.id, // [!code ++]
-          customerId: order.customerId, // [!code ++]
-        }, // [!code ++]
-        status: 'PENDING', // [!code ++]
-      }, // [!code ++]
-    }) // [!code ++]
+    await tx.outboxEvent.create({ // [!code ++:12]
+      data: {
+        id: `evt_${crypto.randomUUID()}`,
+        eventType: 'order.created',
+        aggregateId: order.id,
+        payload: {
+          orderId: order.id,
+          customerId: order.customerId,
+        },
+        status: 'PENDING',
+      },
+    })
 
     return order
   })
