@@ -22,6 +22,7 @@ const LOCAL_AUDIO_DIR = path.join(ROOT, 'public', 'audio')
 const LOCAL_CUES_DIR = path.join(ROOT, 'public', 'audio-cues')
 
 const DEFAULT_VOICE = 'en-US-AndrewNeural'
+const DEFAULT_AZURE_VOICE = 'en-US-EchoTurboMultilingualNeural'
 const MAX_CHUNK_CHARS = 2400
 const CHUNK_CONCURRENCY = 3
 const AZURE_CHUNK_CONCURRENCY = 1
@@ -1042,6 +1043,12 @@ async function main() {
   await loadEnvFile()
 
   const azureConfig = getAzureConfig()
+  const effectiveVoice =
+    rawVoiceArg !== undefined
+      ? voiceArg
+      : azureConfig
+        ? process.env.AZURE_SPEECH_VOICE?.trim() || DEFAULT_AZURE_VOICE
+        : DEFAULT_VOICE
   const providerLabel = azureConfig ? 'Azure Speech' : 'Edge TTS'
 
   const r2 = isLocalOnly || isCuesOnly ? null : createR2Client()
@@ -1127,13 +1134,13 @@ async function main() {
     }
 
     console.log(
-      `${isCuesOnly ? 'Generating cues' : 'Generating WebM audio'} for ${file} (${providerLabel}, ${voiceArg}, ${codeCueCount} code cue(s))...`
+      `${isCuesOnly ? 'Generating cues' : 'Generating WebM audio'} for ${file} (${providerLabel}, ${effectiveVoice}, ${codeCueCount} code cue(s))...`
     )
     const {
       chunkBuffers,
       cues,
       durationSeconds: synthDurationSeconds,
-    } = await synthesizeArticleMp3(script, voiceArg, azureConfig)
+    } = await synthesizeArticleMp3(script, effectiveVoice, azureConfig)
 
     if (isCuesOnly) {
       await writeCuesFile(slug, synthDurationSeconds, cues)
