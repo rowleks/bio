@@ -8,8 +8,8 @@ readingTime: '3 min read'
 featured: false
 source: 'local'
 canonicalUrl: 'https://medium.com/@rowleks/understanding-callback-functions-in-javascript-84d9aeeb0707'
-audioUrl: 'https://media.rowlandmomoh.com/blog/understanding-callback-functions-in-javascript.c54b6953.webm'
-audioDuration: '5:02'
+audioUrl: 'https://media.rowlandmomoh.com/blog/understanding-callback-functions-in-javascript.c6099d5b.webm'
+audioDuration: '5:00'
 ---
 
 ![Callback functions in JavaScript](https://cdn-images-1.medium.com/max/800/1*8igIv8aN5aBFkQfY8rlSqg.jpeg)
@@ -44,9 +44,9 @@ runCallback(greet) // Output: Hello, Rowland
 In this code, the `greet` function is the callback, passed as an argument to `runCallback` and executed inside it.
 
 > **Important Note:**
-
+>
 > When passing the function as a callback, you pass its **reference** by _not_ including parentheses like this; `runCallback(greet)`.
-
+>
 > Adding parentheses as in `runCallback(greet())` would execute `greet` immediately and pass its _returned value_ (which would be `undefined` in this case) as the argument, which is incorrect for a callback.
 
 ### Ways of Writing Callback Functions

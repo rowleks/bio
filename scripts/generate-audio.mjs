@@ -292,6 +292,10 @@ function mdxToSpeechScript(title, mdxBody) {
   text = text.replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
   text = text.replace(/<!--[\s\S]*?-->/g, '')
   text = text.replace(/!\[[^\]]*\]\([^)]*\)/g, '') // images
+  // Preserve angle-bracket placeholders inside inline code (e.g. `<Username>`) before HTML stripping
+  text = text.replace(/`([^`\r\n]*<[^`\r\n]+>[^`\r\n]*)`/g, (_, code) =>
+    code.replace(/<([A-Za-z][A-Za-z0-9_-]*)>/g, '$1')
+  )
   text = text.replace(/<[^>]+>/g, ' ')
 
   // Convert links [label](url) -> label (or spoken cue when label is a raw URL); replace bare URLs
@@ -333,7 +337,17 @@ function mdxToSpeechScript(title, mdxBody) {
     .replace(/&gt;/g, ' greater than ')
     .replace(/&amp;/g, ' and ')
     .replace(/&/g, ' and ')
+    .replace(/(?:=>|->)/g, ' to ')
     .replace(/[<>]/g, ' ')
+    .replace(/\be\.g\./gi, 'for example')
+    .replace(/\bi\.e\./gi, 'that is')
+    .replace(/\betc\./gi, 'etcetera')
+    .replace(/\bvs\.?(?=\s|$)/gi, 'versus')
+    .replace(/\b(\d+(?:\.\d+)?)\s*ms\b/g, '$1 milliseconds')
+    .replace(/\b(\d+(?:\.\d+)?)\s*KB\b/g, '$1 kilobytes')
+    .replace(/\b(\d+(?:\.\d+)?)\s*MB\b/g, '$1 megabytes')
+    .replace(/\b(\d+(?:\.\d+)?)\s*GB\b/g, '$1 gigabytes')
+    .replace(/\b(\d+(?:\.\d+)?)\s*TB\b/g, '$1 terabytes')
     .replace(/\s*×\s*/g, ' times ')
     .replace(/\s*→\s*/g, ' to ')
     .replace(/\s*[—–]\s*/g, ', ')
@@ -450,13 +464,20 @@ async function probeDurationSeconds(
   return durationSeconds
 }
 
-function extractCuesFromMetadata(metadataItems, offsetSeconds) {
+function extractCuesFromMetadata(
+  metadataItems,
+  offsetSeconds,
+  sourceText = ''
+) {
   const cues = []
   let wordAcc = null
+  let pendingPrefix = ''
+  let sourceCursor = 0
 
   const flushWords = () => {
     if (!wordAcc || !wordAcc.text.trim()) {
       wordAcc = null
+      pendingPrefix = ''
       return
     }
     const startSec = Number((offsetSeconds + wordAcc.startSec).toFixed(2))
@@ -467,6 +488,46 @@ function extractCuesFromMetadata(metadataItems, offsetSeconds) {
       text: wordAcc.text.trim(),
     })
     wordAcc = null
+    pendingPrefix = ''
+  }
+
+  const normalizeApostrophe = (s) => s.replace(/['’]/g, "'").toLowerCase()
+
+  const advanceSourceAndCheckBreak = (word) => {
+    if (!sourceText || sourceCursor >= sourceText.length) return false
+    const needle = normalizeApostrophe(word)
+    if (!needle) return false
+    const windowEnd = Math.min(sourceText.length, sourceCursor + 160)
+    const slice = sourceText.slice(sourceCursor, windowEnd)
+    const normSlice = normalizeApostrophe(slice)
+    const idx = normSlice.indexOf(needle)
+    if (idx === -1) return false
+    const gap = slice.slice(0, idx)
+    sourceCursor += idx + word.length
+    return /\n/.test(gap)
+  }
+
+  const ABBREV_END_RE =
+    /\b(?:vs|e\.g|i\.e|etc|mr|mrs|ms|dr|prof|jr|sr|st|no|fig|vol|approx)\.$/i
+  const LIST_MARKER_RE = /^\d+\.$/
+  const OPENING_PUNCT_RE = /^[([{"'“‘$€£¥#]+$/
+  const CLOSING_SENTENCE_RE = /[.!?]["'”’)\]]*$/
+
+  const shouldFlushOnPunct = (accText, punct) => {
+    if (!CLOSING_SENTENCE_RE.test(punct)) return false
+    if (punct === '.') {
+      if (LIST_MARKER_RE.test(accText.trim())) return false
+      if (ABBREV_END_RE.test(accText.trim())) return false
+      if (sourceText && sourceCursor < sourceText.length) {
+        const nextChar = sourceText[sourceCursor]
+        // Inside tokens like arr.map, console.log, e.g., or v1.2, '.' is not a sentence end
+        if (nextChar === '.' && sourceCursor + 1 < sourceText.length) {
+          const afterDot = sourceText[sourceCursor + 1]
+          if (/[a-zA-Z0-9_$]/.test(afterDot)) return false
+        }
+      }
+    }
+    return true
   }
 
   for (const item of metadataItems) {
@@ -490,18 +551,53 @@ function extractCuesFromMetadata(metadataItems, offsetSeconds) {
         text,
       })
     } else if (type === 'WordBoundary') {
+      if (advanceSourceAndCheckBreak(text) && wordAcc) {
+        const savedPrefix = pendingPrefix
+        flushWords()
+        pendingPrefix = savedPrefix
+      }
       if (!wordAcc) {
         wordAcc = {
           startSec,
           endSec: startSec + durSec,
-          text,
+          text: pendingPrefix ? `${pendingPrefix}${text}` : text,
         }
+        pendingPrefix = ''
       } else {
         wordAcc.endSec = Math.max(wordAcc.endSec, startSec + durSec)
-        wordAcc.text = `${wordAcc.text} ${text}`
+        if (pendingPrefix) {
+          wordAcc.text = `${wordAcc.text} ${pendingPrefix}${text}`
+          pendingPrefix = ''
+        } else {
+          wordAcc.text = `${wordAcc.text} ${text}`
+        }
       }
-      if (/[.!?]["')\]]*$/.test(text)) {
+      if (
+        CLOSING_SENTENCE_RE.test(text) &&
+        shouldFlushOnPunct(wordAcc.text, '.')
+      ) {
         flushWords()
+      }
+    } else if (type === 'PunctuationBoundary') {
+      const isClosingQuoteOrParen = /^["'”’)\]]+$/.test(text)
+      if (!wordAcc && isClosingQuoteOrParen && cues.length > 0) {
+        cues[cues.length - 1].text = `${cues[cues.length - 1].text}${text}`
+        continue
+      }
+      if (OPENING_PUNCT_RE.test(text) && !CLOSING_SENTENCE_RE.test(text)) {
+        pendingPrefix = `${pendingPrefix}${text}`
+        continue
+      }
+      if (wordAcc) {
+        wordAcc.endSec = Math.max(wordAcc.endSec, startSec + durSec)
+        if (pendingPrefix) {
+          wordAcc.text = `${wordAcc.text}${pendingPrefix}`
+          pendingPrefix = ''
+        }
+        wordAcc.text = `${wordAcc.text}${text}`
+        if (shouldFlushOnPunct(wordAcc.text, text)) {
+          flushWords()
+        }
       }
     }
   }
@@ -645,22 +741,28 @@ function synthesizeChunkWithAzure(text, voice, azureConfig) {
     )
 
     const synthesizer = new sdk.SpeechSynthesizer(speechConfig, null)
-    const metadata = []
+    const sentenceMetadata = []
+    const wordMetadata = []
 
     synthesizer.wordBoundary = (_sender, event) => {
-      if (event.boundaryType !== sdk.SpeechSynthesisBoundaryType.Sentence) {
-        return
-      }
-      const sentenceText = String(event.text ?? '').trim()
-      if (!sentenceText) return
-      metadata.push({
-        Type: 'SentenceBoundary',
+      const boundaryText = String(event.text ?? '').trim()
+      if (!boundaryText) return
+      const item = {
+        Type: event.boundaryType,
         Data: {
           Offset: Number(event.audioOffset ?? 0),
           Duration: Number(event.duration ?? 0),
-          text: { Text: sentenceText },
+          text: { Text: boundaryText },
         },
-      })
+      }
+      if (event.boundaryType === sdk.SpeechSynthesisBoundaryType.Sentence) {
+        sentenceMetadata.push(item)
+      } else if (
+        event.boundaryType === sdk.SpeechSynthesisBoundaryType.Word ||
+        event.boundaryType === sdk.SpeechSynthesisBoundaryType.Punctuation
+      ) {
+        wordMetadata.push(item)
+      }
     }
 
     const closeSynthesizer = () => {
@@ -678,7 +780,8 @@ function synthesizeChunkWithAzure(text, voice, azureConfig) {
         if (result.reason === sdk.ResultReason.SynthesizingAudioCompleted) {
           resolve({
             mp3Buffer: Buffer.from(result.audioData),
-            metadata,
+            metadata:
+              sentenceMetadata.length > 0 ? sentenceMetadata : wordMetadata,
           })
           return
         }
@@ -761,7 +864,11 @@ async function synthesizeArticleMp3(script, voice, azureConfig = null) {
   try {
     for (let i = 0; i < results.length; i += 1) {
       const { mp3Buffer, metadata } = results[i]
-      const chunkCues = extractCuesFromMetadata(metadata, cumulativeSeconds)
+      const chunkCues = extractCuesFromMetadata(
+        metadata,
+        cumulativeSeconds,
+        chunks[i]
+      )
       cues.push(...chunkCues)
 
       const chunkPath = path.join(tmpDir, `chunk-${i}.mp3`)
