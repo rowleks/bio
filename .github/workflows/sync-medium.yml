@@ -41,6 +41,8 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Import Medium RSS posts
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: pnpm import:medium
 
       - name: Check for blog changes

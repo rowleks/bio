@@ -8,6 +8,31 @@ import { estimateReadingTime, normalizeTitle } from '../src/lib/utils.ts'
 
 const ROOT = process.cwd()
 const BLOG_DIR = path.join(ROOT, 'src', 'content', 'blog')
+const ENV_PATH = path.join(ROOT, '.env')
+
+async function loadEnvFile() {
+  try {
+    const raw = await fs.readFile(ENV_PATH, 'utf8')
+    for (const line of raw.split(/\r?\n/)) {
+      const trimmed = line.trim()
+      if (!trimmed || trimmed.startsWith('#')) continue
+      const eq = trimmed.indexOf('=')
+      if (eq === -1) continue
+      const key = trimmed.slice(0, eq).trim()
+      const value = trimmed
+        .slice(eq + 1)
+        .trim()
+        .replace(/^['"]|['"]$/g, '')
+      if (key && !(key in process.env)) {
+        process.env[key] = value
+      }
+    }
+  } catch (err) {
+    if (err?.code !== 'ENOENT') {
+      console.warn(`[import-medium] Could not read .env: ${err.message}`)
+    }
+  }
+}
 
 const args = process.argv.slice(2)
 const isDryRun = args.includes('--dry-run')
@@ -283,7 +308,12 @@ async function generateAiSlug({
   maxLength = SLUG_MAX_LENGTH,
 }) {
   const apiKey = process.env.GROQ_API_KEY?.trim()
-  if (!apiKey) return null
+  if (!apiKey) {
+    console.warn(
+      `[slug] GROQ_API_KEY is not set; falling back to rule-based slugify for "${title}".`
+    )
+    return null
+  }
 
   const configuredModel = process.env.GROQ_MODEL?.trim()
   const models = configuredModel
@@ -312,7 +342,7 @@ async function generateAiSlug({
         body: JSON.stringify({
           model,
           temperature: 0.2,
-          max_tokens: 40,
+          max_completion_tokens: 512,
           messages: [
             { role: 'system', content: systemPrompt },
             { role: 'user', content: userPrompt },
@@ -321,16 +351,34 @@ async function generateAiSlug({
         signal: AbortSignal.timeout(15_000),
       })
 
-      if (!response.ok) continue
+      if (!response.ok) {
+        const errText = await response.text().catch(() => '')
+        console.warn(
+          `[slug] Model "${model}" failed (HTTP ${response.status}): ${errText.slice(0, 200)}`
+        )
+        continue
+      }
       const data = await response.json()
-      const content = data?.choices?.[0]?.message?.content
+      const choice = data?.choices?.[0]
+      const content = choice?.message?.content
       const slug = normalizeAndValidateAiSlug(content, maxLength)
-      if (slug) return slug
-    } catch {
-      // Try next model, then fall back to rule-based slugify
+      if (slug) {
+        console.log(`[slug] Generated "${slug}" via ${model}`)
+        return slug
+      }
+      console.warn(
+        `[slug] Model "${model}" returned unusable slug (finish_reason=${choice?.finish_reason ?? 'unknown'}, content=${JSON.stringify(content ?? '')}).`
+      )
+    } catch (err) {
+      console.warn(
+        `[slug] Model "${model}" request failed (${err?.message ?? err}).`
+      )
     }
   }
 
+  console.warn(
+    `[slug] All AI slug models failed for "${title}"; falling back to rule-based slugify.`
+  )
   return null
 }
 
@@ -1260,6 +1308,8 @@ async function processImportedItem(
 }
 
 async function main() {
+  await loadEnvFile()
+
   const existingPosts = await loadExistingPosts()
   const usedFilenames = new Set(existingPosts.map((p) => p.file))
   const stats = { updated: 0, created: 0, skipped: 0, paywalled: 0 }
