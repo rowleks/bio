@@ -14,6 +14,7 @@ Future tasks and improvements for `bio-portfolio`. Check items off (`- [x]`) as 
 - [ ] **Substack newsletter integration** — Sync Substack RSS issues into the blog or add a minimal, theme-matched newsletter signup CTA at the bottom of articles and on the home/writing pages.
 - [ ] **Review automated Medium & audio workflows** — Check `.github/workflows/sync-medium.yml` and `.github/workflows/generate-audio.yml` to make sure scheduled runs and commit behavior match your workflow.
 - [ ] **Switch AI post formatter to Gemini (with Groq fallback)** — Add `GEMINI_API_KEY` support to `scripts/format-post-ai.mjs` and `.github/workflows/sync-medium.yml` to avoid Groq's 7k–8k TPM limit and truncation on long posts, then restore loading `.agents/skills/blog-formatting/SKILL.md` directly as a single source of truth.
+- [ ] **Switch Azure Speech voice to `en-US-EchoTurboMultilingualNeural` after trial credits** — Once the Azure free trial credits are used (after regenerating existing posts with `en-US-Andrew:DragonHDLatestNeural`), update the `AZURE_SPEECH_VOICE` GitHub secret to `en-US-EchoTurboMultilingualNeural` (already the default in `scripts/generate-audio.mjs`) and delete the ephemeral `.github/workflows/regenerate-all-audio.yml` workflow.
 
 ## Portfolio & Operations
 

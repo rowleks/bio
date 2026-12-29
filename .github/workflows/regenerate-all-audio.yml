@@ -1,0 +1,97 @@
+# Ephemeral workflow: wipes all existing R2 audio under blog/ and regenerates
+# every non-draft post using the configured TTS provider (Azure Speech / Edge TTS).
+# Delete this file after use (see todo.md).
+name: Regenerate All Audio (Ephemeral)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type REGENERATE to delete all R2 blog/ audio and regenerate all posts'
+        required: true
+        type: string
+      voice:
+        description: 'Optional voice override (leave blank to use AZURE_SPEECH_VOICE secret or script default)'
+        required: false
+        type: string
+        default: ''
+
+permissions: {}
+
+concurrency:
+  group: generate-audio
+  cancel-in-progress: false
+
+jobs:
+  regenerate-all:
+    name: Clean R2 & regenerate all post audio
+    if: github.event.inputs.confirm == 'REGENERATE'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Ensure ffmpeg is installed
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: '12.9.1'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Clean R2 and regenerate all audio
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+          AZURE_SPEECH_KEY: ${{ secrets.AZURE_SPEECH_KEY }}
+          AZURE_SPEECH_REGION: ${{ secrets.AZURE_SPEECH_REGION }}
+          AZURE_SPEECH_VOICE: ${{ secrets.AZURE_SPEECH_VOICE }}
+          VOICE_OVERRIDE: ${{ github.event.inputs.voice }}
+        run: |
+          if [ -n "$VOICE_OVERRIDE" ]; then
+            pnpm generate:audio --clean-r2 --force --voice="$VOICE_OVERRIDE"
+          else
+            pnpm generate:audio --clean-r2 --force
+          fi
+
+      - name: Format updated posts
+        run: pnpm exec prettier --write src/content/blog/
+
+      - name: Typecheck and build
+        run: |
+          pnpm check
+          pnpm build
+
+      - name: Commit and push regenerated audio metadata
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/content/blog/ public/audio-cues/
+          if git diff --staged --quiet; then
+            echo "No staged changes to commit."
+          else
+            git commit -m "chore(blog): regenerate all voice reader audio metadata"
+            git push
+          fi
