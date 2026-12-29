@@ -46,6 +46,7 @@
     "@shikijs/transformers": "^4.6.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.2",
+    "microsoft-cognitiveservices-speech-sdk": "^1.53.0",
     "msedge-tts": "^2.1.1",
     "prettier": "^3.10.1",
     "prettier-plugin-astro": "^1.1.2",

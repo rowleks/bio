@@ -5,6 +5,7 @@ import path from 'node:path'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts'
+import * as sdk from 'microsoft-cognitiveservices-speech-sdk'
 import {
   DeleteObjectsCommand,
   ListObjectsV2Command,
@@ -23,6 +24,7 @@ const LOCAL_CUES_DIR = path.join(ROOT, 'public', 'audio-cues')
 const DEFAULT_VOICE = 'en-US-AndrewNeural'
 const MAX_CHUNK_CHARS = 2400
 const CHUNK_CONCURRENCY = 3
+const AZURE_CHUNK_CONCURRENCY = 1
 const FFMPEG_TIMEOUT_MS = 120_000
 
 const args = process.argv.slice(2)
@@ -620,24 +622,112 @@ async function synthesizeChunkOnce(text, voice) {
   }
 }
 
-async function synthesizeChunk(text, voice, maxAttempts = 4) {
+function getAzureConfig() {
+  const key = process.env.AZURE_SPEECH_KEY?.trim()
+  const region = process.env.AZURE_SPEECH_REGION?.trim()
+  if (!key || !region) return null
+  return { key, region }
+}
+
+function synthesizeChunkWithAzure(text, voice, azureConfig) {
+  return new Promise((resolve, reject) => {
+    const speechConfig = sdk.SpeechConfig.fromSubscription(
+      azureConfig.key,
+      azureConfig.region
+    )
+    speechConfig.speechSynthesisVoiceName = voice
+    speechConfig.speechSynthesisOutputFormat =
+      sdk.SpeechSynthesisOutputFormat.Audio24Khz48KBitRateMonoMp3
+    speechConfig.setProperty(
+      sdk.PropertyId.SpeechServiceResponse_RequestSentenceBoundary,
+      'true'
+    )
+
+    const synthesizer = new sdk.SpeechSynthesizer(speechConfig, null)
+    const metadata = []
+
+    synthesizer.wordBoundary = (_sender, event) => {
+      if (event.boundaryType !== sdk.SpeechSynthesisBoundaryType.Sentence) {
+        return
+      }
+      const sentenceText = String(event.text ?? '').trim()
+      if (!sentenceText) return
+      metadata.push({
+        Type: 'SentenceBoundary',
+        Data: {
+          Offset: Number(event.audioOffset ?? 0),
+          Duration: Number(event.duration ?? 0),
+          text: { Text: sentenceText },
+        },
+      })
+    }
+
+    const closeSynthesizer = () => {
+      try {
+        synthesizer.close()
+      } catch {
+        // ignore close errors
+      }
+    }
+
+    synthesizer.speakTextAsync(
+      text,
+      (result) => {
+        closeSynthesizer()
+        if (result.reason === sdk.ResultReason.SynthesizingAudioCompleted) {
+          resolve({
+            mp3Buffer: Buffer.from(result.audioData),
+            metadata,
+          })
+          return
+        }
+        const details = sdk.CancellationDetails.fromResult(result)
+        reject(
+          new Error(
+            details.errorDetails ||
+              `Azure Speech synthesis canceled (${details.reason})`
+          )
+        )
+      },
+      (err) => {
+        closeSynthesizer()
+        reject(err instanceof Error ? err : new Error(String(err)))
+      }
+    )
+  })
+}
+
+async function synthesizeChunk(
+  text,
+  voice,
+  { azureConfig = null, chunkIndex = 0, totalChunks = 1, maxAttempts = 6 } = {}
+) {
+  const attempts = azureConfig ? Math.min(maxAttempts, 4) : maxAttempts
   let lastError
-  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
     try {
+      if (azureConfig) {
+        return await synthesizeChunkWithAzure(text, voice, azureConfig)
+      }
       return await synthesizeChunkOnce(text, voice)
     } catch (err) {
       lastError = err
-      if (attempt < maxAttempts) {
-        await sleep(1500 * attempt)
+      if (attempt < attempts) {
+        const delayMs = Math.min(8000, 1500 * attempt) + Math.random() * 500
+        console.warn(
+          `  [retry] chunk ${chunkIndex + 1}/${totalChunks} attempt ${attempt}/${attempts} failed (${err?.message ?? err}); retrying in ${(delayMs / 1000).toFixed(1)}s...`
+        )
+        await sleep(delayMs)
       }
     }
   }
   throw lastError
 }
 
-async function synthesizeArticleMp3(script, voice) {
+async function synthesizeArticleMp3(script, voice, azureConfig = null) {
   const chunks = splitIntoChunks(script)
   const results = new Array(chunks.length)
+  const concurrency = azureConfig ? AZURE_CHUNK_CONCURRENCY : CHUNK_CONCURRENCY
   let completed = 0
   let cursor = 0
 
@@ -645,7 +735,11 @@ async function synthesizeArticleMp3(script, voice) {
     while (cursor < chunks.length) {
       const idx = cursor
       cursor += 1
-      results[idx] = await synthesizeChunk(chunks[idx], voice)
+      results[idx] = await synthesizeChunk(chunks[idx], voice, {
+        azureConfig,
+        chunkIndex: idx,
+        totalChunks: chunks.length,
+      })
       completed += 1
       process.stdout.write(
         `  synthesized ${completed}/${chunks.length} chunks...\r`
@@ -654,7 +748,7 @@ async function synthesizeArticleMp3(script, voice) {
   }
 
   const workers = Array.from(
-    { length: Math.min(CHUNK_CONCURRENCY, chunks.length) },
+    { length: Math.min(concurrency, chunks.length) },
     () => worker()
   )
   await Promise.all(workers)
@@ -947,6 +1041,9 @@ async function fileExists(targetPath) {
 async function main() {
   await loadEnvFile()
 
+  const azureConfig = getAzureConfig()
+  const providerLabel = azureConfig ? 'Azure Speech' : 'Edge TTS'
+
   const r2 = isLocalOnly || isCuesOnly ? null : createR2Client()
   if (!isDryRun && !isLocalOnly && !isCuesOnly && !r2) {
     console.error(
@@ -1030,13 +1127,13 @@ async function main() {
     }
 
     console.log(
-      `${isCuesOnly ? 'Generating cues' : 'Generating WebM audio'} for ${file} (${voiceArg}, ${codeCueCount} code cue(s))...`
+      `${isCuesOnly ? 'Generating cues' : 'Generating WebM audio'} for ${file} (${providerLabel}, ${voiceArg}, ${codeCueCount} code cue(s))...`
     )
     const {
       chunkBuffers,
       cues,
       durationSeconds: synthDurationSeconds,
-    } = await synthesizeArticleMp3(script, voiceArg)
+    } = await synthesizeArticleMp3(script, voiceArg, azureConfig)
 
     if (isCuesOnly) {
       await writeCuesFile(slug, synthDurationSeconds, cues)
