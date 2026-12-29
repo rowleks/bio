@@ -22,7 +22,7 @@ const LOCAL_AUDIO_DIR = path.join(ROOT, 'public', 'audio')
 const LOCAL_CUES_DIR = path.join(ROOT, 'public', 'audio-cues')
 
 const DEFAULT_VOICE = 'en-US-AndrewNeural'
-const DEFAULT_AZURE_VOICE = 'en-US-EchoTurboMultilingualNeural'
+const DEFAULT_AZURE_VOICE = 'en-US-Andrew:DragonHDLatestNeural'
 const MAX_CHUNK_CHARS = 2400
 const CHUNK_CONCURRENCY = 3
 const AZURE_CHUNK_CONCURRENCY = 1
